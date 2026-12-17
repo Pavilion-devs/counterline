@@ -107,6 +107,22 @@ def test_benchmark_endpoint_serves_generated_json(no_key_client, monkeypatch, tm
     assert no_key_client.get("/api/benchmark").json() == {"contracts_benchmarked": 92}
 
 
+def test_whatif_endpoint_recomputes_from_verified_fields_only(no_key_client):
+    fields = {"fee": {"status": "verified", "value": 6000, "period": "month"},
+              "initial_term_months": {"status": "verified", "value": 12},
+              "payment_days": {"status": "dropped", "value": 90, "reason": "number_not_in_quote"}}
+    r = no_key_client.post("/api/whatif", json={"fields": fields, "confirmed_checks": ["CUAD_UNCAPPED_LIABILITY"]})
+    assert r.status_code == 200
+    c = r.json()["computed"]
+    assert c["total_value"] == 72000
+    assert {l["id"]: l for l in c["lines"]}["payment"]["available"] is False   # dropped value not used
+    claim = {w["id"]: w for w in c["whatifs"]}["claim_250k"]
+    assert claim["exposure"] == 250000 and claim["basis"] == "uncapped"
+    slid = no_key_client.post("/api/whatif", json={"fields": fields, "overrides": {"total_value": 30000, "duration_months": 6}}).json()
+    assert slid["computed"]["total_value"] == 30000 and slid["computed"]["monthly_fee"] == 5000
+    assert no_key_client.post("/api/whatif", json={"fields": {}, "overrides": {"total_value": -5}}).status_code == 400
+
+
 def test_upload_guard_clean_400(monkeypatch):
     monkeypatch.setenv("FIREWORKS_API_KEY", "test-not-a-real-key")
     monkeypatch.delenv("REPLAY_ONLY", raising=False)

@@ -5,6 +5,7 @@ Endpoints:
   GET  /api/stream/{doc_id}   SSE: meta -> board -> hints -> confirm -> done
   GET  /api/samples           [{id, title, chars}] from samples/contracts.json
   GET  /api/replay/{id}       SSE: recorded, unmodified events from samples/replays/
+  POST /api/whatif           recompute money + what-ifs from verified numbers + slider overrides
   GET  /api/benchmark         eval/results/test_summary.json (generated, never hand-edited)
   GET  /health                {"ok": true, "live": bool, "replay_only": bool}
 Replay mode: no FIREWORKS_API_KEY, REPLAY_ONLY=1, or the user picks a sample.
@@ -13,14 +14,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import date
 from contextlib import aclosing
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
-from . import config
+from . import config, money, numbers
 from .fw import FwClient
 from .ingest import MAX_UPLOAD_BYTES, IngestError, extract_text, make_doc
 from .pipeline import analyze_stream
@@ -135,6 +138,28 @@ async def replay(sample_id: str):
                 await asyncio.sleep(0)
 
     return StreamingResponse(gen(), headers=SSE_HEADERS)
+
+
+class WhatIfRequest(BaseModel):
+    """Recompute money + what-ifs for the sliders. `fields` is the `numbers` event's
+    fields (live or replay); only entries with status "verified" are used. `flags`
+    are the board's CONFIRMED checks. Pure arithmetic: no model call."""
+    fields: dict = {}
+    confirmed_checks: list[str] = []
+    overrides: dict = {}
+
+
+@app.post("/api/whatif")
+async def whatif(req: WhatIfRequest):
+    rows = {cid: {"bucket": "CONFIRMED"} for cid in req.confirmed_checks}
+    inp = numbers.apply_overrides(numbers.to_inputs(req.fields, rows), {
+        k: v for k, v in req.overrides.items() if k in ("total_value", "duration_months")})
+    for k in ("total_value", "duration_months"):
+        v = req.overrides.get(k)
+        if v is not None and not (isinstance(v, (int, float)) and 0 < v < 1e10):
+            raise HTTPException(status_code=400, detail=f"{k} must be a positive number")
+    return JSONResponse({"computed": money.compute_all(inp, date.today()),
+                         "overrides": {k: v for k, v in req.overrides.items() if k in ("total_value", "duration_months")}})
 
 
 BENCHMARK_SUMMARY = ROOT / "eval" / "results" / "test_summary.json"

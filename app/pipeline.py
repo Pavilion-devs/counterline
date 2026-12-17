@@ -3,7 +3,7 @@ hints) and System 2 (GLM verify + quote check + buckets) which run in parallel
 after the board is out.
 
 `analyze_stream()` yields SSE-shaped events as they become ready:
-  meta -> board -> hints -> [system2_error] -> confirm -> done   (or `error`)
+  meta -> board -> hints -> [system2_error] -> confirm -> numbers -> done   (or `error`)
 `analyze()` consumes the same generator and returns one result dict.
 
 Timing semantics (E0, review #1):
@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import time
 
-from . import config, rune, thresholds as th
+from . import config, numbers, rune, thresholds as th
 from .bucket import bucket
 from .checks import all_checks
 from .fw import FwClient, FwUsage
@@ -63,7 +63,7 @@ async def _cancel(*tasks) -> None:
                 pass
 
 
-async def analyze_stream(fw: FwClient, doc: dict, checks=None):
+async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: bool = True):
     """Yield {"event": name, "data": {...}} dicts. The board event is yielded as
     soon as Pass 1 returns; nothing about GLM blocks it. If the consumer stops
     early (client disconnect), pending Fireworks calls are cancelled (review #14)."""
@@ -163,6 +163,22 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None):
         "cost_usd": round(total_cost, 6),
     }}
 
+    # ---- M5a: deal numbers -> money and what-ifs (after System 2, so GLM's prompt cache is warm) ----
+    doc["board_rows"] = rows
+    u4 = FwUsage()
+    if with_numbers:
+        try:
+            nums = await numbers.extract(fw, doc, session_id, rows=rows, usage=u4)
+        except Exception as e:  # noqa: BLE001 - numbers are optional; the board and buckets stand
+            nums = {"status": "error", "message": f"{type(e).__name__}: {str(e)[:200]}", "fields": {}}
+            extra_errors.append(f"numbers: {type(e).__name__}")
+        doc["numbers_fields"] = nums.get("fields", {})
+        total_cost += u4.cost(config.GLM_MODEL)
+        server_total += u4.server_s
+        yield {"event": "numbers", "data": {**nums, "timings": {"server_s": round(u4.server_s, 3),
+                                                                "wall_s": round(u4.wall_s, 3)},
+                                            "cost_usd": round(u4.cost(config.GLM_MODEL), 6)}}
+
     yield {"event": "done", "data": {
         "timings": {
             "pass1_server_s": round(u1.server_s, 3),
@@ -172,15 +188,15 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None):
         },
         "cost_usd": round(total_cost, 6),
         "bucket_counts": counts,
-        "errors": u1.errors + (u2.errors if u2 else []) + u3.errors + extra_errors,
+        "errors": u1.errors + (u2.errors if u2 else []) + u3.errors + u4.errors + extra_errors,
     }}
 
 
-async def analyze(fw: FwClient, doc: dict, checks=None) -> dict:
+async def analyze(fw: FwClient, doc: dict, checks=None, with_numbers: bool = True) -> dict:
     """Non-streaming convenience: consume analyze_stream into one dict.
     Errors are accumulated (+=), never overwritten (review #1)."""
     result: dict = {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "errors": []}
-    async for ev in analyze_stream(fw, doc, checks):
+    async for ev in analyze_stream(fw, doc, checks, with_numbers=with_numbers):
         name, data = ev["event"], ev["data"]
         if name == "board":
             result["pass1"] = data
@@ -189,6 +205,8 @@ async def analyze(fw: FwClient, doc: dict, checks=None) -> dict:
         elif name == "confirm":
             result["checks"] = data["rows"]
             result["bucket_counts"] = data["bucket_counts"]
+        elif name == "numbers":
+            result["numbers"] = data
         elif name == "done":
             result["timings"] = data["timings"]
             result["cost_usd"] = data["cost_usd"]

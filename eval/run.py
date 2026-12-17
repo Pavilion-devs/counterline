@@ -55,7 +55,7 @@ def _require_frozen() -> None:
 async def arm_cascade(fw, d) -> dict:
     doc = {"doc_id": str(uuid.uuid4()), "session_id": str(uuid.uuid4()), "text": d["text"],
            "sections": d["sections"], "warnings": []}
-    r = await analyze(fw, doc, all_checks())
+    r = await analyze(fw, doc, all_checks(), with_numbers=False)  # benchmark scores detection only
     keep = ("p", "hint", "bucket", "reason", "escalated", "present", "cited_section",
             "true_section", "quote_status", "quote")
     return {"checks": {cid: {k: row[k] for k in keep} for cid, row in r["checks"].items() if cid.startswith("CUAD_")},

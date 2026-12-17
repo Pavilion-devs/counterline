@@ -83,9 +83,9 @@ def _probs(default=0.01, **over):
     return p
 
 
-async def _collect(fw, doc):
+async def _collect(fw, doc, with_numbers=False):
     evs = []
-    async for ev in analyze_stream(fw, doc):
+    async for ev in analyze_stream(fw, doc, with_numbers=with_numbers):
         evs.append(ev)
     return evs
 
@@ -108,7 +108,7 @@ def test_1_attempt1_spend_and_system2_error_survive():
 
 def test_1_analyze_accumulates_errors():
     fw = FakeFw(_probs(CUAD_GOVERNING_LAW=0.99), ["junk", FwError(503, "down")])
-    res = asyncio.run(analyze(fw, _doc()))
+    res = asyncio.run(analyze(fw, _doc(), with_numbers=False))
     assert any("system2" in e for e in res["errors"])
     assert len(res["errors"]) == len(set(res["errors"]))        # no duplicates either
 
@@ -327,3 +327,48 @@ def test_18_dead_code_removed():
     from app import ingest, main
     assert "AnalyzeText" not in inspect.getsource(main)
     assert "from .checks import" not in inspect.getsource(ingest)
+
+
+# ---------------- M5a: numbers event in the pipeline
+
+def test_m5a_numbers_event_after_confirm_with_verified_math():
+    contract = "\n\n".join([
+        "1. TERM. This Agreement is entered into as of January 15, 2026 and continues for twelve (12) months.",
+        "2. FEES. Client shall pay a monthly fee of $6,000. Invoices are due within sixty (60) days of receipt.",
+        "3. RENEWAL. This Agreement renews for successive one (1) year terms unless either party gives thirty (30) days notice.",
+    ] * 2)
+    doc = make_doc(contract)
+    m2 = {"CUAD_GOVERNING_LAW": {"present": False, "section": None, "quote": None, "explanation": None}}
+    m5a = {
+        "fee": {"amount": 6000, "period": "month", "quote": "Client shall pay a monthly fee of $6,000.", "section": "S001"},
+        "payment_days": {"value": 60, "quote": "Invoices are due within sixty (60) days of receipt.", "section": "S001"},
+        "liability_cap": None,
+        "notice_days": {"value": 30, "quote": "renews for successive one (1) year terms unless either party gives thirty (30) days notice", "section": "S001"},
+        "renewal_term_months": {"value": 12, "quote": "renews for successive one (1) year terms", "section": "S001"},
+        "initial_term_months": {"value": 12, "quote": "continues for twelve (12) months", "section": "S001"},
+        "start_date": {"value": "2026-01-15", "quote": "entered into as of January 15, 2026", "section": "S001"},
+    }
+    fw = FakeFw(_probs(CUAD_GOVERNING_LAW=0.99), [m2, m5a])
+    evs = asyncio.run(_collect(fw, doc, with_numbers=True))
+    names = [e["event"] for e in evs]
+    assert names.index("confirm") < names.index("numbers") < names.index("done")
+    n = next(e for e in evs if e["event"] == "numbers")["data"]
+    assert n["status"] == "ok"
+    assert all(n["fields"][k]["status"] == "verified" for k in ("fee", "payment_days", "notice_days",
+                                                                "renewal_term_months", "initial_term_months", "start_date"))
+    assert n["fields"]["liability_cap"]["status"] == "absent"
+    lines = {l["id"]: l for l in n["computed"]["lines"]}
+    assert lines["payment"]["amount_outstanding"] == pytest.approx(12000)     # code, not the model
+    assert lines["renewal"]["available"] and lines["liability"]["available"] is False
+    assert n["cost_usd"] > 0 and evs[-1]["data"]["cost_usd"] >= n["cost_usd"]
+
+
+def test_m5a_numbers_failure_never_breaks_the_board():
+    fw = FakeFw(_probs(CUAD_GOVERNING_LAW=0.99),
+                [{"CUAD_GOVERNING_LAW": {"present": False, "section": None, "quote": None, "explanation": None}},
+                 FwError(503, "down")])
+    evs = asyncio.run(_collect(fw, _doc(), with_numbers=True))
+    names = [e["event"] for e in evs]
+    assert "confirm" in names and names[-1] == "done"
+    assert next(e for e in evs if e["event"] == "numbers")["data"]["status"] == "error"
+    assert any(e.startswith("numbers:") for e in evs[-1]["data"]["errors"])
