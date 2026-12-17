@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contract Stress-Tester</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 2rem; color: #1a1a1a; }
+  header h1 { font-size: 1.4rem; }
+  #health { opacity: 0.7; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<header><h1>Contract Stress-Tester</h1><p id="health">checking…</p></header>
+<main>
+  <p>M0 placeholder. The full UI lands in M3.</p>
+</main>
+<script>
+  // XSS safety rule: never innerHTML with untrusted content.
+  fetch("/health").then(r => r.json()).then(j => {
+    const el = document.getElementById("health");
+    el.textContent = "ok: " + j.ok + (j.live ? " · LIVE (key present)" : " · replay mode (no key)");
+  }).catch(() => { document.getElementById("health").textContent = "health check failed"; });
+</script>
+</body>
+</html>
