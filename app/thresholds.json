@@ -6,7 +6,7 @@
     "FRN_PAYMENT_TERMS":       {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
     "FRN_IP_BEFORE_PAYMENT":   {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
     "FRN_INDEMNIFICATION":     {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
-    "FRN_NO_KILL_FEE":         {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
+    "FRN_KILL_FEE":            {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
     "FRN_UNILATERAL_SCOPE":    {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
     "FRN_UNLIMITED_REVISIONS": {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7}
   }

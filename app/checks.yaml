@@ -114,7 +114,7 @@ checks:
     benchmarked: true
     cuad_name: "Governing Law"
     question: 'Does this contract contain a clause about "Governing Law"? Definition: Which state/country''s law governs the interpretation of the contract?'
-    why_it_matters: Present in ~79% of contracts. It decides which courts and law apply if things go wrong.
+    why_it_matters: Present in ~79% of CUAD test contracts (n=87). It decides which courts and law apply if things go wrong.
 
   - id: CUAD_ANTI_ASSIGNMENT
     name: Anti-Assignment
@@ -124,7 +124,7 @@ checks:
     benchmarked: true
     cuad_name: "Anti-Assignment"
     question: 'Does this contract contain a clause about "Anti-Assignment"? Definition: Is consent or notice required of a party if the contract is assigned to a third party?'
-    why_it_matters: Common (~68% of contracts). Matters if either side is acquired or wants to hand the deal off.
+    why_it_matters: Common (~68% of CUAD test contracts, n=87). Matters if either side is acquired or wants to hand the deal off.
 
   # ---- Freelancer 6 (not benchmarked) ----
   - id: FRN_PAYMENT_TERMS
@@ -157,15 +157,16 @@ checks:
     question: 'Does this contract contain a clause about "Indemnification by the freelancer"? Definition: The freelancer (service provider) must indemnify, defend, or hold harmless the client against claims, losses, or damages. This is a one-way indemnity owed by the service provider, not a mutual one.'
     why_it_matters: CUAD has no indemnification category, so this is unmeasured. A one-way indemnity plus an uncapped liability clause is the worst combination in the contract.
 
-  - id: FRN_NO_KILL_FEE
-    name: No kill fee if client cancels early
+  # Protective (review #7): a verbatim quote can prove a kill fee exists, never that one is missing.
+  - id: FRN_KILL_FEE
+    name: Kill fee if the client cancels early
     group: Freelancer
-    polarity: risk
+    polarity: protective
     severity: med
     benchmarked: false
     cuad_name: null
-    question: 'Does this contract contain a clause about "No kill fee if the client cancels early"? Definition: The contract is silent on, or denies, any termination payment owed TO the service provider when the client cancels before completion. (Distinct from liquidated damages, which are a fee for breach or termination generally.)'
-    why_it_matters: Without a kill fee, an early cancellation can erase weeks of scheduled, reserved work with zero compensation.
+    question: 'Does this contract contain a clause about "Kill fee or cancellation payment owed to the service provider"? Definition: If the client cancels or terminates early, the client must pay the service provider a kill fee, a cancellation fee, or for work performed and committed up to the cancellation. (Distinct from liquidated damages, which are a fee for breach or termination generally.)'
+    why_it_matters: A kill fee protects you when the client cancels early. Without one, an early cancellation can erase weeks of scheduled, reserved work with no compensation.
 
   - id: FRN_UNILATERAL_SCOPE
     name: Client can change scope or fees unilaterally

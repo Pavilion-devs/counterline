@@ -91,8 +91,12 @@ def _choice_questions(checks: list[Check], sections: list[tuple], short: bool = 
 
 
 async def _send_with_bisect(client: FwClient, state: dict, questions: dict, headers: dict,
-                            usage: FwUsage, out: dict) -> None:
-    """Send one batch; on a question-size 400 split in half and retry recursively."""
+                            usage: FwUsage, out: dict, failed: list | None = None) -> None:
+    """Send one batch; on a question-size 400 split in half and retry recursively.
+
+    A single question that still 400s is appended to `failed` (if given) and the
+    rest of the batch carries on; without `failed` it raises, as before.
+    """
     _check_caps(state, questions)
     try:
         body = await client.post("/systemone", {"model": config.RUNE_MODEL, "state": state, "questions": questions},
@@ -101,34 +105,37 @@ async def _send_with_bisect(client: FwClient, state: dict, questions: dict, head
         return
     except FwRetryable400:
         if len(questions) == 1:
-            raise
+            if failed is None:
+                raise
+            failed.extend(questions.keys())
+            return
         items = list(questions.items())
         mid = len(items) // 2
         for half in (dict(items[:mid]), dict(items[mid:])):
-            await _send_with_bisect(client, state, half, headers, usage, out)
+            await _send_with_bisect(client, state, half, headers, usage, out, failed)
 
 
 async def detect(client: FwClient, checks: list[Check], doc: dict, session_id: str) -> tuple[dict, FwUsage]:
     """Pass 1: one `noul` per check. Returns ({check_id: p}, usage).
 
-    A check whose batch still fails on a single-question 400 is reported as
-    missing from the returned dict (caller decides how to surface it).
+    A check that still fails on its own (single-question 400) or comes back
+    without a `noul` is MISSING from the returned dict and named in
+    usage.errors; the pipeline buckets it ASK_A_LAWYER, never NOT_FLAGGED.
     """
     state = rune_state(doc)
     headers = {"x-session-affinity": session_id}
     usage = FwUsage()
     answers: dict = {}
+    failed: list[str] = []
     for batch in batch_questions(_noul_questions(checks)):
-        try:
-            await _send_with_bisect(client, state, batch, headers, usage, answers)
-        except FwRetryable400 as e:
-            # even a single noul question exceeded the limit: record and continue
-            usage.errors.append(f"detect_single_400:{len(batch)}")
-            _ = e
+        await _send_with_bisect(client, state, batch, headers, usage, answers, failed)
     probs: dict[str, float] = {}
     for cid, ans in answers.items():
-        if isinstance(ans, dict) and "noul" in ans:
+        if isinstance(ans, dict) and isinstance(ans.get("noul"), (int, float)):
             probs[cid] = float(ans["noul"])
+    for c in checks:
+        if c.id not in probs:
+            usage.errors.append(f"detect_missing:{c.id}")
     return probs, usage
 
 
@@ -154,19 +161,20 @@ async def locate(client: FwClient, checks: list[Check], doc: dict, session_id: s
         except FwRetryable400:
             return None
 
+    by_id = {c.id: c for c in checks}
     for batch in batch_questions(_choice_questions(checks, sections, short=True)):
         got: dict = {}
-        try:
-            await _send_with_bisect(client, state, batch, headers, usage, got)
-        except FwRetryable400:
-            # a single question in this batch is too big: fall back per-check
-            for cid in batch:
-                c = next(x for x in checks if x.id == cid)
-                ans = await _one(c, short=False)
-                if ans is not None:
-                    got.update(ans)
-                else:
-                    usage.errors.append(f"hint_unavailable:{cid}")
+        failed: list[str] = []
+        await _send_with_bisect(client, state, batch, headers, usage, got, failed)
+        # only the questions that failed alone retry, with bare "S001" labels
+        for cid in failed:
+            if cid in got:
+                continue
+            ans = await _one(by_id[cid], short=False)
+            if ans is not None:
+                got.update(ans)
+            else:
+                usage.errors.append(f"hint_unavailable:{cid}")
         for cid, ans in got.items():
             if not isinstance(ans, dict) or "probabilities" not in ans:
                 continue

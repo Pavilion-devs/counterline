@@ -57,6 +57,15 @@ def parse_reply(content: str | None) -> dict | None:
         return None
 
 
+def _strict_bool(v) -> bool | None:
+    """True/False for a real bool or a "true"/"false" string; None otherwise (review #5)."""
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str) and v.strip().lower() in ("true", "false"):
+        return v.strip().lower() == "true"
+    return None
+
+
 class GlmResult:
     """One check's GLM verdict. .failed is True when the call errored/was
     unparseable after the retry policy -> bucket ASK_A_LAWYER(verification_failed)."""
@@ -71,11 +80,14 @@ class GlmResult:
     def from_json(cls, raw: dict) -> "GlmResult":
         if not isinstance(raw, dict):
             return cls(failed=True)
+        present = _strict_bool(raw.get("present"))
+        if present is None:  # missing or not a boolean -> unreadable, not "absent"
+            return cls(failed=True)
         section = raw.get("section")
         if isinstance(section, str) and not re.fullmatch(r"S\d{3}", section.strip()):
             section = None
         return cls(
-            present=bool(raw.get("present")),
+            present=present,
             section=section.strip() if isinstance(section, str) else None,
             quote=raw.get("quote") if isinstance(raw.get("quote"), str) else None,
             explanation=raw.get("explanation") if isinstance(raw.get("explanation"), str) else None,
@@ -83,13 +95,14 @@ class GlmResult:
 
 
 async def verify_checks(client: FwClient, checks: list[Check], doc: dict,
-                        session_id: str) -> tuple[dict[str, GlmResult], FwUsage]:
+                        session_id: str, usage: FwUsage | None = None) -> tuple[dict[str, GlmResult], FwUsage]:
     """ONE GLM call for every check with p >= T_lo (caller does the gating).
 
     Returns ({check_id: GlmResult}, usage). Checks missing from a parsed reply
-    become failed GlmResults (verification_failed bucket).
+    become failed GlmResults (verification_failed bucket). Pass a caller-owned
+    `usage` so the spend and errors of attempt 1 survive if attempt 2 raises.
     """
-    usage = FwUsage()
+    usage = usage if usage is not None else FwUsage()
     headers = {"x-session-affinity": session_id}
     prompt = build_prompt(checks, doc)
 

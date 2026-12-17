@@ -28,7 +28,7 @@ def _events(text: str) -> list[tuple[str, dict]]:
 
 def test_health_reports_replay_mode(no_key_client):
     r = no_key_client.get("/health")
-    assert r.json() == {"ok": True, "live": False}
+    assert r.json() == {"ok": True, "live": False, "replay_only": True}
 
 
 def test_samples_listed(no_key_client):
@@ -64,6 +64,37 @@ def test_live_analyze_refused_without_key(no_key_client):
     r = no_key_client.post("/api/analyze", data={"text": "x" * 500})
     assert r.status_code == 409
     assert "replay" in r.json()["detail"]
+
+
+def test_10_oversized_upload_rejected_with_bounded_read(monkeypatch):
+    monkeypatch.setenv("FIREWORKS_API_KEY", "test-not-a-real-key")
+    monkeypatch.delenv("REPLAY_ONLY", raising=False)
+    from starlette.datastructures import UploadFile as StarletteUpload
+    from app import main
+    seen = {}
+    orig = StarletteUpload.read
+
+    async def spy(self, size=-1):
+        seen["size"] = size
+        return await orig(self, size)
+
+    monkeypatch.setattr(StarletteUpload, "read", spy)
+    c = TestClient(main.app)
+    big = b"a" * (main.MAX_UPLOAD_BYTES + 5000)
+    r = c.post("/api/analyze", files={"file": ("big.txt", big, "text/plain")})
+    assert r.status_code == 413
+    assert seen["size"] == main.MAX_UPLOAD_BYTES + 1     # never asked for more than cap + 1
+
+
+def test_10_replay_only_serves_allowlisted_ids(no_key_client, monkeypatch, tmp_path):
+    from app import main
+    # a real .jsonl that is NOT in samples/contracts.json must not be served
+    (tmp_path / "rogue.jsonl").write_text('{"event": "meta", "data": {}}\n')
+    monkeypatch.setattr(main, "REPLAYS_DIR", tmp_path)
+    assert no_key_client.get("/api/replay/rogue").status_code == 404
+    assert no_key_client.get("/api/replay/..%2F..%2Fsamples%2Freplays%2Ftickets").status_code == 404
+    assert main._replay_path("../tickets") is None
+    assert main._replay_path("tickets_v2") is None       # v2 is a sample text, not a replay
 
 
 def test_upload_guard_clean_400(monkeypatch):

@@ -31,9 +31,12 @@ class Thresholds:
         self.t_gate, self.t_lo, self.t_flag, self.t_hi = t_gate, t_lo, t_flag, t_hi
 
 
-def bucket(check: Check, p: float, glm, quote_check, th: Thresholds) -> tuple[str, str, bool]:
+def bucket(check: Check, p: float | None, glm, quote_check, th: Thresholds) -> tuple[str, str, bool]:
     """Returns (bucket, reason, escalated). `glm` is a GlmResult or None (not called);
-    `quote_check` is a verify.QuoteCheck or None."""
+    `quote_check` is a verify.QuoteCheck or None. `p is None` means Rune returned
+    no answer for this check: that's a failure, never "absent" (review #2)."""
+    if p is None:
+        return ASK_A_LAWYER, R_VERIFICATION_FAILED, False
     if p < th.t_lo:
         return NOT_FLAGGED, R_BELOW_THRESHOLD, False
 

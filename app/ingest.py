@@ -10,8 +10,6 @@ import re
 import uuid
 import zipfile
 
-from .checks import Check
-
 # ---- limits ----
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024          # 10 MB upload
 MAX_DOCX_UNCOMPRESSED = 50 * 1024 * 1024     # 50 MB DOCX zip-bomb guard
@@ -98,6 +96,43 @@ def _extract_docx(data: bytes) -> str:
         raise IngestError(f"couldn't parse this DOCX ({type(e).__name__})") from None
 
 
+FALLBACK_MIN_CHARS = 4000
+FALLBACK_CHUNK_CHARS = 1500
+HEADING_RE = re.compile(r"\n(?=[ \t]*(?:\d{1,2}(?:\.\d{1,2})*\.?\s+\S|Section\s+\d+|SECTION\s+\d+|ARTICLE\s+[IVXLC\d]+|Article\s+[IVXLC\d]+))")
+
+
+def _split(ctx: str, sep: str) -> list[tuple[int, int]]:
+    """Spans between separator matches (separators excluded)."""
+    out, pos = [], 0
+    for m in re.finditer(sep, ctx):
+        if m.start() > pos:
+            out.append((pos, m.start()))
+        pos = m.end()
+    if pos < len(ctx):
+        out.append((pos, len(ctx)))
+    return out
+
+
+def _split_before(ctx: str, pattern: re.Pattern) -> list[tuple[int, int]]:
+    """Spans starting at each line that matches `pattern` (lookahead split)."""
+    cuts = [0] + [m.start() + 1 for m in pattern.finditer(ctx)] + [len(ctx)]
+    return [(a, b) for a, b in zip(cuts, cuts[1:]) if b > a and ctx[a:b].strip()]
+
+
+def _line_chunks(ctx: str, size: int) -> list[tuple[int, int]]:
+    """~size-char chunks that end on a line break."""
+    out, start = [], 0
+    while start < len(ctx):
+        end = min(len(ctx), start + size)
+        if end < len(ctx):
+            nl = ctx.rfind("\n", start + size // 2, end)
+            if nl > start:
+                end = nl + 1
+        out.append((start, end))
+        start = end
+    return out
+
+
 def sectionize(ctx: str, max_sections: int = MAX_SECTIONS) -> list[tuple[str, int, int, str]]:
     """Split text into <= max_sections chunks on paragraph breaks.
 
@@ -105,13 +140,14 @@ def sectionize(ctx: str, max_sections: int = MAX_SECTIONS) -> list[tuple[str, in
     [(section_id "S001…", start, end, stripped_text)]. IDs are stable for the
     same text (position-based, deterministic).
     """
-    paras, pos = [], 0
-    for m in re.finditer(r"\n\s*\n", ctx):
-        if m.start() > pos:
-            paras.append((pos, m.start()))
-        pos = m.end()
-    if pos < len(ctx):
-        paras.append((pos, len(ctx)))
+    paras = _split(ctx, r"\n\s*\n")
+    # Fallback (review #12): many PDFs separate lines with single "\n" only, which
+    # would give one giant S001. Split on numbered-heading lines instead, and if
+    # that still yields too few pieces, on line-aligned ~1,500-char chunks.
+    if len(paras) <= 2 and len(ctx) > FALLBACK_MIN_CHARS:
+        paras = _split_before(ctx, HEADING_RE)
+        if len(paras) <= 2:
+            paras = _line_chunks(ctx, FALLBACK_CHUNK_CHARS)
 
     target = max(500, len(ctx) // max_sections + 1)
     chunks, cur = [], None

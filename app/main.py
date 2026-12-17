@@ -1,27 +1,27 @@
 """FastAPI app — one uvicorn worker.
 
 Endpoints:
-  POST /api/analyze       (multipart file OR json {"text"}) -> {doc_id, session_id}
+  POST /api/analyze           multipart form: `file` (PDF/DOCX/TXT) or `text` -> {doc_id, session_id}
   GET  /api/stream/{doc_id}   SSE: meta -> board -> hints -> confirm -> done
   GET  /api/samples           [{id, title, chars}] from samples/contracts.json
   GET  /api/replay/{id}       SSE: recorded, unmodified events from samples/replays/
-  GET  /health                {"ok": true}
-Replay mode kicks in when FIREWORKS_API_KEY is unset or the user picks a sample.
+  GET  /health                {"ok": true, "live": bool, "replay_only": bool}
+Replay mode: no FIREWORKS_API_KEY, REPLAY_ONLY=1, or the user picks a sample.
 """
 from __future__ import annotations
 
 import asyncio
 import json
+from contextlib import aclosing
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
 
 from . import config
 from .fw import FwClient
-from .ingest import IngestError, extract_text, make_doc
+from .ingest import MAX_UPLOAD_BYTES, IngestError, extract_text, make_doc
 from .pipeline import analyze_stream
 from .store import STORE
 
@@ -40,15 +40,14 @@ SSE_HEADERS = {
 
 @app.get("/health")
 async def health() -> JSONResponse:
-    return JSONResponse({"ok": True, "live": config.has_live_key()})
-
-
-class AnalyzeText(BaseModel):
-    text: str
+    return JSONResponse({"ok": True, "live": config.has_live_key(), "replay_only": config.replay_only()})
 
 
 async def _ingest_upload(upload: UploadFile) -> dict:
-    data = await upload.read()
+    # bounded read: never buffer more than the cap + 1 byte (review #10)
+    data = await upload.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="upload too large (max 10 MB)")
     try:
         text, warnings = extract_text(upload.filename or "", data)
     except IngestError as e:
@@ -78,6 +77,11 @@ async def analyze(file: UploadFile | None = File(default=None), text: str | None
     return {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "mode": "live"}
 
 
+def _sample_ids() -> set[str]:
+    data = json.loads((SAMPLES_DIR / "contracts.json").read_text())
+    return {s["id"] for s in data["samples"]}
+
+
 @app.get("/api/samples")
 async def samples():
     data = json.loads((SAMPLES_DIR / "contracts.json").read_text())
@@ -94,19 +98,31 @@ async def stream(doc_id: str):
 
     async def gen():
         async with FwClient() as fw:
-            try:
-                async for ev in analyze_stream(fw, doc):
-                    yield _sse(ev["event"], ev["data"])
-            except Exception as e:  # noqa: BLE001 - sanitized, no headers/key inside
-                yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
+            # aclosing: on client disconnect the pipeline's finally cancels pending calls (review #14)
+            async with aclosing(analyze_stream(fw, doc)) as events:
+                try:
+                    async for ev in events:
+                        yield _sse(ev["event"], ev["data"])
+                except Exception as e:  # noqa: BLE001 - sanitized, no headers/key inside
+                    yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
 
     return StreamingResponse(gen(), headers=SSE_HEADERS)
 
 
+def _replay_path(sample_id: str) -> Path | None:
+    """Allowlisted sample ids only, and the path must stay inside REPLAYS_DIR (review #10)."""
+    if sample_id not in _sample_ids():
+        return None
+    path = (REPLAYS_DIR / f"{sample_id}.jsonl").resolve()
+    if path.parent != REPLAYS_DIR.resolve() or not path.exists():
+        return None
+    return path
+
+
 @app.get("/api/replay/{sample_id}")
 async def replay(sample_id: str):
-    path = REPLAYS_DIR / f"{sample_id}.jsonl"
-    if not path.exists():
+    path = _replay_path(sample_id)
+    if path is None:
         raise HTTPException(status_code=404, detail="unknown sample")
 
     async def gen():
@@ -115,7 +131,7 @@ async def replay(sample_id: str):
             if line.strip():
                 ev = json.loads(line)
                 yield _sse(ev["event"], ev["data"])
-                await asyncio.sleep(0)  # keep the stream yielding
+                await asyncio.sleep(0)
 
     return StreamingResponse(gen(), headers=SSE_HEADERS)
 

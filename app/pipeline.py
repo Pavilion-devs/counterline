@@ -3,31 +3,73 @@ hints) and System 2 (GLM verify + quote check + buckets) which run in parallel
 after the board is out.
 
 `analyze_stream()` yields SSE-shaped events as they become ready:
-  meta -> board -> hints -> confirm -> done   (or `error`)
-`analyze()` consumes the same generator and returns the final result dict.
+  meta -> board -> hints -> [system2_error] -> confirm -> done   (or `error`)
+`analyze()` consumes the same generator and returns one result dict.
+
+Timing semantics (E0, review #1):
+  *_server_s   sum of Fireworks server-processing time (compute, not elapsed)
+  total_wall_s measured elapsed time from start to done (Pass 2 and System 2
+               overlap, so it is NOT the sum of per-call wall times)
 """
 from __future__ import annotations
 
 import asyncio
+import time
 
 from . import config, rune, thresholds as th
 from .bucket import bucket
 from .checks import all_checks
-from .fw import FwClient
+from .fw import FwClient, FwUsage
 from .glm import verify_checks
 from .verify import check_quote
 
 
-def _check_brief(c, p: float) -> dict:
+def _check_brief(c, p: float | None, verifying: bool) -> dict:
     return {"id": c.id, "name": c.name, "group": c.group, "polarity": c.polarity,
-            "severity": c.severity, "benchmarked": c.benchmarked, "p": round(p, 4)}
+            "severity": c.severity, "benchmarked": c.benchmarked,
+            "p": None if p is None else round(p, 4), "verifying": verifying}
+
+
+def _row(c, p, hints, g, qc) -> dict:
+    b, reason, escalated = bucket(c, p, g, qc, th.thresholds_for(c.id))
+    ok = g is not None and not g.failed and g.present
+    return {
+        "id": c.id, "name": c.name, "group": c.group, "polarity": c.polarity,
+        "severity": c.severity, "benchmarked": c.benchmarked,
+        "p": None if p is None else round(p, 4),
+        "hint": hints.get(c.id) or [],
+        "bucket": b, "reason": reason, "escalated": escalated,
+        "why_it_matters": c.why_it_matters,
+        "present": None if g is None or g.failed else g.present,
+        "cited_section": g.section if g else None,
+        "true_section": qc.true_section if qc else None,
+        "quote_status": qc.status if qc else None,
+        "quote_start": qc.start if qc else None,
+        "quote_end": qc.end if qc else None,
+        "quote": g.quote if ok else None,
+        "explanation": g.explanation if ok else None,
+    }
+
+
+async def _cancel(*tasks) -> None:
+    for t in tasks:
+        if t is not None and not t.done():
+            t.cancel()
+    for t in tasks:
+        if t is not None:
+            try:
+                await t
+            except BaseException:  # noqa: BLE001 - cancelled or failed; we're cleaning up
+                pass
 
 
 async def analyze_stream(fw: FwClient, doc: dict, checks=None):
     """Yield {"event": name, "data": {...}} dicts. The board event is yielded as
-    soon as Pass 1 returns — nothing about GLM blocks it."""
-    checks = checks or all_checks()
+    soon as Pass 1 returns; nothing about GLM blocks it. If the consumer stops
+    early (client disconnect), pending Fireworks calls are cancelled (review #14)."""
+    checks = list(checks or all_checks())
     session_id = doc["session_id"]
+    t0 = time.monotonic()
 
     yield {"event": "meta", "data": {
         "doc_id": doc["doc_id"], "session_id": session_id,
@@ -35,6 +77,7 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None):
         "warnings": doc.get("warnings", []),
         "filename_kind": doc.get("filename_kind"),
         "sample": doc.get("sample"),
+        "thresholds": th.provenance(),
     }}
 
     # ---- Pass 1: detect (noul) — the board ----
@@ -43,120 +86,113 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None):
     except Exception as e:  # noqa: BLE001
         yield {"event": "error", "data": {"message": f"Pass 1 failed: {type(e).__name__}: {str(e)[:200]}"}}
         return
+    pass1_elapsed = time.monotonic() - t0
 
-    gated = [c for c in checks if probs.get(c.id, 0.0) >= th.thresholds_for(c.id).t_gate]
-    glm_checks = [c for c in checks if probs.get(c.id, 0.0) >= th.thresholds_for(c.id).t_lo]
+    def p_of(c):
+        return probs.get(c.id)  # None = Rune gave no answer (never treated as 0)
+
+    gated = [c for c in checks if p_of(c) is not None and p_of(c) >= th.thresholds_for(c.id).t_gate]
+    glm_checks = [c for c in checks if p_of(c) is not None and p_of(c) >= th.thresholds_for(c.id).t_lo]
+    glm_ids = {c.id for c in glm_checks}
 
     yield {"event": "board", "data": {
-        "checks": [_check_brief(c, probs.get(c.id, 0.0) or 0.0) for c in checks],
+        "checks": [_check_brief(c, p_of(c), c.id in glm_ids) for c in checks],
         "timings": {"pass1_server_s": round(u1.server_s, 3), "pass1_wall_s": round(u1.wall_s, 3)},
         "cost_usd": round(u1.cost(config.RUNE_MODEL), 6),
         "requests": u1.requests,
-        "missing": [c.id for c in checks if c.id not in probs],
+        "missing": [c.id for c in checks if p_of(c) is None],
     }}
 
     # ---- Pass 2 hints + System 2 in parallel (neither blocks the board) ----
+    u3 = FwUsage()  # caller-owned: attempt-1 spend/errors survive an attempt-2 failure
     loc_task = asyncio.create_task(rune.locate(fw, gated, doc, session_id)) if gated else None
-    sys2_task = asyncio.create_task(verify_checks(fw, glm_checks, doc, session_id)) if glm_checks else None
+    sys2_task = asyncio.create_task(verify_checks(fw, glm_checks, doc, session_id, usage=u3)) if glm_checks else None
+    extra_errors: list[str] = []
 
-    hints: dict = {}
-    u2 = None
-    if loc_task:
-        try:
-            hints, u2 = await loc_task
-        except Exception as e:  # noqa: BLE001 - hints are optional
-            u2 = None
-            yield {"event": "hints", "data": {"hints": {}, "error": type(e).__name__}}
+    try:
+        hints: dict = {}
+        u2 = None
+        if loc_task:
+            try:
+                hints, u2 = await loc_task
+            except Exception as e:  # noqa: BLE001 - hints are optional
+                extra_errors.append(f"hints: {type(e).__name__}")
+                yield {"event": "hints", "data": {"hints": {}, "error": type(e).__name__}}
+            else:
+                yield {"event": "hints", "data": {
+                    "hints": dict(hints),
+                    "timings": {"server_s": round(u2.server_s, 3), "wall_s": round(u2.wall_s, 3)},
+                    "cost_usd": round(u2.cost(config.RUNE_MODEL), 6),
+                }}
         else:
-            yield {"event": "hints", "data": {
-                "hints": {cid: v for cid, v in hints.items()},
-                "timings": {"server_s": round(u2.server_s, 3), "wall_s": round(u2.wall_s, 3)},
-                "cost_usd": round(u2.cost(config.RUNE_MODEL), 6),
-            }}
-    else:
-        yield {"event": "hints", "data": {"hints": {}}}
+            yield {"event": "hints", "data": {"hints": {}}}
 
-    glm_results: dict = {}
-    u3 = None
-    if sys2_task:
-        try:
-            glm_results, u3 = await sys2_task
-        except Exception as e:  # noqa: BLE001 - all GLM checks become verification_failed
-            u3 = None
-            yield {"event": "system2_error", "data": {"message": f"{type(e).__name__}: {str(e)[:200]}"}}
+        glm_results: dict = {}
+        if sys2_task:
+            try:
+                glm_results, _ = await sys2_task
+            except Exception as e:  # noqa: BLE001 - every GLM check becomes verification_failed
+                msg = f"system2: {type(e).__name__}: {str(e)[:200]}"
+                extra_errors.append(msg)
+                yield {"event": "system2_error", "data": {"message": msg}}
+    finally:
+        await _cancel(loc_task, sys2_task)  # no-op when both finished
 
-    # ---- verify quotes + buckets ----
-    rows: dict[str, dict] = {}
+    # ---- verify quotes (off the event loop) + buckets ----
+    def _verify_all() -> dict:
+        out = {}
+        for c in checks:
+            g = glm_results.get(c.id)
+            # whenever GLM says present: a missing/empty quote is a not_found, never silent (review #6)
+            if g is not None and not g.failed and g.present:
+                out[c.id] = check_quote(g.quote, g.section, doc["sections"])
+        return out
+
+    qcs = await asyncio.to_thread(_verify_all)
+    rows = {c.id: _row(c, p_of(c), hints, glm_results.get(c.id), qcs.get(c.id)) for c in checks}
     counts: dict[str, int] = {}
-    for c in checks:
-        p = float(probs.get(c.id, 0.0) or 0.0)
-        t = th.thresholds_for(c.id)
-        g = glm_results.get(c.id)
-        qc = None
-        if g is not None and not g.failed and g.present and g.quote:
-            qc = check_quote(g.quote, g.section, doc["sections"])
-        b, reason, escalated = bucket(c, p, g, qc, t)
-        counts[b] = counts.get(b, 0) + 1
-        rows[c.id] = {
-            "id": c.id, "name": c.name, "group": c.group, "polarity": c.polarity,
-            "severity": c.severity, "benchmarked": c.benchmarked,
-            "p": round(p, 4),
-            "hint": hints.get(c.id) or [],
-            "bucket": b, "reason": reason, "escalated": escalated,
-            "why_it_matters": c.why_it_matters,
-            "present": None if g is None else (None if g.failed else g.present),
-            "cited_section": g.section if g else None,
-            "true_section": qc.true_section if qc else None,
-            "quote_status": qc.status if qc else None,
-            "quote_start": qc.start if qc else None,
-            "quote_end": qc.end if qc else None,
-            "quote": g.quote if (g and not g.failed and g.present) else None,
-            "explanation": g.explanation if (g and not g.failed and g.present) else None,
-        }
+    for r in rows.values():
+        counts[r["bucket"]] = counts.get(r["bucket"], 0) + 1
 
-    total_cost = (
-        u1.cost(config.RUNE_MODEL)
-        + (u2.cost(config.RUNE_MODEL) if u2 else 0)
-        + (u3.cost(config.GLM_MODEL) if u3 else 0)
-    )
+    total_cost = (u1.cost(config.RUNE_MODEL) + (u2.cost(config.RUNE_MODEL) if u2 else 0)
+                  + u3.cost(config.GLM_MODEL))
+    server_total = u1.server_s + (u2.server_s if u2 else 0) + u3.server_s
     yield {"event": "confirm", "data": {
         "rows": rows, "bucket_counts": counts,
-        "timings": {
-            "system2_server_s": round(u3.server_s, 3) if u3 else 0.0,
-            "system2_wall_s": round(u3.wall_s, 3) if u3 else 0.0,
-        },
+        "timings": {"system2_server_s": round(u3.server_s, 3), "system2_wall_s": round(u3.wall_s, 3)},
         "cost_usd": round(total_cost, 6),
     }}
 
     yield {"event": "done", "data": {
         "timings": {
             "pass1_server_s": round(u1.server_s, 3),
-            "pass1_wall_s": round(u1.wall_s, 3),
-            "total_server_s": round(u1.server_s + (u2.server_s if u2 else 0) + (u3.server_s if u3 else 0), 3),
-            "total_wall_s": round(u1.wall_s + (u2.wall_s if u2 else 0) + (u3.wall_s if u3 else 0), 3),
+            "pass1_wall_s": round(pass1_elapsed, 3),
+            "total_server_s": round(server_total, 3),
+            "total_wall_s": round(time.monotonic() - t0, 3),
         },
         "cost_usd": round(total_cost, 6),
         "bucket_counts": counts,
-        "errors": (u1.errors if u1 else []) + (u2.errors if u2 else []) + (u3.errors if u3 else []),
+        "errors": u1.errors + (u2.errors if u2 else []) + u3.errors + extra_errors,
     }}
 
 
 async def analyze(fw: FwClient, doc: dict, checks=None) -> dict:
-    """Non-streaming convenience: consume analyze_stream and assemble one dict."""
+    """Non-streaming convenience: consume analyze_stream into one dict.
+    Errors are accumulated (+=), never overwritten (review #1)."""
     result: dict = {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "errors": []}
     async for ev in analyze_stream(fw, doc, checks):
-        if ev["event"] == "board":
-            result["pass1"] = ev["data"]
-        elif ev["event"] == "hints":
-            result["hints"] = ev["data"].get("hints", {})
-        elif ev["event"] == "confirm":
-            result["checks"] = ev["data"]["rows"]
-            result["bucket_counts"] = ev["data"]["bucket_counts"]
-        elif ev["event"] == "done":
-            result["timings"] = ev["data"]["timings"]
-            result["timings"] = ev["data"]["timings"]
-            result["cost_usd"] = ev["data"]["cost_usd"]
-            result["errors"] = ev["data"]["errors"]
-        elif ev["event"] in ("error", "system2_error"):
-            result["errors"].append(ev["data"].get("message", ev["event"]))
+        name, data = ev["event"], ev["data"]
+        if name == "board":
+            result["pass1"] = data
+        elif name == "hints":
+            result["hints"] = data.get("hints", {})
+        elif name == "confirm":
+            result["checks"] = data["rows"]
+            result["bucket_counts"] = data["bucket_counts"]
+        elif name == "done":
+            result["timings"] = data["timings"]
+            result["cost_usd"] = data["cost_usd"]
+            result["errors"] += [e for e in data["errors"] if e not in result["errors"]]
+        elif name in ("error", "system2_error"):
+            result["errors"].append(data.get("message", name))
     return result

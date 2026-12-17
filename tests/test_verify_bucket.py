@@ -64,9 +64,15 @@ def test_fuzzy_near_match_is_approx_not_verified():
     assert q.status == APPROX and q.approx and q.found and q.true_section == "S002"
 
 
-def test_fuzzy_below_threshold_is_not_found():
-    # 5 extra chars in a 45-char quote -> ratio ~0.90 < 0.95
+def test_small_insertion_is_approx():
+    # "the" inserted: 4 of 47 chars differ -> ratio 0.956 >= 0.95 -> approx, not verified
     q = check_quote("Client shall pay within 90 days of the invoice.", "S002", SECTIONS)
+    assert q.status == APPROX
+
+
+def test_fuzzy_below_threshold_is_not_found():
+    # a changed number and an added word: well under 0.95 -> not found
+    q = check_quote("Client shall pay within 60 days of the final invoice.", "S002", SECTIONS)
     assert q.status == NOT_FOUND
 
 
