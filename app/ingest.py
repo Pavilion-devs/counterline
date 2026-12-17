@@ -163,3 +163,10 @@ def _kind(filename: str | None) -> str:
 def rune_state(doc: dict) -> dict:
     """Rune `state`: contract text ONLY here, never in question strings."""
     return {"contract_sections": [{"id": sid, "text": t} for sid, _, _, t in doc["sections"]]}
+
+
+def labeled_text(doc: dict) -> str:
+    """Contract text with section labels, e.g. "[S001] ...". This EXACT string is the
+    shared cached prefix for the GLM calls in M2 (verify) and M5a (numbers) — build it
+    only here so both prompts start byte-identically."""
+    return "\n\n".join(f"[{sid}] {t}" for sid, _, _, t in doc["sections"])

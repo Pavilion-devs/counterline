@@ -1,0 +1,13 @@
+{
+  "provisional": true,
+  "source": "PROVISIONAL defaults (pre-M4): CUAD checks use the smoke-test gate 0.15 until eval/tune.py tunes T_lo/T_hi on CUAD TRAIN and rewrites this file. Freelancer checks keep fixed untuned defaults. T_gate = min(0.15, T_lo).",
+  "default": {"T_gate": 0.15, "T_lo": 0.15, "T_flag": 0.5, "T_hi": 0.7},
+  "per_check": {
+    "FRN_PAYMENT_TERMS":       {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
+    "FRN_IP_BEFORE_PAYMENT":   {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
+    "FRN_INDEMNIFICATION":     {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
+    "FRN_NO_KILL_FEE":         {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
+    "FRN_UNILATERAL_SCOPE":    {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
+    "FRN_UNLIMITED_REVISIONS": {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7}
+  }
+}
