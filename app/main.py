@@ -5,6 +5,7 @@ Endpoints:
   GET  /api/stream/{doc_id}   SSE: meta -> board -> hints -> confirm -> done
   GET  /api/samples           [{id, title, chars}] from samples/contracts.json
   GET  /api/replay/{id}       SSE: recorded, unmodified events from samples/replays/
+  GET  /api/benchmark         eval/results/test_summary.json (generated, never hand-edited)
   GET  /health                {"ok": true, "live": bool, "replay_only": bool}
 Replay mode: no FIREWORKS_API_KEY, REPLAY_ONLY=1, or the user picks a sample.
 """
@@ -134,6 +135,18 @@ async def replay(sample_id: str):
                 await asyncio.sleep(0)
 
     return StreamingResponse(gen(), headers=SSE_HEADERS)
+
+
+BENCHMARK_SUMMARY = ROOT / "eval" / "results" / "test_summary.json"
+
+
+@app.get("/api/benchmark")
+async def benchmark():
+    """The generated benchmark summary (eval/results/test_summary.json) for the Benchmark tab.
+    Served as-is: every number comes from the eval run, none typed by hand."""
+    if not BENCHMARK_SUMMARY.exists():
+        raise HTTPException(status_code=404, detail="benchmark not generated yet (run eval.run)")
+    return JSONResponse(json.loads(BENCHMARK_SUMMARY.read_text()))
 
 
 def _sse(event: str, data: dict) -> str:

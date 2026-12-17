@@ -17,31 +17,36 @@
       "T_gate": 0.0601,
       "T_lo": 0.0601,
       "T_flag": 0.148,
-      "T_hi": 0.881
+      "T_hi": 0.881,
+      "no_escalation": true
     },
     "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
       "T_gate": 0.15,
       "T_lo": 0.15,
       "T_flag": 0.4073,
-      "T_hi": 0.983
+      "T_hi": 0.983,
+      "no_escalation": true
     },
     "CUAD_NON_COMPETE": {
       "T_gate": 0.0601,
       "T_lo": 0.0601,
       "T_flag": 0.868,
-      "T_hi": 0.999
+      "T_hi": 0.999,
+      "no_escalation": true
     },
     "CUAD_EXCLUSIVITY": {
       "T_gate": 0.15,
       "T_lo": 0.15,
       "T_flag": 0.905,
-      "T_hi": 0.986
+      "T_hi": 0.986,
+      "no_escalation": true
     },
     "CUAD_TERMINATION_FOR_CONVENIENCE": {
       "T_gate": 0.15,
       "T_lo": 0.15,
       "T_flag": 0.881,
-      "T_hi": 0.881
+      "T_hi": 0.881,
+      "no_escalation": true
     },
     "CUAD_RENEWAL_TERM": {
       "T_gate": 0.15,
@@ -53,7 +58,8 @@
       "T_gate": 0.0331,
       "T_lo": 0.0331,
       "T_flag": 0.2689,
-      "T_hi": 0.993
+      "T_hi": 0.993,
+      "no_escalation": true
     },
     "CUAD_AUDIT_RIGHTS": {
       "T_gate": 0.15,
@@ -71,7 +77,8 @@
       "T_gate": 0.15,
       "T_lo": 0.15,
       "T_flag": 0.852,
-      "T_hi": 0.852
+      "T_hi": 0.852,
+      "no_escalation": true
     },
     "CUAD_GOVERNING_LAW": {
       "T_gate": 0.15,
@@ -121,5 +128,6 @@
       "T_flag": 0.5,
       "T_hi": 0.7
     }
-  }
+  },
+  "no_escalation_rule": "Checks whose M4 escalated precision was under 0.8 send mid-band verified matches to ASK_A_LAWYER (uncertain)"
 }

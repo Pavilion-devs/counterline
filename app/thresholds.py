@@ -29,7 +29,9 @@ def load() -> dict:
 def thresholds_for(check_id: str) -> Thresholds:
     data = load()
     d = data.get("per_check", {}).get(check_id, data["default"])
-    return Thresholds(d["T_gate"], d["T_lo"], d["T_flag"], d["T_hi"])
+    t = Thresholds(d["T_gate"], d["T_lo"], d["T_flag"], d["T_hi"])
+    t.no_escalation = bool(d.get("no_escalation", False))
+    return t
 
 
 def provenance() -> dict:

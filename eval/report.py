@@ -103,8 +103,16 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
     w(f"\n**Missed below T_lo** = real clauses Rune scored under the review threshold, so they show as NOT_FLAGGED "
       f"(\"below review threshold, not a guarantee it's absent\"). Total: {common['cascade']['fn_below_T_lo_total']}.")
     low = [names[c] for c, m in common["cascade"]["per_check"].items()
-           if m["escalated_precision"] is not None and m["escalated_precision"] < 0.8]
-    w(f"Checks with escalated precision under 0.8 (their mid-band matches go to ASK_A_LAWYER instead): {', '.join(low) if low else 'none'}.\n")
+           if m.get("no_escalation")]
+    w(f"Checks whose escalated precision came out under 0.8 are switched to ASK_A_LAWYER (uncertain) for mid-band verified matches, "
+      f"as shipped in `app/thresholds.json`: {', '.join(low) if low else 'none'}.\n")
+    w("| Check | Mid-band verified matches measured | Of those, gold positive | Switched to ASK_A_LAWYER |")
+    w("|---|---|---|---|")
+    for cid, m in common["cascade"]["per_check"].items():
+        n = m.get("escalated_n_measured") or 0
+        if n:
+            w(f"| {names[cid]} | {n} | {f(m['escalated_precision_measured'], pct=True)} | {'yes' if m.get('no_escalation') else 'no'} |")
+    w("")
 
     # ---------------- calibration
     cal = s["calibration"]

@@ -97,6 +97,16 @@ def test_10_replay_only_serves_allowlisted_ids(no_key_client, monkeypatch, tmp_p
     assert main._replay_path("tickets_v2") is None       # v2 is a sample text, not a replay
 
 
+def test_benchmark_endpoint_serves_generated_json(no_key_client, monkeypatch, tmp_path):
+    from app import main
+    monkeypatch.setattr(main, "BENCHMARK_SUMMARY", tmp_path / "missing.json")
+    assert no_key_client.get("/api/benchmark").status_code == 404
+    p = tmp_path / "s.json"
+    p.write_text('{"contracts_benchmarked": 92}')
+    monkeypatch.setattr(main, "BENCHMARK_SUMMARY", p)
+    assert no_key_client.get("/api/benchmark").json() == {"contracts_benchmarked": 92}
+
+
 def test_upload_guard_clean_400(monkeypatch):
     monkeypatch.setenv("FIREWORKS_API_KEY", "test-not-a-real-key")
     monkeypatch.delenv("REPLAY_ONLY", raising=False)

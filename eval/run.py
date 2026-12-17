@@ -193,9 +193,14 @@ def _arm_view(arm: str, r: dict | None, cid: str, t) -> dict:
             return {"failed": p is None, "pred": p is not None and p >= thr, "score": p,
                     "secs": c["hint"][:3], "quote": None, "status": None}
         sec = [c["true_section"]] if c["bucket"] == "CONFIRMED" and c["true_section"] else c["hint"][:3]
-        return {"failed": c["reason"] == "verification_failed", "pred": c["bucket"] == "CONFIRMED",
-                "flagged": c["bucket"] != "NOT_FLAGGED", "score": p, "secs": sec,
-                "quote": c["quote"], "status": c["quote_status"], "escalated": c["escalated"], "bucket": c["bucket"]}
+        bucket, escalated = c["bucket"], c["escalated"]
+        # §5.3: the stored rows were produced with escalation on; apply the M4
+        # no-escalation rule (thresholds.json) so the cascade is scored as shipped
+        if escalated and getattr(t, "no_escalation", False):
+            bucket, escalated = "ASK_A_LAWYER", False
+        return {"failed": c["reason"] == "verification_failed", "pred": bucket == "CONFIRMED",
+                "flagged": bucket != "NOT_FLAGGED", "score": p, "secs": sec,
+                "quote": c["quote"], "status": c["quote_status"], "escalated": escalated, "bucket": bucket}
     c = r["checks"][cid]
     return {"failed": c["failed"], "pred": bool(c["present"]), "score": None,
             "secs": [c["cited_section"]] if c["cited_section"] else [], "quote": c["quote"], "status": c["quote_status"]}
@@ -252,6 +257,14 @@ def summarize(docs, skipped) -> dict:
                     esc = [(v, g) for v, g in zip(views, gold) if v.get("escalated")]
                     m["escalated_n"] = len(esc)
                     m["escalated_precision"] = (sum(g for _, g in esc) / len(esc)) if esc else None
+                    # measured BEFORE the no-escalation rule was applied (the evidence for it)
+                    meas = [(raw.get((d["title"], "cascade"))["checks"][c.id]["escalated"], g)
+                            for d, g in zip(subset, gold)
+                            if (d["title"], "cascade") in raw and not raw[(d["title"], "cascade")].get("exception")]
+                    n_meas = sum(1 for e, _ in meas if e)
+                    m["escalated_n_measured"] = n_meas
+                    m["escalated_precision_measured"] = (sum(1 for e, g in meas if e and g) / n_meas) if n_meas else None
+                    m["no_escalation"] = bool(getattr(t, "no_escalation", False))
                 per[c.id] = m
                 for d, v, g in zip(subset, views, gold):
                     gs = d["gold"][c.id]

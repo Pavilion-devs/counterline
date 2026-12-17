@@ -29,6 +29,9 @@ class Thresholds:
         assert all(0 < v < 1 for v in vals), vals
         assert t_gate <= t_lo <= t_flag <= t_hi, f"ordering violated: {vals}"
         self.t_gate, self.t_lo, self.t_flag, self.t_hi = t_gate, t_lo, t_flag, t_hi
+        # §5.3: checks whose M4 escalated precision came out under 0.8 send mid-band
+        # verified matches to ASK_A_LAWYER (uncertain) instead of CONFIRMED·escalated
+        self.no_escalation = False
 
 
 def bucket(check: Check, p: float | None, glm, quote_check, th: Thresholds) -> tuple[str, str, bool]:
@@ -55,6 +58,8 @@ def bucket(check: Check, p: float | None, glm, quote_check, th: Thresholds) -> t
 
     # mid band: T_lo <= p < T_hi
     if glm.present and verified:
+        if getattr(th, "no_escalation", False):
+            return ASK_A_LAWYER, R_UNCERTAIN, False
         return CONFIRMED, "escalated", True
     if glm.present and not verified:
         return ASK_A_LAWYER, R_UNCERTAIN_UNVERIFIED, False

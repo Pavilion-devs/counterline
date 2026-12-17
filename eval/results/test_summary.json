@@ -1,0 +1,1601 @@
+{
+  "dataset": "CUAD test.json (lawyer-supervised labels, CC BY 4.0)",
+  "contracts_total": 102,
+  "contracts_benchmarked": 92,
+  "skipped_over_120k_chars": [
+    {
+      "title": "DovaPharmaceuticalsInc_20181108_10-Q_EX-10.2_11414857_EX-10.2_Promotion Agreement",
+      "chars": 175580
+    },
+    {
+      "title": "PACIRA PHARMACEUTICALS, INC. - A_R STRATEGIC LICENSING, DISTRIBUTION AND MARKETING AGREEMENT ",
+      "chars": 145168
+    },
+    {
+      "title": "HarpoonTherapeuticsInc_20200312_10-K_EX-10.18_12051356_EX-10.18_Development Agreement",
+      "chars": 249551
+    },
+    {
+      "title": "GRANTIERRAENERGYINC_05_07_2012-EX-10.6-TRANSPORTATION CONTRACT",
+      "chars": 229670
+    },
+    {
+      "title": "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement",
+      "chars": 122688
+    },
+    {
+      "title": "AFSALABANCORPINC_08_01_1996-EX-1.1-AGENCY AGREEMENT",
+      "chars": 121559
+    },
+    {
+      "title": "SigaTechnologiesInc_20190603_8-K_EX-10.1_11695818_EX-10.1_Promotion Agreement",
+      "chars": 144443
+    },
+    {
+      "title": "SoupmanInc_20150814_8-K_EX-10.1_9230148_EX-10.1_Franchise Agreement1",
+      "chars": 144235
+    },
+    {
+      "title": "Monsanto Company - SECOND A_R EXCLUSIVE AGENCY AND MARKETING AGREEMENT ",
+      "chars": 221382
+    },
+    {
+      "title": "GOOSEHEADINSURANCE,INC_04_02_2018-EX-10.6-Franchise Agreement",
+      "chars": 300768
+    }
+  ],
+  "cap_note": "120,000 characters is our cost / section-density choice, not Rune's 256K-token context",
+  "checks": [
+    "CUAD_UNCAPPED_LIABILITY",
+    "CUAD_IP_OWNERSHIP_ASSIGNMENT",
+    "CUAD_NON_COMPETE",
+    "CUAD_EXCLUSIVITY",
+    "CUAD_TERMINATION_FOR_CONVENIENCE",
+    "CUAD_RENEWAL_TERM",
+    "CUAD_LIQUIDATED_DAMAGES",
+    "CUAD_AUDIT_RIGHTS",
+    "CUAD_CAP_ON_LIABILITY",
+    "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL",
+    "CUAD_GOVERNING_LAW",
+    "CUAD_ANTI_ASSIGNMENT"
+  ],
+  "thresholds_source": "Tuned by eval/tune.py on CUAD train only (train_separate_questions.json, contracts <= 120,000 chars): fit on the 'tune' split (n=295), checked on the 'val' split (n=67); deterministic 80/20 split by title hash. Rune Pass 1 scores only. T_lo = min(highest threshold reaching the recall target, 0.15) (M4 amendment). Freelancer checks keep fixed untuned defaults.",
+  "usable_subset_n": 89,
+  "metrics_common_subset": {
+    "rune": {
+      "macro_f1": 0.8268,
+      "macro_precision": 0.8084,
+      "macro_recall": 0.8574,
+      "per_check": {
+        "CUAD_UNCAPPED_LIABILITY": {
+          "tp": 7,
+          "fp": 7,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.875,
+          "f1": 0.6363636363636364,
+          "aupr": 0.4554834054834055,
+          "p_at_80r_doclevel": 0.5,
+          "f1_at_0.5": 0.4
+        },
+        "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+          "tp": 12,
+          "fp": 6,
+          "fn": 4,
+          "precision": 0.6666666666666666,
+          "recall": 0.75,
+          "f1": 0.7058823529411765,
+          "aupr": 0.8272657450076805,
+          "p_at_80r_doclevel": 0.6190476190476191,
+          "f1_at_0.5": 0.7058823529411765
+        },
+        "CUAD_NON_COMPETE": {
+          "tp": 13,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.7222222222222222,
+          "recall": 0.8125,
+          "f1": 0.7647058823529411,
+          "aupr": 0.8537055826118325,
+          "p_at_80r_doclevel": 0.8125,
+          "f1_at_0.5": 0.7
+        },
+        "CUAD_EXCLUSIVITY": {
+          "tp": 22,
+          "fp": 2,
+          "fn": 3,
+          "precision": 0.9166666666666666,
+          "recall": 0.88,
+          "f1": 0.8979591836734694,
+          "aupr": 0.9761606979315771,
+          "p_at_80r_doclevel": 1.0,
+          "f1_at_0.5": 0.8571428571428571
+        },
+        "CUAD_TERMINATION_FOR_CONVENIENCE": {
+          "tp": 17,
+          "fp": 3,
+          "fn": 5,
+          "precision": 0.85,
+          "recall": 0.7727272727272727,
+          "f1": 0.8095238095238095,
+          "aupr": 0.9386903028824136,
+          "p_at_80r_doclevel": 0.8571428571428571,
+          "f1_at_0.5": 0.8627450980392157
+        },
+        "CUAD_RENEWAL_TERM": {
+          "tp": 17,
+          "fp": 1,
+          "fn": 3,
+          "precision": 0.9444444444444444,
+          "recall": 0.85,
+          "f1": 0.8947368421052632,
+          "aupr": 0.956712511091393,
+          "p_at_80r_doclevel": 1.0,
+          "f1_at_0.5": 0.8780487804878049
+        },
+        "CUAD_LIQUIDATED_DAMAGES": {
+          "tp": 5,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.625,
+          "recall": 0.7142857142857143,
+          "f1": 0.6666666666666666,
+          "aupr": 0.8129870129870129,
+          "p_at_80r_doclevel": 0.6,
+          "f1_at_0.5": 0.7142857142857143
+        },
+        "CUAD_AUDIT_RIGHTS": {
+          "tp": 25,
+          "fp": 3,
+          "fn": 4,
+          "precision": 0.8928571428571429,
+          "recall": 0.8620689655172413,
+          "f1": 0.8771929824561403,
+          "aupr": 0.9387454884795885,
+          "p_at_80r_doclevel": 0.9230769230769231,
+          "f1_at_0.5": 0.8928571428571429
+        },
+        "CUAD_CAP_ON_LIABILITY": {
+          "tp": 31,
+          "fp": 11,
+          "fn": 3,
+          "precision": 0.7380952380952381,
+          "recall": 0.9117647058823529,
+          "f1": 0.8157894736842105,
+          "aupr": 0.8865725127239144,
+          "p_at_80r_doclevel": 0.7777777777777778,
+          "f1_at_0.5": 0.6538461538461539
+        },
+        "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+          "tp": 10,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.9090909090909091,
+          "recall": 0.9090909090909091,
+          "f1": 0.9090909090909091,
+          "aupr": 0.9633264462809916,
+          "p_at_80r_doclevel": 1.0,
+          "f1_at_0.5": 0.8
+        },
+        "CUAD_GOVERNING_LAW": {
+          "tp": 71,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "aupr": 1.0,
+          "p_at_80r_doclevel": 1.0,
+          "f1_at_0.5": 1.0
+        },
+        "CUAD_ANTI_ASSIGNMENT": {
+          "tp": 58,
+          "fp": 4,
+          "fn": 3,
+          "precision": 0.9354838709677419,
+          "recall": 0.9508196721311475,
+          "f1": 0.943089430894309,
+          "aupr": 0.9921048536485874,
+          "p_at_80r_doclevel": 0.98,
+          "f1_at_0.5": 0.9586776859504132
+        }
+      },
+      "location": {
+        "joint_top1": 0.7031,
+        "joint_top3": 0.7969,
+        "conditional_top1": 0.7812,
+        "conditional_top3": 0.8854,
+        "n_gold_positive_with_section": 320,
+        "n_arm_true_positive": 288
+      },
+      "macro_aupr": 0.8835,
+      "macro_p_at_80r_doclevel": 0.8391,
+      "macro_f1_at_0.5": 0.7853
+    },
+    "glm_low": {
+      "macro_f1": 0.7564,
+      "macro_precision": 0.6839,
+      "macro_recall": 0.895,
+      "per_check": {
+        "CUAD_UNCAPPED_LIABILITY": {
+          "tp": 6,
+          "fp": 34,
+          "fn": 2,
+          "precision": 0.15,
+          "recall": 0.75,
+          "f1": 0.25
+        },
+        "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+          "tp": 14,
+          "fp": 10,
+          "fn": 2,
+          "precision": 0.5833333333333334,
+          "recall": 0.875,
+          "f1": 0.7
+        },
+        "CUAD_NON_COMPETE": {
+          "tp": 12,
+          "fp": 12,
+          "fn": 4,
+          "precision": 0.5,
+          "recall": 0.75,
+          "f1": 0.6
+        },
+        "CUAD_EXCLUSIVITY": {
+          "tp": 25,
+          "fp": 5,
+          "fn": 0,
+          "precision": 0.8333333333333334,
+          "recall": 1.0,
+          "f1": 0.9090909090909091
+        },
+        "CUAD_TERMINATION_FOR_CONVENIENCE": {
+          "tp": 22,
+          "fp": 9,
+          "fn": 0,
+          "precision": 0.7096774193548387,
+          "recall": 1.0,
+          "f1": 0.8301886792452831
+        },
+        "CUAD_RENEWAL_TERM": {
+          "tp": 20,
+          "fp": 9,
+          "fn": 0,
+          "precision": 0.6896551724137931,
+          "recall": 1.0,
+          "f1": 0.8163265306122449
+        },
+        "CUAD_LIQUIDATED_DAMAGES": {
+          "tp": 6,
+          "fp": 5,
+          "fn": 1,
+          "precision": 0.5454545454545454,
+          "recall": 0.8571428571428571,
+          "f1": 0.6666666666666666
+        },
+        "CUAD_AUDIT_RIGHTS": {
+          "tp": 26,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.8387096774193549,
+          "recall": 0.896551724137931,
+          "f1": 0.8666666666666667
+        },
+        "CUAD_CAP_ON_LIABILITY": {
+          "tp": 25,
+          "fp": 5,
+          "fn": 9,
+          "precision": 0.8333333333333334,
+          "recall": 0.7352941176470589,
+          "f1": 0.78125
+        },
+        "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+          "tp": 10,
+          "fp": 8,
+          "fn": 1,
+          "precision": 0.5555555555555556,
+          "recall": 0.9090909090909091,
+          "f1": 0.6896551724137931
+        },
+        "CUAD_GOVERNING_LAW": {
+          "tp": 71,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "CUAD_ANTI_ASSIGNMENT": {
+          "tp": 59,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.9672131147540983,
+          "recall": 0.9672131147540983,
+          "f1": 0.9672131147540983
+        }
+      },
+      "location": {
+        "joint_top1": 0.8063,
+        "joint_top3": null,
+        "conditional_top1": 0.8716,
+        "conditional_top3": null,
+        "n_gold_positive_with_section": 320,
+        "n_arm_true_positive": 296
+      },
+      "span": {
+        "joint_span_recall": 0.6844,
+        "quote_precision": 0.5475,
+        "n_gold_positive": 320,
+        "n_quotes": 400
+      }
+    },
+    "glm_think": {
+      "macro_f1": 0.7809,
+      "macro_precision": 0.6902,
+      "macro_recall": 0.9565,
+      "per_check": {
+        "CUAD_UNCAPPED_LIABILITY": {
+          "tp": 8,
+          "fp": 34,
+          "fn": 0,
+          "precision": 0.19047619047619047,
+          "recall": 1.0,
+          "f1": 0.32
+        },
+        "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+          "tp": 15,
+          "fp": 10,
+          "fn": 1,
+          "precision": 0.6,
+          "recall": 0.9375,
+          "f1": 0.7317073170731707
+        },
+        "CUAD_NON_COMPETE": {
+          "tp": 14,
+          "fp": 12,
+          "fn": 2,
+          "precision": 0.5384615384615384,
+          "recall": 0.875,
+          "f1": 0.6666666666666666
+        },
+        "CUAD_EXCLUSIVITY": {
+          "tp": 25,
+          "fp": 6,
+          "fn": 0,
+          "precision": 0.8064516129032258,
+          "recall": 1.0,
+          "f1": 0.8928571428571429
+        },
+        "CUAD_TERMINATION_FOR_CONVENIENCE": {
+          "tp": 22,
+          "fp": 10,
+          "fn": 0,
+          "precision": 0.6875,
+          "recall": 1.0,
+          "f1": 0.8148148148148148
+        },
+        "CUAD_RENEWAL_TERM": {
+          "tp": 20,
+          "fp": 9,
+          "fn": 0,
+          "precision": 0.6896551724137931,
+          "recall": 1.0,
+          "f1": 0.8163265306122449
+        },
+        "CUAD_LIQUIDATED_DAMAGES": {
+          "tp": 6,
+          "fp": 6,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.8571428571428571,
+          "f1": 0.631578947368421
+        },
+        "CUAD_AUDIT_RIGHTS": {
+          "tp": 26,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.8387096774193549,
+          "recall": 0.896551724137931,
+          "f1": 0.8666666666666667
+        },
+        "CUAD_CAP_ON_LIABILITY": {
+          "tp": 31,
+          "fp": 7,
+          "fn": 3,
+          "precision": 0.8157894736842105,
+          "recall": 0.9117647058823529,
+          "f1": 0.8611111111111112
+        },
+        "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+          "tp": 11,
+          "fp": 6,
+          "fn": 0,
+          "precision": 0.6470588235294118,
+          "recall": 1.0,
+          "f1": 0.7857142857142857
+        },
+        "CUAD_GOVERNING_LAW": {
+          "tp": 71,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "CUAD_ANTI_ASSIGNMENT": {
+          "tp": 61,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.9682539682539683,
+          "recall": 1.0,
+          "f1": 0.9838709677419355
+        }
+      },
+      "location": {
+        "joint_top1": 0.9,
+        "joint_top3": null,
+        "conditional_top1": 0.929,
+        "conditional_top3": null,
+        "n_gold_positive_with_section": 320,
+        "n_arm_true_positive": 310
+      },
+      "span": {
+        "joint_span_recall": 0.7156,
+        "quote_precision": 0.5492,
+        "n_gold_positive": 320,
+        "n_quotes": 417
+      }
+    },
+    "cascade": {
+      "macro_f1": 0.7905,
+      "macro_precision": 0.8567,
+      "macro_recall": 0.7467,
+      "per_check": {
+        "CUAD_UNCAPPED_LIABILITY": {
+          "tp": 1,
+          "fp": 3,
+          "fn": 7,
+          "precision": 0.25,
+          "recall": 0.125,
+          "f1": 0.16666666666666666,
+          "aupr": 0.4554834054834055,
+          "p_at_80r_doclevel": 0.5,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.36363636363636365,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 10,
+          "escalated_precision_measured": 0.5,
+          "no_escalation": true
+        },
+        "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+          "tp": 10,
+          "fp": 3,
+          "fn": 6,
+          "precision": 0.7692307692307693,
+          "recall": 0.625,
+          "f1": 0.6896551724137931,
+          "aupr": 0.8272657450076805,
+          "p_at_80r_doclevel": 0.6190476190476191,
+          "flagged_recall": 0.75,
+          "flagged_precision": 0.6,
+          "fn_below_T_lo": 4,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 6,
+          "escalated_precision_measured": 0.3333333333333333,
+          "no_escalation": true
+        },
+        "CUAD_NON_COMPETE": {
+          "tp": 11,
+          "fp": 1,
+          "fn": 5,
+          "precision": 0.9166666666666666,
+          "recall": 0.6875,
+          "f1": 0.7857142857142857,
+          "aupr": 0.8537055826118325,
+          "p_at_80r_doclevel": 0.8125,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.5,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 12,
+          "escalated_precision_measured": 0.25,
+          "no_escalation": true
+        },
+        "CUAD_EXCLUSIVITY": {
+          "tp": 15,
+          "fp": 0,
+          "fn": 10,
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.75,
+          "aupr": 0.9761606979315771,
+          "p_at_80r_doclevel": 1.0,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.6578947368421053,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 17,
+          "escalated_precision_measured": 0.5882352941176471,
+          "no_escalation": true
+        },
+        "CUAD_TERMINATION_FOR_CONVENIENCE": {
+          "tp": 19,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.7916666666666666,
+          "recall": 0.8636363636363636,
+          "f1": 0.8260869565217391,
+          "aupr": 0.9386903028824136,
+          "p_at_80r_doclevel": 0.8571428571428571,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.6666666666666666,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 8,
+          "escalated_precision_measured": 0.375,
+          "no_escalation": true
+        },
+        "CUAD_RENEWAL_TERM": {
+          "tp": 19,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.8636363636363636,
+          "recall": 0.95,
+          "f1": 0.9047619047619048,
+          "aupr": 0.956712511091393,
+          "p_at_80r_doclevel": 1.0,
+          "flagged_recall": 0.95,
+          "flagged_precision": 0.8260869565217391,
+          "fn_below_T_lo": 1,
+          "escalated_n": 1,
+          "escalated_precision": 1.0,
+          "escalated_n_measured": 1,
+          "escalated_precision_measured": 1.0,
+          "no_escalation": false
+        },
+        "CUAD_LIQUIDATED_DAMAGES": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.7142857142857143,
+          "f1": 0.8333333333333334,
+          "aupr": 0.8129870129870129,
+          "p_at_80r_doclevel": 0.6,
+          "flagged_recall": 0.8571428571428571,
+          "flagged_precision": 0.5,
+          "fn_below_T_lo": 1,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 2,
+          "escalated_precision_measured": 0.0,
+          "no_escalation": true
+        },
+        "CUAD_AUDIT_RIGHTS": {
+          "tp": 25,
+          "fp": 2,
+          "fn": 4,
+          "precision": 0.9259259259259259,
+          "recall": 0.8620689655172413,
+          "f1": 0.8928571428571429,
+          "aupr": 0.9387454884795885,
+          "p_at_80r_doclevel": 0.9230769230769231,
+          "flagged_recall": 0.8620689655172413,
+          "flagged_precision": 0.8928571428571429,
+          "fn_below_T_lo": 4,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 0,
+          "escalated_precision_measured": null,
+          "no_escalation": false
+        },
+        "CUAD_CAP_ON_LIABILITY": {
+          "tp": 24,
+          "fp": 3,
+          "fn": 10,
+          "precision": 0.8888888888888888,
+          "recall": 0.7058823529411765,
+          "f1": 0.7868852459016393,
+          "aupr": 0.8865725127239144,
+          "p_at_80r_doclevel": 0.7777777777777778,
+          "flagged_recall": 0.8235294117647058,
+          "flagged_precision": 0.7777777777777778,
+          "fn_below_T_lo": 5,
+          "escalated_n": 2,
+          "escalated_precision": 1.0,
+          "escalated_n_measured": 2,
+          "escalated_precision_measured": 1.0,
+          "no_escalation": false
+        },
+        "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+          "tp": 10,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.9090909090909091,
+          "recall": 0.9090909090909091,
+          "f1": 0.9090909090909091,
+          "aupr": 0.9633264462809916,
+          "p_at_80r_doclevel": 1.0,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.6111111111111112,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 5,
+          "escalated_precision_measured": 0.0,
+          "no_escalation": true
+        },
+        "CUAD_GOVERNING_LAW": {
+          "tp": 71,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "aupr": 1.0,
+          "p_at_80r_doclevel": 1.0,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.9726027397260274,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 0,
+          "escalated_precision_measured": null,
+          "no_escalation": false
+        },
+        "CUAD_ANTI_ASSIGNMENT": {
+          "tp": 56,
+          "fp": 2,
+          "fn": 5,
+          "precision": 0.9655172413793104,
+          "recall": 0.9180327868852459,
+          "f1": 0.9411764705882353,
+          "aupr": 0.9921048536485874,
+          "p_at_80r_doclevel": 0.98,
+          "flagged_recall": 0.9508196721311475,
+          "flagged_precision": 0.9354838709677419,
+          "fn_below_T_lo": 3,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 0,
+          "escalated_precision_measured": null,
+          "no_escalation": false
+        }
+      },
+      "location": {
+        "joint_top1": 0.8156,
+        "joint_top3": 0.8156,
+        "conditional_top1": 0.9812,
+        "conditional_top3": 0.9812,
+        "n_gold_positive_with_section": 320,
+        "n_arm_true_positive": 266
+      },
+      "macro_aupr": 0.8835,
+      "macro_p_at_80r_doclevel": 0.8391,
+      "span": {
+        "joint_span_recall": 0.6188,
+        "quote_precision": 0.6851,
+        "n_gold_positive": 320,
+        "n_quotes": 289
+      },
+      "macro_flagged_recall": 0.9328,
+      "fn_below_T_lo_total": 18
+    }
+  },
+  "metrics_all_errors_as_misses": {
+    "rune": {
+      "macro_f1": 0.829,
+      "macro_precision": 0.8127,
+      "macro_recall": 0.8562,
+      "per_check": {
+        "CUAD_UNCAPPED_LIABILITY": {
+          "tp": 8,
+          "fp": 7,
+          "fn": 1,
+          "precision": 0.5333333333333333,
+          "recall": 0.8888888888888888,
+          "f1": 0.6666666666666666,
+          "aupr": 0.46725990059323386,
+          "p_at_80r_doclevel": 0.5333333333333333,
+          "f1_at_0.5": 0.375
+        },
+        "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+          "tp": 13,
+          "fp": 6,
+          "fn": 5,
+          "precision": 0.6842105263157895,
+          "recall": 0.7222222222222222,
+          "f1": 0.7027027027027027,
+          "aupr": 0.8335611484239703,
+          "p_at_80r_doclevel": 0.625,
+          "f1_at_0.5": 0.7027027027027027
+        },
+        "CUAD_NON_COMPETE": {
+          "tp": 13,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.7222222222222222,
+          "recall": 0.8125,
+          "f1": 0.7647058823529411,
+          "aupr": 0.8527586129148628,
+          "p_at_80r_doclevel": 0.8125,
+          "f1_at_0.5": 0.7
+        },
+        "CUAD_EXCLUSIVITY": {
+          "tp": 22,
+          "fp": 2,
+          "fn": 4,
+          "precision": 0.9166666666666666,
+          "recall": 0.8461538461538461,
+          "f1": 0.88,
+          "aupr": 0.9733160188009685,
+          "p_at_80r_doclevel": 1.0,
+          "f1_at_0.5": 0.8620689655172413
+        },
+        "CUAD_TERMINATION_FOR_CONVENIENCE": {
+          "tp": 18,
+          "fp": 3,
+          "fn": 5,
+          "precision": 0.8571428571428571,
+          "recall": 0.782608695652174,
+          "f1": 0.8181818181818182,
+          "aupr": 0.9368187457836131,
+          "p_at_80r_doclevel": 0.8636363636363636,
+          "f1_at_0.5": 0.8679245283018868
+        },
+        "CUAD_RENEWAL_TERM": {
+          "tp": 18,
+          "fp": 1,
+          "fn": 3,
+          "precision": 0.9473684210526315,
+          "recall": 0.8571428571428571,
+          "f1": 0.9,
+          "aupr": 0.9575527646956219,
+          "p_at_80r_doclevel": 1.0,
+          "f1_at_0.5": 0.8837209302325582
+        },
+        "CUAD_LIQUIDATED_DAMAGES": {
+          "tp": 5,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.625,
+          "recall": 0.7142857142857143,
+          "f1": 0.6666666666666666,
+          "aupr": 0.8126582278481012,
+          "p_at_80r_doclevel": 0.6,
+          "f1_at_0.5": 0.7142857142857143
+        },
+        "CUAD_AUDIT_RIGHTS": {
+          "tp": 26,
+          "fp": 3,
+          "fn": 4,
+          "precision": 0.896551724137931,
+          "recall": 0.8666666666666667,
+          "f1": 0.8813559322033898,
+          "aupr": 0.9423655779956316,
+          "p_at_80r_doclevel": 0.9230769230769231,
+          "f1_at_0.5": 0.896551724137931
+        },
+        "CUAD_CAP_ON_LIABILITY": {
+          "tp": 32,
+          "fp": 11,
+          "fn": 3,
+          "precision": 0.7441860465116279,
+          "recall": 0.9142857142857143,
+          "f1": 0.8205128205128205,
+          "aupr": 0.8920818475572447,
+          "p_at_80r_doclevel": 0.7777777777777778,
+          "f1_at_0.5": 0.6666666666666666
+        },
+        "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+          "tp": 11,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.9166666666666666,
+          "recall": 0.9166666666666666,
+          "f1": 0.9166666666666666,
+          "aupr": 0.9685457516339868,
+          "p_at_80r_doclevel": 1.0,
+          "f1_at_0.5": 0.8148148148148148
+        },
+        "CUAD_GOVERNING_LAW": {
+          "tp": 73,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.9864864864864865,
+          "recall": 1.0,
+          "f1": 0.9931972789115646,
+          "aupr": 1.0,
+          "p_at_80r_doclevel": 1.0,
+          "f1_at_0.5": 0.9931972789115646
+        },
+        "CUAD_ANTI_ASSIGNMENT": {
+          "tp": 60,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.9230769230769231,
+          "recall": 0.9523809523809523,
+          "f1": 0.9375,
+          "aupr": 0.99166593122566,
+          "p_at_80r_doclevel": 0.9807692307692307,
+          "f1_at_0.5": 0.9523809523809523
+        }
+      },
+      "location": {
+        "joint_top1": 0.6907,
+        "joint_top3": 0.7868,
+        "conditional_top1": 0.7692,
+        "conditional_top3": 0.8763,
+        "n_gold_positive_with_section": 333,
+        "n_arm_true_positive": 299
+      },
+      "macro_aupr": 0.8857,
+      "macro_p_at_80r_doclevel": 0.843,
+      "macro_f1_at_0.5": 0.7858
+    },
+    "glm_low": {
+      "macro_f1": 0.7525,
+      "macro_precision": 0.6771,
+      "macro_recall": 0.8909,
+      "per_check": {
+        "CUAD_UNCAPPED_LIABILITY": {
+          "tp": 6,
+          "fp": 36,
+          "fn": 3,
+          "precision": 0.14285714285714285,
+          "recall": 0.6666666666666666,
+          "f1": 0.23529411764705882
+        },
+        "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+          "tp": 16,
+          "fp": 11,
+          "fn": 2,
+          "precision": 0.5925925925925926,
+          "recall": 0.8888888888888888,
+          "f1": 0.7111111111111111
+        },
+        "CUAD_NON_COMPETE": {
+          "tp": 12,
+          "fp": 13,
+          "fn": 4,
+          "precision": 0.48,
+          "recall": 0.75,
+          "f1": 0.5853658536585366
+        },
+        "CUAD_EXCLUSIVITY": {
+          "tp": 26,
+          "fp": 5,
+          "fn": 0,
+          "precision": 0.8387096774193549,
+          "recall": 1.0,
+          "f1": 0.9122807017543859
+        },
+        "CUAD_TERMINATION_FOR_CONVENIENCE": {
+          "tp": 23,
+          "fp": 9,
+          "fn": 0,
+          "precision": 0.71875,
+          "recall": 1.0,
+          "f1": 0.8363636363636363
+        },
+        "CUAD_RENEWAL_TERM": {
+          "tp": 21,
+          "fp": 10,
+          "fn": 0,
+          "precision": 0.6774193548387096,
+          "recall": 1.0,
+          "f1": 0.8076923076923077
+        },
+        "CUAD_LIQUIDATED_DAMAGES": {
+          "tp": 6,
+          "fp": 6,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.8571428571428571,
+          "f1": 0.631578947368421
+        },
+        "CUAD_AUDIT_RIGHTS": {
+          "tp": 27,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.84375,
+          "recall": 0.9,
+          "f1": 0.8709677419354839
+        },
+        "CUAD_CAP_ON_LIABILITY": {
+          "tp": 26,
+          "fp": 6,
+          "fn": 9,
+          "precision": 0.8125,
+          "recall": 0.7428571428571429,
+          "f1": 0.7761194029850746
+        },
+        "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+          "tp": 11,
+          "fp": 8,
+          "fn": 1,
+          "precision": 0.5789473684210527,
+          "recall": 0.9166666666666666,
+          "f1": 0.7096774193548387
+        },
+        "CUAD_GOVERNING_LAW": {
+          "tp": 73,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.9864864864864865,
+          "recall": 1.0,
+          "f1": 0.9931972789115646
+        },
+        "CUAD_ANTI_ASSIGNMENT": {
+          "tp": 61,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.953125,
+          "recall": 0.9682539682539683,
+          "f1": 0.9606299212598425
+        }
+      },
+      "location": {
+        "joint_top1": 0.8078,
+        "joint_top3": null,
+        "conditional_top1": 0.8734,
+        "conditional_top3": null,
+        "n_gold_positive_with_section": 333,
+        "n_arm_true_positive": 308
+      },
+      "span": {
+        "joint_span_recall": 0.6817,
+        "quote_precision": 0.5392,
+        "n_gold_positive": 333,
+        "n_quotes": 421
+      }
+    },
+    "glm_think": {
+      "macro_f1": 0.7668,
+      "macro_precision": 0.6902,
+      "macro_recall": 0.9112,
+      "per_check": {
+        "CUAD_UNCAPPED_LIABILITY": {
+          "tp": 8,
+          "fp": 34,
+          "fn": 1,
+          "precision": 0.19047619047619047,
+          "recall": 0.8888888888888888,
+          "f1": 0.3137254901960784
+        },
+        "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+          "tp": 15,
+          "fp": 10,
+          "fn": 3,
+          "precision": 0.6,
+          "recall": 0.8333333333333334,
+          "f1": 0.6976744186046512
+        },
+        "CUAD_NON_COMPETE": {
+          "tp": 14,
+          "fp": 12,
+          "fn": 2,
+          "precision": 0.5384615384615384,
+          "recall": 0.875,
+          "f1": 0.6666666666666666
+        },
+        "CUAD_EXCLUSIVITY": {
+          "tp": 25,
+          "fp": 6,
+          "fn": 1,
+          "precision": 0.8064516129032258,
+          "recall": 0.9615384615384616,
+          "f1": 0.8771929824561403
+        },
+        "CUAD_TERMINATION_FOR_CONVENIENCE": {
+          "tp": 22,
+          "fp": 10,
+          "fn": 1,
+          "precision": 0.6875,
+          "recall": 0.9565217391304348,
+          "f1": 0.8
+        },
+        "CUAD_RENEWAL_TERM": {
+          "tp": 20,
+          "fp": 9,
+          "fn": 1,
+          "precision": 0.6896551724137931,
+          "recall": 0.9523809523809523,
+          "f1": 0.8
+        },
+        "CUAD_LIQUIDATED_DAMAGES": {
+          "tp": 6,
+          "fp": 6,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.8571428571428571,
+          "f1": 0.631578947368421
+        },
+        "CUAD_AUDIT_RIGHTS": {
+          "tp": 26,
+          "fp": 5,
+          "fn": 4,
+          "precision": 0.8387096774193549,
+          "recall": 0.8666666666666667,
+          "f1": 0.8524590163934426
+        },
+        "CUAD_CAP_ON_LIABILITY": {
+          "tp": 31,
+          "fp": 7,
+          "fn": 4,
+          "precision": 0.8157894736842105,
+          "recall": 0.8857142857142857,
+          "f1": 0.8493150684931506
+        },
+        "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+          "tp": 11,
+          "fp": 6,
+          "fn": 1,
+          "precision": 0.6470588235294118,
+          "recall": 0.9166666666666666,
+          "f1": 0.7586206896551724
+        },
+        "CUAD_GOVERNING_LAW": {
+          "tp": 71,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.9726027397260274,
+          "f1": 0.9861111111111112
+        },
+        "CUAD_ANTI_ASSIGNMENT": {
+          "tp": 61,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.9682539682539683,
+          "recall": 0.9682539682539683,
+          "f1": 0.9682539682539683
+        }
+      },
+      "location": {
+        "joint_top1": 0.8649,
+        "joint_top3": null,
+        "conditional_top1": 0.929,
+        "conditional_top3": null,
+        "n_gold_positive_with_section": 333,
+        "n_arm_true_positive": 310
+      },
+      "span": {
+        "joint_span_recall": 0.6877,
+        "quote_precision": 0.5492,
+        "n_gold_positive": 333,
+        "n_quotes": 417
+      }
+    },
+    "cascade": {
+      "macro_f1": 0.7875,
+      "macro_precision": 0.8551,
+      "macro_recall": 0.7451,
+      "per_check": {
+        "CUAD_UNCAPPED_LIABILITY": {
+          "tp": 1,
+          "fp": 3,
+          "fn": 8,
+          "precision": 0.25,
+          "recall": 0.1111111111111111,
+          "f1": 0.15384615384615385,
+          "aupr": 0.46725990059323386,
+          "p_at_80r_doclevel": 0.5333333333333333,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.391304347826087,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 11,
+          "escalated_precision_measured": 0.5454545454545454,
+          "no_escalation": true
+        },
+        "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+          "tp": 11,
+          "fp": 3,
+          "fn": 7,
+          "precision": 0.7857142857142857,
+          "recall": 0.6111111111111112,
+          "f1": 0.6875,
+          "aupr": 0.8335611484239703,
+          "p_at_80r_doclevel": 0.625,
+          "flagged_recall": 0.7777777777777778,
+          "flagged_precision": 0.6086956521739131,
+          "fn_below_T_lo": 4,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 7,
+          "escalated_precision_measured": 0.42857142857142855,
+          "no_escalation": true
+        },
+        "CUAD_NON_COMPETE": {
+          "tp": 11,
+          "fp": 1,
+          "fn": 5,
+          "precision": 0.9166666666666666,
+          "recall": 0.6875,
+          "f1": 0.7857142857142857,
+          "aupr": 0.8527586129148628,
+          "p_at_80r_doclevel": 0.8125,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.47058823529411764,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 12,
+          "escalated_precision_measured": 0.25,
+          "no_escalation": true
+        },
+        "CUAD_EXCLUSIVITY": {
+          "tp": 15,
+          "fp": 0,
+          "fn": 11,
+          "precision": 1.0,
+          "recall": 0.5769230769230769,
+          "f1": 0.7317073170731707,
+          "aupr": 0.9733160188009685,
+          "p_at_80r_doclevel": 1.0,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.6666666666666666,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 18,
+          "escalated_precision_measured": 0.6111111111111112,
+          "no_escalation": true
+        },
+        "CUAD_TERMINATION_FOR_CONVENIENCE": {
+          "tp": 20,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.8,
+          "recall": 0.8695652173913043,
+          "f1": 0.8333333333333334,
+          "aupr": 0.9368187457836131,
+          "p_at_80r_doclevel": 0.8636363636363636,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.6764705882352942,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 8,
+          "escalated_precision_measured": 0.375,
+          "no_escalation": true
+        },
+        "CUAD_RENEWAL_TERM": {
+          "tp": 20,
+          "fp": 4,
+          "fn": 1,
+          "precision": 0.8333333333333334,
+          "recall": 0.9523809523809523,
+          "f1": 0.8888888888888888,
+          "aupr": 0.9575527646956219,
+          "p_at_80r_doclevel": 1.0,
+          "flagged_recall": 0.9523809523809523,
+          "flagged_precision": 0.8,
+          "fn_below_T_lo": 1,
+          "escalated_n": 2,
+          "escalated_precision": 0.5,
+          "escalated_n_measured": 2,
+          "escalated_precision_measured": 0.5,
+          "no_escalation": false
+        },
+        "CUAD_LIQUIDATED_DAMAGES": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.7142857142857143,
+          "f1": 0.8333333333333334,
+          "aupr": 0.8126582278481012,
+          "p_at_80r_doclevel": 0.6,
+          "flagged_recall": 0.8571428571428571,
+          "flagged_precision": 0.5,
+          "fn_below_T_lo": 1,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 2,
+          "escalated_precision_measured": 0.0,
+          "no_escalation": true
+        },
+        "CUAD_AUDIT_RIGHTS": {
+          "tp": 26,
+          "fp": 2,
+          "fn": 4,
+          "precision": 0.9285714285714286,
+          "recall": 0.8666666666666667,
+          "f1": 0.896551724137931,
+          "aupr": 0.9423655779956316,
+          "p_at_80r_doclevel": 0.9230769230769231,
+          "flagged_recall": 0.8666666666666667,
+          "flagged_precision": 0.896551724137931,
+          "fn_below_T_lo": 4,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 0,
+          "escalated_precision_measured": null,
+          "no_escalation": false
+        },
+        "CUAD_CAP_ON_LIABILITY": {
+          "tp": 25,
+          "fp": 3,
+          "fn": 10,
+          "precision": 0.8928571428571429,
+          "recall": 0.7142857142857143,
+          "f1": 0.7936507936507936,
+          "aupr": 0.8920818475572447,
+          "p_at_80r_doclevel": 0.7777777777777778,
+          "flagged_recall": 0.8285714285714286,
+          "flagged_precision": 0.7837837837837838,
+          "fn_below_T_lo": 5,
+          "escalated_n": 2,
+          "escalated_precision": 1.0,
+          "escalated_n_measured": 2,
+          "escalated_precision_measured": 1.0,
+          "no_escalation": false
+        },
+        "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+          "tp": 11,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.9166666666666666,
+          "recall": 0.9166666666666666,
+          "f1": 0.9166666666666666,
+          "aupr": 0.9685457516339868,
+          "p_at_80r_doclevel": 1.0,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.631578947368421,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 5,
+          "escalated_precision_measured": 0.0,
+          "no_escalation": true
+        },
+        "CUAD_GOVERNING_LAW": {
+          "tp": 73,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.9864864864864865,
+          "recall": 1.0,
+          "f1": 0.9931972789115646,
+          "aupr": 1.0,
+          "p_at_80r_doclevel": 1.0,
+          "flagged_recall": 1.0,
+          "flagged_precision": 0.9605263157894737,
+          "fn_below_T_lo": 0,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 0,
+          "escalated_precision_measured": null,
+          "no_escalation": false
+        },
+        "CUAD_ANTI_ASSIGNMENT": {
+          "tp": 58,
+          "fp": 3,
+          "fn": 5,
+          "precision": 0.9508196721311475,
+          "recall": 0.9206349206349206,
+          "f1": 0.9354838709677419,
+          "aupr": 0.99166593122566,
+          "p_at_80r_doclevel": 0.9807692307692307,
+          "flagged_recall": 0.9523809523809523,
+          "flagged_precision": 0.9230769230769231,
+          "fn_below_T_lo": 3,
+          "escalated_n": 0,
+          "escalated_precision": null,
+          "escalated_n_measured": 0,
+          "escalated_precision_measured": null,
+          "no_escalation": false
+        }
+      },
+      "location": {
+        "joint_top1": 0.8138,
+        "joint_top3": 0.8138,
+        "conditional_top1": 0.9819,
+        "conditional_top3": 0.9819,
+        "n_gold_positive_with_section": 333,
+        "n_arm_true_positive": 276
+      },
+      "macro_aupr": 0.8857,
+      "macro_p_at_80r_doclevel": 0.843,
+      "span": {
+        "joint_span_recall": 0.6096,
+        "quote_precision": 0.6722,
+        "n_gold_positive": 333,
+        "n_quotes": 302
+      },
+      "macro_flagged_recall": 0.9362,
+      "fn_below_T_lo_total": 18
+    }
+  },
+  "ops": {
+    "cascade": {
+      "quote_status_counts": {
+        "verified": 331,
+        "corrected": 30,
+        "not_found": 4,
+        "approx": 4
+      },
+      "quote_verified_rate": 0.9892,
+      "citation_corrected_rate": 0.0822,
+      "cost_per_contract_mean": 0.002,
+      "cost_total": 0.18155,
+      "server_s_median": 3.042,
+      "server_s_p90": 6.737600000000001,
+      "wall_s_median": 4.2595,
+      "wall_s_p90": 7.917000000000001,
+      "failures": {},
+      "contracts_ok": 92
+    },
+    "glm_low": {
+      "quote_status_counts": {
+        "verified": 367,
+        "corrected": 46,
+        "approx": 4,
+        "not_found": 4
+      },
+      "quote_verified_rate": 0.9905,
+      "citation_corrected_rate": 0.1103,
+      "cost_per_contract_mean": 0.0016,
+      "cost_total": 0.15046,
+      "server_s_median": 4.8215,
+      "server_s_p90": 10.913000000000002,
+      "wall_s_median": 5.2,
+      "wall_s_p90": 11.294,
+      "failures": {},
+      "contracts_ok": 92
+    },
+    "glm_think": {
+      "quote_status_counts": {
+        "verified": 392,
+        "corrected": 22,
+        "not_found": 2,
+        "approx": 1
+      },
+      "quote_verified_rate": 0.9952,
+      "citation_corrected_rate": 0.053,
+      "cost_per_contract_mean": 0.0043,
+      "cost_total": 0.3903,
+      "server_s_median": 25.154,
+      "server_s_p90": 80.456,
+      "wall_s_median": 25.824,
+      "wall_s_p90": 95.186,
+      "failures": {
+        "exception: FwError": 1,
+        "unparseable_after_retry": 2
+      },
+      "contracts_ok": 91
+    },
+    "rune": {
+      "pass1_server_s_median": 0.073,
+      "pass1_server_s_p90": 0.17530000000000004,
+      "pass1_cost_mean": 0.0004,
+      "note": "Rune-alone arm reuses the cascade's own Pass 1 + Pass 2 calls"
+    }
+  },
+  "calibration": {
+    "raw": {
+      "n": 1104,
+      "brier": 0.0685,
+      "ece_fixed10": 0.0551,
+      "ece_quantile10": 0.0498,
+      "reliability_fixed": [
+        {
+          "n": 702,
+          "mean_p": 0.0091,
+          "frac_pos": 0.0385
+        },
+        {
+          "n": 28,
+          "mean_p": 0.1495,
+          "frac_pos": 0.25
+        },
+        {
+          "n": 28,
+          "mean_p": 0.2477,
+          "frac_pos": 0.25
+        },
+        {
+          "n": 5,
+          "mean_p": 0.3319,
+          "frac_pos": 0.4
+        },
+        {
+          "n": 1,
+          "mean_p": 0.4688,
+          "frac_pos": 0.0
+        },
+        {
+          "n": 6,
+          "mean_p": 0.5363,
+          "frac_pos": 0.3333
+        },
+        {
+          "n": 7,
+          "mean_p": 0.6551,
+          "frac_pos": 0.2857
+        },
+        {
+          "n": 14,
+          "mean_p": 0.7365,
+          "frac_pos": 0.3571
+        },
+        {
+          "n": 17,
+          "mean_p": 0.866,
+          "frac_pos": 0.5882
+        },
+        {
+          "n": 296,
+          "mean_p": 0.9923,
+          "frac_pos": 0.9155
+        }
+      ],
+      "reliability_quantile": [
+        {
+          "n": 110,
+          "mean_p": 0.0,
+          "frac_pos": 0.0
+        },
+        {
+          "n": 110,
+          "mean_p": 0.0,
+          "frac_pos": 0.0091
+        },
+        {
+          "n": 111,
+          "mean_p": 0.0,
+          "frac_pos": 0.018
+        },
+        {
+          "n": 110,
+          "mean_p": 0.0,
+          "frac_pos": 0.0091
+        },
+        {
+          "n": 111,
+          "mean_p": 0.0042,
+          "frac_pos": 0.036
+        },
+        {
+          "n": 110,
+          "mean_p": 0.0281,
+          "frac_pos": 0.1091
+        },
+        {
+          "n": 110,
+          "mean_p": 0.1868,
+          "frac_pos": 0.2273
+        },
+        {
+          "n": 111,
+          "mean_p": 0.9121,
+          "frac_pos": 0.6486
+        },
+        {
+          "n": 110,
+          "mean_p": 0.9986,
+          "frac_pos": 0.9545
+        },
+        {
+          "n": 111,
+          "mean_p": 0.9999,
+          "frac_pos": 1.0
+        }
+      ]
+    }
+  },
+  "jitter": {
+    "contracts": 10,
+    "runs": 3,
+    "checks": 18,
+    "check_contract_pairs": 180,
+    "median_abs_dp": 0.0,
+    "p90_abs_dp": 0.03788,
+    "max_abs_dp": 0.59795,
+    "band_flip_rate": 0.0556,
+    "band_flips": 10,
+    "deadband": 1.1959,
+    "deadband_rule": "max(0.10, 2 x max |dp|)",
+    "spend_usd": 0.0086,
+    "note": "fresh x-session-affinity per run; bands = NOT_FLAGGED (<T_lo) / mid / >=T_hi with the frozen thresholds"
+  },
+  "long_contracts": [
+    {
+      "title": "DovaPharmaceuticalsInc_20181108_10-Q_EX-10.2_11414857_EX-10.2_Promotion Agreement",
+      "chars": 175580,
+      "input_tokens": 42176,
+      "server_s": 0.404,
+      "cost": 0.0017703168000000001,
+      "exception": null
+    },
+    {
+      "title": "PACIRA PHARMACEUTICALS, INC. - A_R STRATEGIC LICENSING, DISTRIBUTION AND MARKETING AGREEMENT ",
+      "chars": 145168,
+      "input_tokens": 37248,
+      "server_s": 0.363,
+      "cost": 0.0015644160000000001,
+      "exception": null
+    },
+    {
+      "title": "HarpoonTherapeuticsInc_20200312_10-K_EX-10.18_12051356_EX-10.18_Development Agreement",
+      "chars": 249551,
+      "input_tokens": 60288,
+      "server_s": 0.672,
+      "cost": 0.0025304496,
+      "exception": null
+    },
+    {
+      "title": "GRANTIERRAENERGYINC_05_07_2012-EX-10.6-TRANSPORTATION CONTRACT",
+      "chars": 229670,
+      "input_tokens": 55168,
+      "server_s": 0.604,
+      "cost": 0.0023154096,
+      "exception": null
+    },
+    {
+      "title": "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement",
+      "chars": 122688,
+      "input_tokens": 30784,
+      "server_s": 0.268,
+      "cost": 0.0012911136000000002,
+      "exception": null
+    },
+    {
+      "title": "AFSALABANCORPINC_08_01_1996-EX-1.1-AGENCY AGREEMENT",
+      "chars": 121559,
+      "input_tokens": 29888,
+      "server_s": 0.283,
+      "cost": 0.0012552960000000001,
+      "exception": null
+    },
+    {
+      "title": "SigaTechnologiesInc_20190603_8-K_EX-10.1_11695818_EX-10.1_Promotion Agreement",
+      "chars": 144443,
+      "input_tokens": 35712,
+      "server_s": 0.351,
+      "cost": 0.001499904,
+      "exception": null
+    },
+    {
+      "title": "SoupmanInc_20150814_8-K_EX-10.1_9230148_EX-10.1_Franchise Agreement1",
+      "chars": 144235,
+      "input_tokens": 32960,
+      "server_s": 0.295,
+      "cost": 0.0013825056000000002,
+      "exception": null
+    },
+    {
+      "title": "Monsanto Company - SECOND A_R EXCLUSIVE AGENCY AND MARKETING AGREEMENT ",
+      "chars": 221382,
+      "input_tokens": 51776,
+      "server_s": 0.565,
+      "cost": 0.0021727440000000003,
+      "exception": null
+    },
+    {
+      "title": "GOOSEHEADINSURANCE,INC_04_02_2018-EX-10.6-Franchise Agreement",
+      "chars": 300768,
+      "input_tokens": 68736,
+      "server_s": 0.828,
+      "cost": 0.0028850976,
+      "exception": null
+    }
+  ],
+  "spend_usd": {
+    "tune_train": 0.1551,
+    "cascade": 0.18155,
+    "glm_low": 0.15046,
+    "glm_think": 0.3903,
+    "jitter": 0.0086,
+    "long": 0.01867,
+    "total": 0.9047
+  }
+}
