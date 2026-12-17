@@ -1,10 +1,10 @@
 {
   "provisional": false,
-  "source": "Tuned by eval/tune.py on CUAD train only (train_separate_questions.json, contracts <= 120,000 chars): fit on the 'tune' split (n=295), checked on the 'val' split (n=67); deterministic 80/20 split by title hash. Rune Pass 1 scores only. T_lo = min(highest threshold reaching the recall target, 0.15) (M4 amendment). Freelancer checks keep fixed untuned defaults.",
+  "source": "Tuned by eval/tune.py on CUAD train only (train_separate_questions.json, contracts <= 120,000 chars): fit on the 'tune' split (n=295), checked on the 'val' split (n=67); deterministic 80/20 split by title hash. Rune Pass 1 scores only. T_lo = min(highest threshold reaching the recall target, 0.15) (M4 amendment). Rounded in the safe direction (T_lo down, T_hi up; M4.1). Freelancer checks keep fixed untuned defaults.",
   "splits": {
     "fit": "train/tune (80%)",
     "check": "train/val (20%)",
-    "test": "untouched by tuning"
+    "test": "never used to fit T_* thresholds or no_escalation"
   },
   "default": {
     "T_gate": 0.15,
@@ -14,8 +14,8 @@
   },
   "per_check": {
     "CUAD_UNCAPPED_LIABILITY": {
-      "T_gate": 0.0601,
-      "T_lo": 0.0601,
+      "T_gate": 0.06,
+      "T_lo": 0.06,
       "T_flag": 0.148,
       "T_hi": 0.881,
       "no_escalation": true
@@ -28,8 +28,8 @@
       "no_escalation": true
     },
     "CUAD_NON_COMPETE": {
-      "T_gate": 0.0601,
-      "T_lo": 0.0601,
+      "T_gate": 0.06,
+      "T_lo": 0.06,
       "T_flag": 0.868,
       "T_hi": 0.999,
       "no_escalation": true
@@ -52,11 +52,12 @@
       "T_gate": 0.15,
       "T_lo": 0.15,
       "T_flag": 0.321,
-      "T_hi": 0.321
+      "T_hi": 0.321,
+      "no_escalation": true
     },
     "CUAD_LIQUIDATED_DAMAGES": {
-      "T_gate": 0.0331,
-      "T_lo": 0.0331,
+      "T_gate": 0.033,
+      "T_lo": 0.033,
       "T_flag": 0.2689,
       "T_hi": 0.993,
       "no_escalation": true
@@ -68,9 +69,9 @@
       "T_hi": 0.15
     },
     "CUAD_CAP_ON_LIABILITY": {
-      "T_gate": 0.018,
-      "T_lo": 0.018,
-      "T_flag": 0.018,
+      "T_gate": 0.0179,
+      "T_lo": 0.0179,
+      "T_flag": 0.0179,
       "T_hi": 0.03
     },
     "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
@@ -129,5 +130,5 @@
       "T_hi": 0.7
     }
   },
-  "no_escalation_rule": "Checks whose M4 escalated precision was under 0.8 send mid-band verified matches to ASK_A_LAWYER (uncertain)"
+  "no_escalation_source": "Fitted by eval/escalation.py on CUAD train/val only (n=67): a check whose escalated (mid-band, GLM-verified) precision on val is under 0.8 sends those items to ASK_A_LAWYER for review. Test was not used."
 }

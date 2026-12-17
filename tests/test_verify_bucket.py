@@ -171,11 +171,13 @@ def test_glm_result_from_json_sanitises_section():
     assert r2.section is None
 
 
-def test_no_escalation_flag_sends_mid_band_to_uncertain():
-    from app.bucket import R_UNCERTAIN
+def test_no_escalation_flag_sends_mid_band_to_its_own_review_reason():
+    from app.bucket import R_MID_BAND_REVIEW, R_UNCERTAIN
     th2 = Thresholds(0.15, 0.3, 0.5, 0.7)
     th2.no_escalation = True
     present = GlmResult(present=True, section="S001", quote="x")
-    assert bucket(CHK, 0.5, present, QC(True), th2) == (ASK_A_LAWYER, R_UNCERTAIN, False)
+    # demoted: GLM DID confirm, so it must not reuse the "did not confirm" reason (review #4)
+    assert bucket(CHK, 0.5, present, QC(True), th2) == (ASK_A_LAWYER, R_MID_BAND_REVIEW, False)
+    assert R_MID_BAND_REVIEW != R_UNCERTAIN
     # high band is unaffected
     assert bucket(CHK, 0.9, present, QC(True), th2) == (CONFIRMED, "", False)

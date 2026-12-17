@@ -2,16 +2,15 @@
   "contracts": 10,
   "runs": 3,
   "checks": 18,
-  "check_contract_pairs": 180,
   "median_abs_dp": 0.0,
   "p90_abs_dp": 0.03788,
   "max_abs_dp": 0.59795,
-  "band_flip_rate": 0.0556,
-  "band_flips": 10,
-  "deadband": 1.1959,
-  "deadband_rule": "max(0.10, 2 x max |dp|)",
+  "band_flip_rate": 0.0611,
+  "band_flips": 11,
+  "deadband": 0.1616,
+  "deadband_rule": "max(0.10, 2 x pairwise p95 |dp|)",
   "spend_usd": 0.0086,
-  "note": "fresh x-session-affinity per run; bands = NOT_FLAGGED (<T_lo) / mid / >=T_hi with the frozen thresholds",
+  "note": "fresh x-session-affinity per run; bands = NOT_FLAGGED (<T_lo) / mid / >=T_hi with the current thresholds",
   "raw": [
     {
       "title": "LohaCompanyltd_20191209_F-1_EX-10.16_11917878_EX-10.16_Supply Agreement",
@@ -662,6 +661,73 @@
           "FRN_UNLIMITED_REVISIONS": 2.5690112979685027e-12
         }
       ]
+    }
+  ],
+  "check_contract_triples": 180,
+  "pairwise_differences": 540,
+  "p95_abs_dp": 0.0808,
+  "p99_abs_dp": 0.24757,
+  "range_p95": 0.11701,
+  "largest_swings": [
+    {
+      "title": "SEASPINEHOLDINGSCORP_10_10_2018-EX-10.1-SUPPLY AGREEMENT",
+      "check": "FRN_INDEMNIFICATION",
+      "values": [
+        0.4073,
+        0.9466,
+        0.3486
+      ],
+      "range": 0.598
+    },
+    {
+      "title": "SEASPINEHOLDINGSCORP_10_10_2018-EX-10.1-SUPPLY AGREEMENT",
+      "check": "CUAD_NON_COMPETE",
+      "values": [
+        0.2018,
+        0.2942,
+        0.5622
+      ],
+      "range": 0.3604
+    },
+    {
+      "title": "EcoScienceSolutionsInc_20180406_8-K_EX-10.1_11135398_EX-10.1_Sponsorship Agreement",
+      "check": "FRN_INDEMNIFICATION",
+      "values": [
+        0.4378,
+        0.3208,
+        0.148
+      ],
+      "range": 0.2898
+    },
+    {
+      "title": "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT",
+      "check": "FRN_UNILATERAL_SCOPE",
+      "values": [
+        0.1645,
+        0.3775,
+        0.1067
+      ],
+      "range": 0.2709
+    },
+    {
+      "title": "IntegrityMediaInc_20010329_10-K405_EX-10.17_2373875_EX-10.17_Co-Branding Agreement",
+      "check": "CUAD_IP_OWNERSHIP_ASSIGNMENT",
+      "values": [
+        0.3486,
+        0.133,
+        0.133
+      ],
+      "range": 0.2157
+    },
+    {
+      "title": "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT",
+      "check": "FRN_IP_BEFORE_PAYMENT",
+      "values": [
+        0.5927,
+        0.5,
+        0.7058
+      ],
+      "range": 0.2058
     }
   ]
 }

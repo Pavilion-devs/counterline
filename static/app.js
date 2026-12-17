@@ -252,6 +252,7 @@ const REASON_TEXT = {
   uncertain_unverified: "middle-band flag and the quote could not be verified",
   uncertain: "middle-band probability and the check did not confirm — a lawyer should look",
   escalated: "confirmed after escalation from the middle band",
+  mid_band_verified_review: "the model found and quoted this clause (quote verified), but for this check mid-band matches are often wrong — review it",
 };
 
 function renderBoard(pending) {

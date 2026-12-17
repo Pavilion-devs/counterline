@@ -1,0 +1,94 @@
+{
+  "split": "CUAD train/val (20%, deterministic title hash)",
+  "val_n": 67,
+  "glm_calls": 51,
+  "exceptions": 0,
+  "rule": "escalated precision < 0.8 -> no_escalation; no escalated items on val -> keep escalation",
+  "spend_usd": 0.09083,
+  "per_check": {
+    "CUAD_UNCAPPED_LIABILITY": {
+      "mid_band_n": 17,
+      "escalated_n": 14,
+      "escalated_gold_positive": 5,
+      "escalated_precision": 0.35714285714285715,
+      "no_escalation": true
+    },
+    "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+      "mid_band_n": 9,
+      "escalated_n": 7,
+      "escalated_gold_positive": 3,
+      "escalated_precision": 0.42857142857142855,
+      "no_escalation": true
+    },
+    "CUAD_NON_COMPETE": {
+      "mid_band_n": 20,
+      "escalated_n": 15,
+      "escalated_gold_positive": 9,
+      "escalated_precision": 0.6,
+      "no_escalation": true
+    },
+    "CUAD_EXCLUSIVITY": {
+      "mid_band_n": 21,
+      "escalated_n": 17,
+      "escalated_gold_positive": 11,
+      "escalated_precision": 0.6470588235294118,
+      "no_escalation": true
+    },
+    "CUAD_TERMINATION_FOR_CONVENIENCE": {
+      "mid_band_n": 4,
+      "escalated_n": 4,
+      "escalated_gold_positive": 2,
+      "escalated_precision": 0.5,
+      "no_escalation": true
+    },
+    "CUAD_RENEWAL_TERM": {
+      "mid_band_n": 2,
+      "escalated_n": 2,
+      "escalated_gold_positive": 1,
+      "escalated_precision": 0.5,
+      "no_escalation": true
+    },
+    "CUAD_LIQUIDATED_DAMAGES": {
+      "mid_band_n": 12,
+      "escalated_n": 8,
+      "escalated_gold_positive": 2,
+      "escalated_precision": 0.25,
+      "no_escalation": true
+    },
+    "CUAD_AUDIT_RIGHTS": {
+      "mid_band_n": 0,
+      "escalated_n": 0,
+      "escalated_gold_positive": 0,
+      "escalated_precision": null,
+      "no_escalation": false
+    },
+    "CUAD_CAP_ON_LIABILITY": {
+      "mid_band_n": 3,
+      "escalated_n": 0,
+      "escalated_gold_positive": 0,
+      "escalated_precision": null,
+      "no_escalation": false
+    },
+    "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+      "mid_band_n": 8,
+      "escalated_n": 6,
+      "escalated_gold_positive": 2,
+      "escalated_precision": 0.3333333333333333,
+      "no_escalation": true
+    },
+    "CUAD_GOVERNING_LAW": {
+      "mid_band_n": 0,
+      "escalated_n": 0,
+      "escalated_gold_positive": 0,
+      "escalated_precision": null,
+      "no_escalation": false
+    },
+    "CUAD_ANTI_ASSIGNMENT": {
+      "mid_band_n": 0,
+      "escalated_n": 0,
+      "escalated_gold_positive": 0,
+      "escalated_precision": null,
+      "no_escalation": false
+    }
+  }
+}

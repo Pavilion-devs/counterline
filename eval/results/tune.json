@@ -18,11 +18,11 @@
   },
   "per_check": {
     "CUAD_UNCAPPED_LIABILITY": {
-      "T_gate": 0.0601,
-      "T_lo": 0.0601,
+      "T_gate": 0.06,
+      "T_lo": 0.06,
       "T_flag": 0.148,
       "T_hi": 0.881,
-      "T_lo_uncapped": 0.0601,
+      "T_lo_uncapped": 0.06,
       "f1_threshold": 0.148,
       "notes": []
     },
@@ -31,18 +31,18 @@
       "T_lo": 0.15,
       "T_flag": 0.4073,
       "T_hi": 0.983,
-      "T_lo_uncapped": 0.2451,
+      "T_lo_uncapped": 0.245,
       "f1_threshold": 0.4073,
       "notes": [
         "T_lo capped at 0.15 (uncapped rule gave 0.2451)"
       ]
     },
     "CUAD_NON_COMPETE": {
-      "T_gate": 0.0601,
-      "T_lo": 0.0601,
+      "T_gate": 0.06,
+      "T_lo": 0.06,
       "T_flag": 0.868,
       "T_hi": 0.999,
-      "T_lo_uncapped": 0.0601,
+      "T_lo_uncapped": 0.06,
       "f1_threshold": 0.868,
       "notes": [
         "precision target never reached on tune; T_hi set to ceiling (mid band escalates everything)"
@@ -53,7 +53,7 @@
       "T_lo": 0.15,
       "T_flag": 0.905,
       "T_hi": 0.986,
-      "T_lo_uncapped": 0.4688,
+      "T_lo_uncapped": 0.4687,
       "f1_threshold": 0.905,
       "notes": [
         "T_lo capped at 0.15 (uncapped rule gave 0.4688)"
@@ -64,7 +64,7 @@
       "T_lo": 0.15,
       "T_flag": 0.881,
       "T_hi": 0.881,
-      "T_lo_uncapped": 0.9526,
+      "T_lo_uncapped": 0.9525,
       "f1_threshold": 0.947,
       "notes": [
         "T_lo capped at 0.15 (uncapped rule gave 0.9526)"
@@ -82,11 +82,11 @@
       ]
     },
     "CUAD_LIQUIDATED_DAMAGES": {
-      "T_gate": 0.0331,
-      "T_lo": 0.0331,
+      "T_gate": 0.033,
+      "T_lo": 0.033,
       "T_flag": 0.2689,
       "T_hi": 0.993,
-      "T_lo_uncapped": 0.0331,
+      "T_lo_uncapped": 0.033,
       "f1_threshold": 0.2689,
       "notes": []
     },
@@ -103,12 +103,12 @@
       ]
     },
     "CUAD_CAP_ON_LIABILITY": {
-      "T_gate": 0.018,
-      "T_lo": 0.018,
-      "T_flag": 0.018,
+      "T_gate": 0.0179,
+      "T_lo": 0.0179,
+      "T_flag": 0.0179,
       "T_hi": 0.03,
-      "T_lo_uncapped": 0.018,
-      "f1_threshold": 0.0141,
+      "T_lo_uncapped": 0.0179,
+      "f1_threshold": 0.014,
       "notes": []
     },
     "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
@@ -116,7 +116,7 @@
       "T_lo": 0.15,
       "T_flag": 0.852,
       "T_hi": 0.852,
-      "T_lo_uncapped": 0.9627,
+      "T_lo_uncapped": 0.9626,
       "f1_threshold": 0.881,
       "notes": [
         "T_lo capped at 0.15 (uncapped rule gave 0.9627)"
@@ -139,7 +139,7 @@
       "T_lo": 0.15,
       "T_flag": 0.15,
       "T_hi": 0.15,
-      "T_lo_uncapped": 0.9876,
+      "T_lo_uncapped": 0.9875,
       "f1_threshold": 0.2018,
       "notes": [
         "T_lo capped at 0.15 (uncapped rule gave 0.9876)",
@@ -151,10 +151,10 @@
     "CUAD_UNCAPPED_LIABILITY": {
       "n": 295,
       "positives": 69,
-      "recall_at_T_lo": 0.8985507246376812,
+      "recall_at_T_lo": 0.9130434782608695,
       "precision_at_T_hi": 0.9285714285714286,
       "f1_at_T_flag": 0.7248322147651006,
-      "mid_band_share": 0.3423728813559322
+      "mid_band_share": 0.36610169491525424
     },
     "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
       "n": 295,
@@ -167,10 +167,10 @@
     "CUAD_NON_COMPETE": {
       "n": 295,
       "positives": 59,
-      "recall_at_T_lo": 0.8983050847457628,
+      "recall_at_T_lo": 0.9152542372881356,
       "precision_at_T_hi": 0.75,
       "f1_at_T_flag": 0.7586206896551724,
-      "mid_band_share": 0.29491525423728815
+      "mid_band_share": 0.3152542372881356
     },
     "CUAD_EXCLUSIVITY": {
       "n": 295,
@@ -199,10 +199,10 @@
     "CUAD_LIQUIDATED_DAMAGES": {
       "n": 295,
       "positives": 29,
-      "recall_at_T_lo": 0.8275862068965517,
+      "recall_at_T_lo": 0.8620689655172413,
       "precision_at_T_hi": 0.9285714285714286,
       "f1_at_T_flag": 0.7619047619047619,
-      "mid_band_share": 0.1288135593220339
+      "mid_band_share": 0.13898305084745763
     },
     "CUAD_AUDIT_RIGHTS": {
       "n": 295,
@@ -215,10 +215,10 @@
     "CUAD_CAP_ON_LIABILITY": {
       "n": 295,
       "positives": 157,
-      "recall_at_T_lo": 0.8789808917197452,
+      "recall_at_T_lo": 0.910828025477707,
       "precision_at_T_hi": 0.9172413793103448,
-      "f1_at_T_flag": 0.8846153846153846,
-      "mid_band_share": 0.03389830508474576
+      "f1_at_T_flag": 0.89937106918239,
+      "mid_band_share": 0.05423728813559322
     },
     "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
       "n": 295,
@@ -315,8 +315,8 @@
       "positives": 32,
       "recall_at_T_lo": 0.96875,
       "precision_at_T_hi": 0.8378378378378378,
-      "f1_at_T_flag": 0.8857142857142857,
-      "mid_band_share": 0.014925373134328358
+      "f1_at_T_flag": 0.8611111111111112,
+      "mid_band_share": 0.04477611940298507
     },
     "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
       "n": 67,

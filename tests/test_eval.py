@@ -98,3 +98,66 @@ def test_fit_check_easy_check_has_no_inverted_band():
     gold = [True] * 40 + [False] * 60
     th = tune.fit_check(scores, gold, "low")
     assert th["T_lo"] <= th["T_flag"] <= th["T_hi"]
+
+
+def test_3_safe_rounding_keeps_boundary_scores_inside():
+    import math as _m
+    s_boundary = 1 / (1 + _m.exp(22 / 8))          # sigmoid(-2.75) = 0.0600866..., a real Rune score
+    scores = [0.99] * 89 + [s_boundary] * 10 + [0.001] * 200
+    gold = [True] * 99 + [False] * 200
+    th = tune.fit_check(scores, gold, "high")
+    assert th["T_lo"] <= s_boundary                  # rounded DOWN, so the boundary contract stays in
+    assert cuad.prf([s >= th["T_lo"] for s in scores], gold)["recall"] >= 0.90
+    assert th["T_hi"] >= th["T_lo"]
+
+
+def test_3_tune_recall_meets_target_on_cached_train():
+    import json as _j
+    if not (cuad.RESULTS / "train_rune_pass1.jsonl").exists() or not cuad.TRAIN_FILE.exists():
+        pytest.skip("train data / cached scores not present")
+    docs, _ = cuad.load(cuad.TRAIN_FILE)
+    tdocs, vdocs = cuad.split_train(docs)
+    rows = {(r := _j.loads(l))["title"]: r for l in (cuad.RESULTS / "train_rune_pass1.jsonl").read_text().splitlines()}
+    fitted = tune.fit(rows, tdocs, vdocs)
+    from app.checks import by_id
+    for cid, th in fitted["per_check"].items():
+        if th["T_lo"] > tune.FLOOR and th["T_lo"] == th["T_lo_uncapped"]:   # uncapped -> target must hold on tune
+            assert fitted["tune"][cid]["recall_at_T_lo"] >= tune.RECALL_TARGET[by_id()[cid].severity], cid
+
+
+def test_6_jitter_stats_use_pairwise_p95_for_the_deadband():
+    from eval import run
+    raw = [{"title": f"t{i}", "runs": [{"CUAD_GOVERNING_LAW": 0.99, "CUAD_NON_COMPETE": 0.20 + (0.5 if (i == 0 and k == 1) else 0.0)}
+                                      for k in range(3)]} for i in range(20)]
+    st_ = run.jitter_stats(raw)
+    assert {"p95_abs_dp", "p99_abs_dp", "max_abs_dp", "range_p95", "deadband"} <= st_.keys()
+    assert st_["max_abs_dp"] == pytest.approx(0.5)            # one outlier...
+    assert st_["deadband"] == pytest.approx(max(0.10, 2 * st_["p95_abs_dp"]))
+    assert st_["deadband"] < 0.5                                # ...doesn't set the deadband
+    assert st_["deadband_rule"].startswith("max(0.10, 2 x pairwise p95")
+
+
+def test_2_rebucket_policies():
+    from eval import run
+    from app import thresholds
+    t = thresholds.thresholds_for("CUAD_NON_COMPETE")
+    p_mid = (t.t_lo + t.t_hi) / 2
+    row = {"p": p_mid, "present": True, "reason": "escalated", "quote_status": "verified"}
+    assert run.rebucket(row, "CUAD_NON_COMPETE", set())[0] == "CONFIRMED"
+    b, reason, _ = run.rebucket(row, "CUAD_NON_COMPETE", {"CUAD_NON_COMPETE"})
+    assert b == "ASK_A_LAWYER" and reason == "mid_band_verified_review"
+    gone = {"p": None, "present": None, "reason": "verification_failed", "quote_status": None}
+    assert run.rebucket(gone, "CUAD_NON_COMPETE", set())[1] == "verification_failed"
+
+
+def test_5_benchmark_report_invariants():
+    from eval import report
+    if not (cuad.RESULTS / "test_summary.json").exists():
+        pytest.skip("benchmark not generated")
+    md = report.build()
+    assert "1.20" not in md and "1.196" not in md                     # the broken deadband is gone
+    assert "(100.0%)" not in md or "not_found: 0" in md                # never 100% next to a not_found
+    assert "| Rune alone |" in md and "after verification" in md       # both location columns
+    assert "Every table shows it" not in md
+    assert "fitted on test (upper bound)" in md                        # retrospective row labelled
+    assert "Beyond the cost cap" in md and "18 product checks" in md

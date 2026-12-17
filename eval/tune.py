@@ -18,10 +18,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 import uuid
 
 from app import config, rune
-from app.checks import cuad_checks
+from app.checks import all_checks, cuad_checks
 from app.fw import FwClient
 
 from .cuad import RESULTS, TRAIN_FILE, load, prf, split_train
@@ -98,11 +99,24 @@ def fit_check(scores: list[float], gold: list[bool], severity: str) -> dict:
     if t_lo > t_hi:
         notes.append(f"T_lo {t_lo} > T_hi {t_hi}: T_hi raised to T_lo (no mid band)")
         t_hi = t_lo
-    t_flag = min(max(t_flag, t_lo), t_hi)
+    # Round each threshold in its SAFE direction (review #3): Rune's scores are
+    # quantised (sigmoid(k/8)), so a score sitting exactly on T_lo must stay >= T_lo
+    # after rounding. Lower bounds round down, upper bounds round up.
+    t_lo = max(FLOOR, _floor4(t_lo))
+    t_hi = min(CEIL, max(_ceil4(t_hi), t_lo))
+    t_flag = min(max(round(t_flag, 4), t_lo), t_hi)
     t_gate = min(0.15, t_lo)
-    return {"T_gate": round(t_gate, 4), "T_lo": round(t_lo, 4), "T_flag": round(t_flag, 4),
-            "T_hi": round(t_hi, 4), "T_lo_uncapped": round(t_lo_literal, 4),
-            "f1_threshold": round(f1_threshold, 4), "notes": notes}
+    return {"T_gate": t_gate, "T_lo": t_lo, "T_flag": t_flag,
+            "T_hi": t_hi, "T_lo_uncapped": _floor4(t_lo_literal),
+            "f1_threshold": max(FLOOR, _floor4(f1_threshold)), "notes": notes}
+
+
+def _floor4(x: float) -> float:
+    return math.floor(x * 10_000) / 10_000
+
+
+def _ceil4(x: float) -> float:
+    return math.ceil(x * 10_000) / 10_000
 
 
 def evaluate(th: dict, scores: list[float], gold: list[bool]) -> dict:
@@ -134,21 +148,20 @@ def fit(rows: dict[str, dict], tune_docs: list[dict], val_docs: list[dict]) -> d
 def write_thresholds(fitted: dict, n_tune: int, n_val: int) -> None:
     keys = ("T_gate", "T_lo", "T_flag", "T_hi")
     per = {cid: {k: th[k] for k in keys} for cid, th in fitted["per_check"].items()}
-    existing = json.loads(TH_PATH.read_text()) if TH_PATH.exists() else {}
-    # keep any per-check flags decided after M4 (e.g. no_escalation) and the untuned freelancer defaults
-    for cid, d in existing.get("per_check", {}).items():
-        if cid.startswith("FRN_"):
-            per[cid] = {**FREELANCER, **{k: v for k, v in d.items() if not k.startswith("T_")}}
-        elif cid in per:
-            per[cid].update({k: v for k, v in d.items() if not k.startswith("T_")})
+    # freelancer checks: fixed untuned defaults. No other per-check flags are carried
+    # over: no_escalation is (re)fitted on train/val by eval/escalation.py after this.
+    for c in all_checks():
+        if c.id.startswith("FRN_"):
+            per[c.id] = dict(FREELANCER)
     data = {
         "provisional": False,
         "source": (f"Tuned by eval/tune.py on CUAD train only (train_separate_questions.json, contracts <= 120,000 chars): "
                    f"fit on the 'tune' split (n={n_tune}), checked on the 'val' split (n={n_val}); "
                    "deterministic 80/20 split by title hash. Rune Pass 1 scores only. "
                    f"T_lo = min(highest threshold reaching the recall target, {T_LO_CAP}) (M4 amendment). "
-                   "Freelancer checks keep fixed untuned defaults."),
-        "splits": {"fit": "train/tune (80%)", "check": "train/val (20%)", "test": "untouched by tuning"},
+                   "Rounded in the safe direction (T_lo down, T_hi up; M4.1). Freelancer checks keep fixed untuned defaults."),
+        "splits": {"fit": "train/tune (80%)", "check": "train/val (20%)",
+                   "test": "never used to fit T_* thresholds or no_escalation"},
         "default": FREELANCER,
         "per_check": per,
     }

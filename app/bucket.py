@@ -19,6 +19,8 @@ R_QUOTE_NOT_FOUND = "quote_not_found"             # GLM present, quote fails ver
 R_MODELS_DISAGREE = "models_disagree"             # p >= T_hi but GLM says absent
 R_UNCERTAIN_UNVERIFIED = "uncertain_unverified"   # mid band, present, unverified quote
 R_UNCERTAIN = "uncertain"                         # mid band, GLM absent
+R_MID_BAND_REVIEW = "mid_band_verified_review"    # mid band, GLM found + quote verified, but this
+                                                  # check's measured mid-band precision is low (no_escalation)
 
 
 class Thresholds:
@@ -59,7 +61,7 @@ def bucket(check: Check, p: float | None, glm, quote_check, th: Thresholds) -> t
     # mid band: T_lo <= p < T_hi
     if glm.present and verified:
         if getattr(th, "no_escalation", False):
-            return ASK_A_LAWYER, R_UNCERTAIN, False
+            return ASK_A_LAWYER, R_MID_BAND_REVIEW, False
         return CONFIRMED, "escalated", True
     if glm.present and not verified:
         return ASK_A_LAWYER, R_UNCERTAIN_UNVERIFIED, False
