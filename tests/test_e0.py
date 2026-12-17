@@ -17,6 +17,19 @@ from app.ingest import make_doc, sectionize
 from app.pipeline import analyze, analyze_stream
 from app.verify import NOT_FOUND, VERIFIED, _offsets_in_section, check_quote
 
+@pytest.fixture(autouse=True)
+def fixed_thresholds(monkeypatch):
+    """These tests are about pipeline behaviour, not tuning: pin thresholds so a
+    retune of app/thresholds.json can't change what they exercise."""
+    from app import thresholds
+    from app.bucket import Thresholds
+
+    def fixed(cid):
+        return Thresholds(0.15, 0.3, 0.5, 0.7) if cid.startswith("FRN_") else Thresholds(0.15, 0.15, 0.5, 0.7)
+
+    monkeypatch.setattr(thresholds, "thresholds_for", fixed)
+
+
 CONTRACT = "\n\n".join([
     "1. SERVICES. Provider will design a website for Client.",
     "2. PAYMENT. Client shall pay each invoice within 90 days of receipt.",

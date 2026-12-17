@@ -1,0 +1,315 @@
+{
+  "split_file": "train_separate_questions.json",
+  "contracts": 362,
+  "skipped_over_120k": 46,
+  "tune_n": 295,
+  "val_n": 67,
+  "scored": 362,
+  "errors": 0,
+  "rune_errors": [],
+  "spend_usd": 0.1551,
+  "targets": {
+    "recall": {
+      "high": 0.9,
+      "med": 0.85,
+      "low": 0.85
+    },
+    "precision": 0.9
+  },
+  "per_check": {
+    "CUAD_UNCAPPED_LIABILITY": {
+      "T_gate": 0.0601,
+      "T_lo": 0.0601,
+      "T_flag": 0.148,
+      "T_hi": 0.881,
+      "notes": []
+    },
+    "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+      "T_gate": 0.15,
+      "T_lo": 0.2451,
+      "T_flag": 0.4073,
+      "T_hi": 0.983,
+      "notes": []
+    },
+    "CUAD_NON_COMPETE": {
+      "T_gate": 0.0601,
+      "T_lo": 0.0601,
+      "T_flag": 0.868,
+      "T_hi": 0.999,
+      "notes": [
+        "precision target never reached on tune; T_hi set to ceiling (mid band escalates everything)"
+      ]
+    },
+    "CUAD_EXCLUSIVITY": {
+      "T_gate": 0.15,
+      "T_lo": 0.4688,
+      "T_flag": 0.905,
+      "T_hi": 0.986,
+      "notes": []
+    },
+    "CUAD_TERMINATION_FOR_CONVENIENCE": {
+      "T_gate": 0.15,
+      "T_lo": 0.9526,
+      "T_flag": 0.9526,
+      "T_hi": 0.9526,
+      "notes": [
+        "T_lo 0.9525741268224334 > T_hi 0.881: T_hi raised to T_lo (no mid band)"
+      ]
+    },
+    "CUAD_RENEWAL_TERM": {
+      "T_gate": 0.15,
+      "T_lo": 0.9579,
+      "T_flag": 0.9579,
+      "T_hi": 0.9579,
+      "notes": [
+        "T_lo 0.9579122720843811 > T_hi 0.321: T_hi raised to T_lo (no mid band)"
+      ]
+    },
+    "CUAD_LIQUIDATED_DAMAGES": {
+      "T_gate": 0.0331,
+      "T_lo": 0.0331,
+      "T_flag": 0.2689,
+      "T_hi": 0.993,
+      "notes": []
+    },
+    "CUAD_AUDIT_RIGHTS": {
+      "T_gate": 0.15,
+      "T_lo": 0.9579,
+      "T_flag": 0.9579,
+      "T_hi": 0.9579,
+      "notes": [
+        "T_lo 0.9579122720843811 > T_hi 0.026: T_hi raised to T_lo (no mid band)"
+      ]
+    },
+    "CUAD_CAP_ON_LIABILITY": {
+      "T_gate": 0.018,
+      "T_lo": 0.018,
+      "T_flag": 0.018,
+      "T_hi": 0.03,
+      "notes": []
+    },
+    "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+      "T_gate": 0.15,
+      "T_lo": 0.9627,
+      "T_flag": 0.9627,
+      "T_hi": 0.9627,
+      "notes": [
+        "T_lo 0.9626731126558706 > T_hi 0.852: T_hi raised to T_lo (no mid band)"
+      ]
+    },
+    "CUAD_GOVERNING_LAW": {
+      "T_gate": 0.15,
+      "T_lo": 0.999,
+      "T_flag": 0.999,
+      "T_hi": 0.999,
+      "notes": [
+        "T_lo 0.999 > T_hi 0.0001: T_hi raised to T_lo (no mid band)"
+      ]
+    },
+    "CUAD_ANTI_ASSIGNMENT": {
+      "T_gate": 0.15,
+      "T_lo": 0.9876,
+      "T_flag": 0.9876,
+      "T_hi": 0.9876,
+      "notes": [
+        "T_lo 0.9875683491468141 > T_hi 0.054: T_hi raised to T_lo (no mid band)"
+      ]
+    }
+  },
+  "tune": {
+    "CUAD_UNCAPPED_LIABILITY": {
+      "n": 295,
+      "positives": 69,
+      "recall_at_T_lo": 0.8985507246376812,
+      "precision_at_T_hi": 0.9285714285714286,
+      "f1_at_T_flag": 0.7248322147651006,
+      "mid_band_share": 0.3423728813559322
+    },
+    "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+      "n": 295,
+      "positives": 62,
+      "recall_at_T_lo": 0.8709677419354839,
+      "precision_at_T_hi": 0.9,
+      "f1_at_T_flag": 0.803030303030303,
+      "mid_band_share": 0.12542372881355932
+    },
+    "CUAD_NON_COMPETE": {
+      "n": 295,
+      "positives": 59,
+      "recall_at_T_lo": 0.8983050847457628,
+      "precision_at_T_hi": 0.75,
+      "f1_at_T_flag": 0.7586206896551724,
+      "mid_band_share": 0.29491525423728815
+    },
+    "CUAD_EXCLUSIVITY": {
+      "n": 295,
+      "positives": 93,
+      "recall_at_T_lo": 0.8494623655913979,
+      "precision_at_T_hi": 0.9038461538461539,
+      "f1_at_T_flag": 0.8160919540229885,
+      "mid_band_share": 0.17966101694915254
+    },
+    "CUAD_TERMINATION_FOR_CONVENIENCE": {
+      "n": 295,
+      "positives": 107,
+      "recall_at_T_lo": 0.8411214953271028,
+      "precision_at_T_hi": 0.9574468085106383,
+      "f1_at_T_flag": 0.8955223880597015,
+      "mid_band_share": 0.0
+    },
+    "CUAD_RENEWAL_TERM": {
+      "n": 295,
+      "positives": 109,
+      "recall_at_T_lo": 0.8532110091743119,
+      "precision_at_T_hi": 0.9789473684210527,
+      "f1_at_T_flag": 0.9117647058823529,
+      "mid_band_share": 0.0
+    },
+    "CUAD_LIQUIDATED_DAMAGES": {
+      "n": 295,
+      "positives": 29,
+      "recall_at_T_lo": 0.8275862068965517,
+      "precision_at_T_hi": 0.9285714285714286,
+      "f1_at_T_flag": 0.7619047619047619,
+      "mid_band_share": 0.1288135593220339
+    },
+    "CUAD_AUDIT_RIGHTS": {
+      "n": 295,
+      "positives": 114,
+      "recall_at_T_lo": 0.8508771929824561,
+      "precision_at_T_hi": 0.9797979797979798,
+      "f1_at_T_flag": 0.9107981220657277,
+      "mid_band_share": 0.0
+    },
+    "CUAD_CAP_ON_LIABILITY": {
+      "n": 295,
+      "positives": 157,
+      "recall_at_T_lo": 0.8789808917197452,
+      "precision_at_T_hi": 0.9172413793103448,
+      "f1_at_T_flag": 0.8846153846153846,
+      "mid_band_share": 0.03389830508474576
+    },
+    "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+      "n": 295,
+      "positives": 74,
+      "recall_at_T_lo": 0.8243243243243243,
+      "precision_at_T_hi": 0.953125,
+      "f1_at_T_flag": 0.8840579710144928,
+      "mid_band_share": 0.0
+    },
+    "CUAD_GOVERNING_LAW": {
+      "n": 295,
+      "positives": 249,
+      "recall_at_T_lo": 0.9036144578313253,
+      "precision_at_T_hi": 0.995575221238938,
+      "f1_at_T_flag": 0.9473684210526315,
+      "mid_band_share": 0.0
+    },
+    "CUAD_ANTI_ASSIGNMENT": {
+      "n": 295,
+      "positives": 212,
+      "recall_at_T_lo": 0.839622641509434,
+      "precision_at_T_hi": 0.9888888888888889,
+      "f1_at_T_flag": 0.9081632653061225,
+      "mid_band_share": 0.0
+    }
+  },
+  "val": {
+    "CUAD_UNCAPPED_LIABILITY": {
+      "n": 67,
+      "positives": 11,
+      "recall_at_T_lo": 0.8181818181818182,
+      "precision_at_T_hi": 1.0,
+      "f1_at_T_flag": 0.6153846153846154,
+      "mid_band_share": 0.2537313432835821
+    },
+    "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+      "n": 67,
+      "positives": 11,
+      "recall_at_T_lo": 0.9090909090909091,
+      "precision_at_T_hi": 0.6363636363636364,
+      "f1_at_T_flag": 0.6666666666666666,
+      "mid_band_share": 0.13432835820895522
+    },
+    "CUAD_NON_COMPETE": {
+      "n": 67,
+      "positives": 18,
+      "recall_at_T_lo": 0.8888888888888888,
+      "precision_at_T_hi": 1.0,
+      "f1_at_T_flag": 0.7222222222222222,
+      "mid_band_share": 0.29850746268656714
+    },
+    "CUAD_EXCLUSIVITY": {
+      "n": 67,
+      "positives": 26,
+      "recall_at_T_lo": 0.9615384615384616,
+      "precision_at_T_hi": 0.8666666666666667,
+      "f1_at_T_flag": 0.7391304347826086,
+      "mid_band_share": 0.23880597014925373
+    },
+    "CUAD_TERMINATION_FOR_CONVENIENCE": {
+      "n": 67,
+      "positives": 20,
+      "recall_at_T_lo": 0.75,
+      "precision_at_T_hi": 0.7142857142857143,
+      "f1_at_T_flag": 0.7317073170731707,
+      "mid_band_share": 0.0
+    },
+    "CUAD_RENEWAL_TERM": {
+      "n": 67,
+      "positives": 23,
+      "recall_at_T_lo": 0.8260869565217391,
+      "precision_at_T_hi": 0.95,
+      "f1_at_T_flag": 0.8837209302325582,
+      "mid_band_share": 0.0
+    },
+    "CUAD_LIQUIDATED_DAMAGES": {
+      "n": 67,
+      "positives": 5,
+      "recall_at_T_lo": 1.0,
+      "precision_at_T_hi": 1.0,
+      "f1_at_T_flag": 0.7142857142857143,
+      "mid_band_share": 0.1791044776119403
+    },
+    "CUAD_AUDIT_RIGHTS": {
+      "n": 67,
+      "positives": 24,
+      "recall_at_T_lo": 0.7916666666666666,
+      "precision_at_T_hi": 1.0,
+      "f1_at_T_flag": 0.8837209302325582,
+      "mid_band_share": 0.0
+    },
+    "CUAD_CAP_ON_LIABILITY": {
+      "n": 67,
+      "positives": 32,
+      "recall_at_T_lo": 0.96875,
+      "precision_at_T_hi": 0.8378378378378378,
+      "f1_at_T_flag": 0.8857142857142857,
+      "mid_band_share": 0.014925373134328358
+    },
+    "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+      "n": 67,
+      "positives": 11,
+      "recall_at_T_lo": 0.7272727272727273,
+      "precision_at_T_hi": 0.8888888888888888,
+      "f1_at_T_flag": 0.8,
+      "mid_band_share": 0.0
+    },
+    "CUAD_GOVERNING_LAW": {
+      "n": 67,
+      "positives": 59,
+      "recall_at_T_lo": 0.9661016949152542,
+      "precision_at_T_hi": 1.0,
+      "f1_at_T_flag": 0.9827586206896551,
+      "mid_band_share": 0.0
+    },
+    "CUAD_ANTI_ASSIGNMENT": {
+      "n": 67,
+      "positives": 49,
+      "recall_at_T_lo": 0.7142857142857143,
+      "precision_at_T_hi": 1.0,
+      "f1_at_T_flag": 0.8333333333333334,
+      "mid_band_share": 0.0
+    }
+  }
+}

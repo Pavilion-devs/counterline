@@ -95,7 +95,8 @@ class GlmResult:
 
 
 async def verify_checks(client: FwClient, checks: list[Check], doc: dict,
-                        session_id: str, usage: FwUsage | None = None) -> tuple[dict[str, GlmResult], FwUsage]:
+                        session_id: str, usage: FwUsage | None = None,
+                        reasoning_effort: str | None = "low") -> tuple[dict[str, GlmResult], FwUsage]:
     """ONE GLM call for every check with p >= T_lo (caller does the gating).
 
     Returns ({check_id: GlmResult}, usage). Checks missing from a parsed reply
@@ -107,19 +108,16 @@ async def verify_checks(client: FwClient, checks: list[Check], doc: dict,
     prompt = build_prompt(checks, doc)
 
     for max_tokens in (8192, 16000):
-        body = await client.post(
-            "/chat/completions",
-            {
-                "model": config.GLM_MODEL,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0,
-                "max_tokens": max_tokens,
-                "reasoning_effort": "low",
-                "response_format": {"type": "json_object"},
-            },
-            headers=headers,
-            usage=usage,
-        )
+        payload = {
+            "model": config.GLM_MODEL,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0,
+            "max_tokens": max_tokens,
+            "response_format": {"type": "json_object"},
+        }
+        if reasoning_effort is not None:  # None = the model's default thinking (benchmark arm only)
+            payload["reasoning_effort"] = reasoning_effort
+        body = await client.post("/chat/completions", payload, headers=headers, usage=usage)
         content = (body.get("choices") or [{}])[0].get("message", {}).get("content")
         parsed = parse_reply(content)
         if parsed is not None:
