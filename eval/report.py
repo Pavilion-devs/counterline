@@ -59,7 +59,7 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
               f"{f(a.get('macro_aupr'))} | {f(a.get('macro_p_at_80r_doclevel'))} |")
         w("")
     r = common["rune"]
-    w(f"Rune alone is scored at each check's tuned F1 threshold (T_flag); at a flat p ≥ 0.5 its macro F1 is {f(r.get('macro_f1_at_0.5'))}. "
+    w(f"Rune alone is scored at each check's F1-maximising threshold, fitted on the train/tune split; at a flat p ≥ 0.5 its macro F1 is {f(r.get('macro_f1_at_0.5'))}. "
       "The cascade counts a clause as detected only when it is CONFIRMED (a verified quote); "
       f"counting ASK_A_LAWYER as flagged too, its macro recall is {f(common['cascade'].get('macro_flagged_recall'))}.\n")
     w("\\* **Document-level P@80%R, adapted from CUAD's official span-level P@80%R** (CUAD's metric scores answer spans; this one scores per-contract presence).\n")
@@ -174,12 +174,15 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
     # ---------------- thresholds
     w("## Thresholds (tuned on CUAD train only)\n")
     w(f"Fit on {tune['tune_n']} train contracts, checked on {tune['val_n']} held-out train contracts. Test was not used.\n")
-    w("| Check | T_gate | T_lo | T_flag | T_hi | Val recall @ T_lo | Val precision @ T_hi | Notes |")
-    w("|---|---|---|---|---|---|---|---|")
+    w("T_lo = min(the highest threshold reaching the recall target on tune, 0.15). Without the cap, Rune's near-0/near-1 scores put T_lo "
+      "on the tune set's edge (~0.95 for several checks) and 6 of 12 checks missed their recall target on val.\n")
+    w("| Check | T_gate | T_lo | T_lo uncapped | T_flag | T_hi | Val recall @ T_lo (target) | Val precision @ T_hi | Notes |")
+    w("|---|---|---|---|---|---|---|---|---|")
+    tgt = tune["targets"]["recall"]
     for cid, t in tune["per_check"].items():
         v = tune["val"][cid]
-        w(f"| {names[cid]} | {t['T_gate']} | {t['T_lo']} | {t['T_flag']} | {t['T_hi']} | {f(v['recall_at_T_lo'])} | "
-          f"{f(v['precision_at_T_hi'])} | {'; '.join(t.get('notes', [])) or ''} |")
+        w(f"| {names[cid]} | {t['T_gate']} | {t['T_lo']} | {t.get('T_lo_uncapped', 'n/a')} | {t['T_flag']} | {t['T_hi']} | "
+          f"{f(v['recall_at_T_lo'])} ({tgt[by_id()[cid].severity]}) | {f(v['precision_at_T_hi'])} | {'; '.join(t.get('notes', [])) or ''} |")
     w("")
 
     # ---------------- spend

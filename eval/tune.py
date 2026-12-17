@@ -3,8 +3,10 @@
     .venv/bin/python -m eval.tune            # runs Rune on train (resumable), fits, writes thresholds.json
     .venv/bin/python -m eval.tune --fit-only # refit from cached scores
 
-Threshold rules:
-  T_lo   = highest threshold reaching target recall (>= 0.90 high severity, >= 0.85 otherwise)
+Threshold rules (with the M4 amendment, decided Dec 18):
+  T_lo   = min(highest threshold reaching target recall (>= 0.90 high severity, >= 0.85 otherwise), 0.15)
+           Rune's scores are near 0/1, so the uncapped rule sat on the tune-set edge (~0.95)
+           and 6 of 12 checks missed their recall target on val; capped, 10 of 12 meet it.
   T_hi   = lowest threshold reaching precision >= 0.90
   T_flag = F1-maximising threshold
   T_gate = min(0.15, T_lo);   0 < T_gate <= T_lo <= T_flag <= T_hi < 1
@@ -28,6 +30,7 @@ RAW = RESULTS / "train_rune_pass1.jsonl"
 OUT = RESULTS / "tune.json"
 TH_PATH = config.ROOT / "app" / "thresholds.json"
 FLOOR, CEIL = 1e-4, 0.999
+T_LO_CAP = 0.15
 RECALL_TARGET = {"high": 0.90, "med": 0.85, "low": 0.85}
 PRECISION_TARGET = 0.90
 FREELANCER = {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7}
@@ -81,11 +84,15 @@ def fit_check(scores: list[float], gold: list[bool], severity: str) -> dict:
     def stats(t):
         return prf([s >= t for s in scores], gold)
 
-    t_lo = next((t for t in reversed(cands) if (stats(t)["recall"] or 0) >= target), FLOOR)
+    t_lo_literal = next((t for t in reversed(cands) if (stats(t)["recall"] or 0) >= target), FLOOR)
+    t_lo = min(t_lo_literal, T_LO_CAP)
     t_hi_hit = next((t for t in cands if stats(t)["tp"] and (stats(t)["precision"] or 0) >= PRECISION_TARGET), None)
     t_hi = t_hi_hit if t_hi_hit is not None else CEIL
-    t_flag = max(cands, key=lambda t: (stats(t)["f1"] or 0.0, -abs(t - 0.5)))
+    f1_threshold = max(cands, key=lambda t: (stats(t)["f1"] or 0.0, -abs(t - 0.5)))
+    t_flag = f1_threshold
     notes = []
+    if t_lo < t_lo_literal:
+        notes.append(f"T_lo capped at {T_LO_CAP} (uncapped rule gave {round(t_lo_literal, 4)})")
     if t_hi_hit is None:
         notes.append("precision target never reached on tune; T_hi set to ceiling (mid band escalates everything)")
     if t_lo > t_hi:
@@ -94,7 +101,8 @@ def fit_check(scores: list[float], gold: list[bool], severity: str) -> dict:
     t_flag = min(max(t_flag, t_lo), t_hi)
     t_gate = min(0.15, t_lo)
     return {"T_gate": round(t_gate, 4), "T_lo": round(t_lo, 4), "T_flag": round(t_flag, 4),
-            "T_hi": round(t_hi, 4), "notes": notes}
+            "T_hi": round(t_hi, 4), "T_lo_uncapped": round(t_lo_literal, 4),
+            "f1_threshold": round(f1_threshold, 4), "notes": notes}
 
 
 def evaluate(th: dict, scores: list[float], gold: list[bool]) -> dict:
@@ -124,7 +132,8 @@ def fit(rows: dict[str, dict], tune_docs: list[dict], val_docs: list[dict]) -> d
 
 
 def write_thresholds(fitted: dict, n_tune: int, n_val: int) -> None:
-    per = {cid: {k: v for k, v in th.items() if k.startswith("T_")} for cid, th in fitted["per_check"].items()}
+    keys = ("T_gate", "T_lo", "T_flag", "T_hi")
+    per = {cid: {k: th[k] for k in keys} for cid, th in fitted["per_check"].items()}
     existing = json.loads(TH_PATH.read_text()) if TH_PATH.exists() else {}
     # keep any per-check flags decided after M4 (e.g. no_escalation) and the untuned freelancer defaults
     for cid, d in existing.get("per_check", {}).items():
@@ -137,6 +146,7 @@ def write_thresholds(fitted: dict, n_tune: int, n_val: int) -> None:
         "source": (f"Tuned by eval/tune.py on CUAD train only (train_separate_questions.json, contracts <= 120,000 chars): "
                    f"fit on the 'tune' split (n={n_tune}), checked on the 'val' split (n={n_val}); "
                    "deterministic 80/20 split by title hash. Rune Pass 1 scores only. "
+                   f"T_lo = min(highest threshold reaching the recall target, {T_LO_CAP}) (M4 amendment). "
                    "Freelancer checks keep fixed untuned defaults."),
         "splits": {"fit": "train/tune (80%)", "check": "train/val (20%)", "test": "untouched by tuning"},
         "default": FREELANCER,

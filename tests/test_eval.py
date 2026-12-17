@@ -82,6 +82,17 @@ def test_fit_check_ordering_and_targets():
     assert prec >= 0.90 or th["T_hi"] == tune.CEIL
 
 
+def test_t_lo_capped_at_0_15_and_uncapped_value_recorded():
+    # bimodal scores: the uncapped rule would pick a T_lo near 0.95
+    scores = [0.99] * 85 + [0.96] * 3 + [0.3] * 12 + [0.01] * 200
+    gold = [True] * 85 + [True] * 3 + [True] * 12 + [False] * 200
+    th = tune.fit_check(scores, gold, "med")
+    assert th["T_lo"] <= tune.T_LO_CAP
+    assert th["T_lo_uncapped"] > 0.5
+    assert any("capped" in n for n in th["notes"])
+    assert 0 < th["T_gate"] <= th["T_lo"] <= th["T_flag"] <= th["T_hi"] < 1
+
+
 def test_fit_check_easy_check_has_no_inverted_band():
     scores = [0.99] * 40 + [0.01] * 60
     gold = [True] * 40 + [False] * 60

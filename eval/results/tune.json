@@ -22,47 +22,63 @@
       "T_lo": 0.0601,
       "T_flag": 0.148,
       "T_hi": 0.881,
+      "T_lo_uncapped": 0.0601,
+      "f1_threshold": 0.148,
       "notes": []
     },
     "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
       "T_gate": 0.15,
-      "T_lo": 0.2451,
+      "T_lo": 0.15,
       "T_flag": 0.4073,
       "T_hi": 0.983,
-      "notes": []
+      "T_lo_uncapped": 0.2451,
+      "f1_threshold": 0.4073,
+      "notes": [
+        "T_lo capped at 0.15 (uncapped rule gave 0.2451)"
+      ]
     },
     "CUAD_NON_COMPETE": {
       "T_gate": 0.0601,
       "T_lo": 0.0601,
       "T_flag": 0.868,
       "T_hi": 0.999,
+      "T_lo_uncapped": 0.0601,
+      "f1_threshold": 0.868,
       "notes": [
         "precision target never reached on tune; T_hi set to ceiling (mid band escalates everything)"
       ]
     },
     "CUAD_EXCLUSIVITY": {
       "T_gate": 0.15,
-      "T_lo": 0.4688,
+      "T_lo": 0.15,
       "T_flag": 0.905,
       "T_hi": 0.986,
-      "notes": []
+      "T_lo_uncapped": 0.4688,
+      "f1_threshold": 0.905,
+      "notes": [
+        "T_lo capped at 0.15 (uncapped rule gave 0.4688)"
+      ]
     },
     "CUAD_TERMINATION_FOR_CONVENIENCE": {
       "T_gate": 0.15,
-      "T_lo": 0.9526,
-      "T_flag": 0.9526,
-      "T_hi": 0.9526,
+      "T_lo": 0.15,
+      "T_flag": 0.881,
+      "T_hi": 0.881,
+      "T_lo_uncapped": 0.9526,
+      "f1_threshold": 0.947,
       "notes": [
-        "T_lo 0.9525741268224334 > T_hi 0.881: T_hi raised to T_lo (no mid band)"
+        "T_lo capped at 0.15 (uncapped rule gave 0.9526)"
       ]
     },
     "CUAD_RENEWAL_TERM": {
       "T_gate": 0.15,
-      "T_lo": 0.9579,
-      "T_flag": 0.9579,
-      "T_hi": 0.9579,
+      "T_lo": 0.15,
+      "T_flag": 0.321,
+      "T_hi": 0.321,
+      "T_lo_uncapped": 0.9579,
+      "f1_threshold": 0.881,
       "notes": [
-        "T_lo 0.9579122720843811 > T_hi 0.321: T_hi raised to T_lo (no mid band)"
+        "T_lo capped at 0.15 (uncapped rule gave 0.9579)"
       ]
     },
     "CUAD_LIQUIDATED_DAMAGES": {
@@ -70,15 +86,20 @@
       "T_lo": 0.0331,
       "T_flag": 0.2689,
       "T_hi": 0.993,
+      "T_lo_uncapped": 0.0331,
+      "f1_threshold": 0.2689,
       "notes": []
     },
     "CUAD_AUDIT_RIGHTS": {
       "T_gate": 0.15,
-      "T_lo": 0.9579,
-      "T_flag": 0.9579,
-      "T_hi": 0.9579,
+      "T_lo": 0.15,
+      "T_flag": 0.15,
+      "T_hi": 0.15,
+      "T_lo_uncapped": 0.9579,
+      "f1_threshold": 0.0953,
       "notes": [
-        "T_lo 0.9579122720843811 > T_hi 0.026: T_hi raised to T_lo (no mid band)"
+        "T_lo capped at 0.15 (uncapped rule gave 0.9579)",
+        "T_lo 0.15 > T_hi 0.026: T_hi raised to T_lo (no mid band)"
       ]
     },
     "CUAD_CAP_ON_LIABILITY": {
@@ -86,33 +107,43 @@
       "T_lo": 0.018,
       "T_flag": 0.018,
       "T_hi": 0.03,
+      "T_lo_uncapped": 0.018,
+      "f1_threshold": 0.0141,
       "notes": []
     },
     "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
       "T_gate": 0.15,
-      "T_lo": 0.9627,
-      "T_flag": 0.9627,
-      "T_hi": 0.9627,
+      "T_lo": 0.15,
+      "T_flag": 0.852,
+      "T_hi": 0.852,
+      "T_lo_uncapped": 0.9627,
+      "f1_threshold": 0.881,
       "notes": [
-        "T_lo 0.9626731126558706 > T_hi 0.852: T_hi raised to T_lo (no mid band)"
+        "T_lo capped at 0.15 (uncapped rule gave 0.9627)"
       ]
     },
     "CUAD_GOVERNING_LAW": {
       "T_gate": 0.15,
-      "T_lo": 0.999,
-      "T_flag": 0.999,
-      "T_hi": 0.999,
+      "T_lo": 0.15,
+      "T_flag": 0.15,
+      "T_hi": 0.15,
+      "T_lo_uncapped": 0.999,
+      "f1_threshold": 0.2942,
       "notes": [
-        "T_lo 0.999 > T_hi 0.0001: T_hi raised to T_lo (no mid band)"
+        "T_lo capped at 0.15 (uncapped rule gave 0.999)",
+        "T_lo 0.15 > T_hi 0.0001: T_hi raised to T_lo (no mid band)"
       ]
     },
     "CUAD_ANTI_ASSIGNMENT": {
       "T_gate": 0.15,
-      "T_lo": 0.9876,
-      "T_flag": 0.9876,
-      "T_hi": 0.9876,
+      "T_lo": 0.15,
+      "T_flag": 0.15,
+      "T_hi": 0.15,
+      "T_lo_uncapped": 0.9876,
+      "f1_threshold": 0.2018,
       "notes": [
-        "T_lo 0.9875683491468141 > T_hi 0.054: T_hi raised to T_lo (no mid band)"
+        "T_lo capped at 0.15 (uncapped rule gave 0.9876)",
+        "T_lo 0.15 > T_hi 0.054: T_hi raised to T_lo (no mid band)"
       ]
     }
   },
@@ -128,10 +159,10 @@
     "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
       "n": 295,
       "positives": 62,
-      "recall_at_T_lo": 0.8709677419354839,
+      "recall_at_T_lo": 0.9354838709677419,
       "precision_at_T_hi": 0.9,
       "f1_at_T_flag": 0.803030303030303,
-      "mid_band_share": 0.12542372881355932
+      "mid_band_share": 0.16271186440677965
     },
     "CUAD_NON_COMPETE": {
       "n": 295,
@@ -144,26 +175,26 @@
     "CUAD_EXCLUSIVITY": {
       "n": 295,
       "positives": 93,
-      "recall_at_T_lo": 0.8494623655913979,
+      "recall_at_T_lo": 0.9139784946236559,
       "precision_at_T_hi": 0.9038461538461539,
       "f1_at_T_flag": 0.8160919540229885,
-      "mid_band_share": 0.17966101694915254
+      "mid_band_share": 0.2305084745762712
     },
     "CUAD_TERMINATION_FOR_CONVENIENCE": {
       "n": 295,
       "positives": 107,
-      "recall_at_T_lo": 0.8411214953271028,
-      "precision_at_T_hi": 0.9574468085106383,
-      "f1_at_T_flag": 0.8955223880597015,
-      "mid_band_share": 0.0
+      "recall_at_T_lo": 0.9626168224299065,
+      "precision_at_T_hi": 0.9029126213592233,
+      "f1_at_T_flag": 0.8857142857142857,
+      "mid_band_share": 0.11186440677966102
     },
     "CUAD_RENEWAL_TERM": {
       "n": 295,
       "positives": 109,
-      "recall_at_T_lo": 0.8532110091743119,
-      "precision_at_T_hi": 0.9789473684210527,
-      "f1_at_T_flag": 0.9117647058823529,
-      "mid_band_share": 0.0
+      "recall_at_T_lo": 0.944954128440367,
+      "precision_at_T_hi": 0.9009009009009009,
+      "f1_at_T_flag": 0.9090909090909091,
+      "mid_band_share": 0.02711864406779661
     },
     "CUAD_LIQUIDATED_DAMAGES": {
       "n": 295,
@@ -176,9 +207,9 @@
     "CUAD_AUDIT_RIGHTS": {
       "n": 295,
       "positives": 114,
-      "recall_at_T_lo": 0.8508771929824561,
-      "precision_at_T_hi": 0.9797979797979798,
-      "f1_at_T_flag": 0.9107981220657277,
+      "recall_at_T_lo": 0.9473684210526315,
+      "precision_at_T_hi": 0.9557522123893806,
+      "f1_at_T_flag": 0.9515418502202643,
       "mid_band_share": 0.0
     },
     "CUAD_CAP_ON_LIABILITY": {
@@ -192,25 +223,25 @@
     "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
       "n": 295,
       "positives": 74,
-      "recall_at_T_lo": 0.8243243243243243,
-      "precision_at_T_hi": 0.953125,
-      "f1_at_T_flag": 0.8840579710144928,
-      "mid_band_share": 0.0
+      "recall_at_T_lo": 0.9594594594594594,
+      "precision_at_T_hi": 0.9078947368421053,
+      "f1_at_T_flag": 0.92,
+      "mid_band_share": 0.06779661016949153
     },
     "CUAD_GOVERNING_LAW": {
       "n": 295,
       "positives": 249,
-      "recall_at_T_lo": 0.9036144578313253,
-      "precision_at_T_hi": 0.995575221238938,
-      "f1_at_T_flag": 0.9473684210526315,
+      "recall_at_T_lo": 1.0,
+      "precision_at_T_hi": 0.9803149606299213,
+      "f1_at_T_flag": 0.9900596421471173,
       "mid_band_share": 0.0
     },
     "CUAD_ANTI_ASSIGNMENT": {
       "n": 295,
       "positives": 212,
-      "recall_at_T_lo": 0.839622641509434,
-      "precision_at_T_hi": 0.9888888888888889,
-      "f1_at_T_flag": 0.9081632653061225,
+      "recall_at_T_lo": 0.9952830188679245,
+      "precision_at_T_hi": 0.9419642857142857,
+      "f1_at_T_flag": 0.9678899082568807,
       "mid_band_share": 0.0
     }
   },
@@ -242,26 +273,26 @@
     "CUAD_EXCLUSIVITY": {
       "n": 67,
       "positives": 26,
-      "recall_at_T_lo": 0.9615384615384616,
+      "recall_at_T_lo": 1.0,
       "precision_at_T_hi": 0.8666666666666667,
       "f1_at_T_flag": 0.7391304347826086,
-      "mid_band_share": 0.23880597014925373
+      "mid_band_share": 0.31343283582089554
     },
     "CUAD_TERMINATION_FOR_CONVENIENCE": {
       "n": 67,
       "positives": 20,
-      "recall_at_T_lo": 0.75,
-      "precision_at_T_hi": 0.7142857142857143,
-      "f1_at_T_flag": 0.7317073170731707,
-      "mid_band_share": 0.0
+      "recall_at_T_lo": 0.95,
+      "precision_at_T_hi": 0.7391304347826086,
+      "f1_at_T_flag": 0.7906976744186046,
+      "mid_band_share": 0.05970149253731343
     },
     "CUAD_RENEWAL_TERM": {
       "n": 67,
       "positives": 23,
-      "recall_at_T_lo": 0.8260869565217391,
-      "precision_at_T_hi": 0.95,
-      "f1_at_T_flag": 0.8837209302325582,
-      "mid_band_share": 0.0
+      "recall_at_T_lo": 0.8695652173913043,
+      "precision_at_T_hi": 0.7916666666666666,
+      "f1_at_T_flag": 0.8085106382978723,
+      "mid_band_share": 0.029850746268656716
     },
     "CUAD_LIQUIDATED_DAMAGES": {
       "n": 67,
@@ -274,9 +305,9 @@
     "CUAD_AUDIT_RIGHTS": {
       "n": 67,
       "positives": 24,
-      "recall_at_T_lo": 0.7916666666666666,
-      "precision_at_T_hi": 1.0,
-      "f1_at_T_flag": 0.8837209302325582,
+      "recall_at_T_lo": 0.875,
+      "precision_at_T_hi": 0.875,
+      "f1_at_T_flag": 0.875,
       "mid_band_share": 0.0
     },
     "CUAD_CAP_ON_LIABILITY": {
@@ -290,25 +321,25 @@
     "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
       "n": 67,
       "positives": 11,
-      "recall_at_T_lo": 0.7272727272727273,
-      "precision_at_T_hi": 0.8888888888888888,
-      "f1_at_T_flag": 0.8,
-      "mid_band_share": 0.0
+      "recall_at_T_lo": 1.0,
+      "precision_at_T_hi": 0.75,
+      "f1_at_T_flag": 0.782608695652174,
+      "mid_band_share": 0.11940298507462686
     },
     "CUAD_GOVERNING_LAW": {
       "n": 67,
       "positives": 59,
-      "recall_at_T_lo": 0.9661016949152542,
-      "precision_at_T_hi": 1.0,
-      "f1_at_T_flag": 0.9827586206896551,
+      "recall_at_T_lo": 1.0,
+      "precision_at_T_hi": 0.9672131147540983,
+      "f1_at_T_flag": 0.9833333333333333,
       "mid_band_share": 0.0
     },
     "CUAD_ANTI_ASSIGNMENT": {
       "n": 67,
       "positives": 49,
-      "recall_at_T_lo": 0.7142857142857143,
-      "precision_at_T_hi": 1.0,
-      "f1_at_T_flag": 0.8333333333333334,
+      "recall_at_T_lo": 1.0,
+      "precision_at_T_hi": 0.9245283018867925,
+      "f1_at_T_flag": 0.9607843137254902,
       "mid_band_share": 0.0
     }
   }

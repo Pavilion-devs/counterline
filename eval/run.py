@@ -189,7 +189,8 @@ def _arm_view(arm: str, r: dict | None, cid: str, t) -> dict:
         c = r["checks"][cid]
         p = c["p"]
         if arm == "rune":
-            return {"failed": p is None, "pred": p is not None and p >= t.t_flag, "score": p,
+            thr = RUNE_F1_THRESHOLD.get(cid, t.t_flag)   # F1-optimal on train/tune, before ordering clamps
+            return {"failed": p is None, "pred": p is not None and p >= thr, "score": p,
                     "secs": c["hint"][:3], "quote": None, "status": None}
         sec = [c["true_section"]] if c["bucket"] == "CONFIRMED" and c["true_section"] else c["hint"][:3]
         return {"failed": c["reason"] == "verification_failed", "pred": c["bucket"] == "CONFIRMED",
@@ -200,7 +201,13 @@ def _arm_view(arm: str, r: dict | None, cid: str, t) -> dict:
             "secs": [c["cited_section"]] if c["cited_section"] else [], "quote": c["quote"], "status": c["quote_status"]}
 
 
+RUNE_F1_THRESHOLD: dict[str, float] = {}
+
+
 def summarize(docs, skipped) -> dict:
+    tune_json = json.loads((RESULTS / "tune.json").read_text())
+    RUNE_F1_THRESHOLD.clear()
+    RUNE_F1_THRESHOLD.update({cid: t["f1_threshold"] for cid, t in tune_json["per_check"].items() if "f1_threshold" in t})
     raw: dict[tuple[str, str], dict] = {}
     for line in RAW.read_text().splitlines():
         r = json.loads(line)

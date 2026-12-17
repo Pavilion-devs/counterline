@@ -1,13 +1,125 @@
 {
-  "provisional": true,
-  "source": "PROVISIONAL defaults (pre-M4): CUAD checks use the smoke-test gate 0.15 until eval/tune.py tunes T_lo/T_hi on CUAD TRAIN and rewrites this file. Freelancer checks keep fixed untuned defaults. T_gate = min(0.15, T_lo).",
-  "default": {"T_gate": 0.15, "T_lo": 0.15, "T_flag": 0.5, "T_hi": 0.7},
+  "provisional": false,
+  "source": "Tuned by eval/tune.py on CUAD train only (train_separate_questions.json, contracts <= 120,000 chars): fit on the 'tune' split (n=295), checked on the 'val' split (n=67); deterministic 80/20 split by title hash. Rune Pass 1 scores only. T_lo = min(highest threshold reaching the recall target, 0.15) (M4 amendment). Freelancer checks keep fixed untuned defaults.",
+  "splits": {
+    "fit": "train/tune (80%)",
+    "check": "train/val (20%)",
+    "test": "untouched by tuning"
+  },
+  "default": {
+    "T_gate": 0.15,
+    "T_lo": 0.3,
+    "T_flag": 0.5,
+    "T_hi": 0.7
+  },
   "per_check": {
-    "FRN_PAYMENT_TERMS":       {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
-    "FRN_IP_BEFORE_PAYMENT":   {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
-    "FRN_INDEMNIFICATION":     {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
-    "FRN_KILL_FEE":            {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
-    "FRN_UNILATERAL_SCOPE":    {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7},
-    "FRN_UNLIMITED_REVISIONS": {"T_gate": 0.15, "T_lo": 0.3, "T_flag": 0.5, "T_hi": 0.7}
+    "CUAD_UNCAPPED_LIABILITY": {
+      "T_gate": 0.0601,
+      "T_lo": 0.0601,
+      "T_flag": 0.148,
+      "T_hi": 0.881
+    },
+    "CUAD_IP_OWNERSHIP_ASSIGNMENT": {
+      "T_gate": 0.15,
+      "T_lo": 0.15,
+      "T_flag": 0.4073,
+      "T_hi": 0.983
+    },
+    "CUAD_NON_COMPETE": {
+      "T_gate": 0.0601,
+      "T_lo": 0.0601,
+      "T_flag": 0.868,
+      "T_hi": 0.999
+    },
+    "CUAD_EXCLUSIVITY": {
+      "T_gate": 0.15,
+      "T_lo": 0.15,
+      "T_flag": 0.905,
+      "T_hi": 0.986
+    },
+    "CUAD_TERMINATION_FOR_CONVENIENCE": {
+      "T_gate": 0.15,
+      "T_lo": 0.15,
+      "T_flag": 0.881,
+      "T_hi": 0.881
+    },
+    "CUAD_RENEWAL_TERM": {
+      "T_gate": 0.15,
+      "T_lo": 0.15,
+      "T_flag": 0.321,
+      "T_hi": 0.321
+    },
+    "CUAD_LIQUIDATED_DAMAGES": {
+      "T_gate": 0.0331,
+      "T_lo": 0.0331,
+      "T_flag": 0.2689,
+      "T_hi": 0.993
+    },
+    "CUAD_AUDIT_RIGHTS": {
+      "T_gate": 0.15,
+      "T_lo": 0.15,
+      "T_flag": 0.15,
+      "T_hi": 0.15
+    },
+    "CUAD_CAP_ON_LIABILITY": {
+      "T_gate": 0.018,
+      "T_lo": 0.018,
+      "T_flag": 0.018,
+      "T_hi": 0.03
+    },
+    "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": {
+      "T_gate": 0.15,
+      "T_lo": 0.15,
+      "T_flag": 0.852,
+      "T_hi": 0.852
+    },
+    "CUAD_GOVERNING_LAW": {
+      "T_gate": 0.15,
+      "T_lo": 0.15,
+      "T_flag": 0.15,
+      "T_hi": 0.15
+    },
+    "CUAD_ANTI_ASSIGNMENT": {
+      "T_gate": 0.15,
+      "T_lo": 0.15,
+      "T_flag": 0.15,
+      "T_hi": 0.15
+    },
+    "FRN_PAYMENT_TERMS": {
+      "T_gate": 0.15,
+      "T_lo": 0.3,
+      "T_flag": 0.5,
+      "T_hi": 0.7
+    },
+    "FRN_IP_BEFORE_PAYMENT": {
+      "T_gate": 0.15,
+      "T_lo": 0.3,
+      "T_flag": 0.5,
+      "T_hi": 0.7
+    },
+    "FRN_INDEMNIFICATION": {
+      "T_gate": 0.15,
+      "T_lo": 0.3,
+      "T_flag": 0.5,
+      "T_hi": 0.7
+    },
+    "FRN_KILL_FEE": {
+      "T_gate": 0.15,
+      "T_lo": 0.3,
+      "T_flag": 0.5,
+      "T_hi": 0.7
+    },
+    "FRN_UNILATERAL_SCOPE": {
+      "T_gate": 0.15,
+      "T_lo": 0.3,
+      "T_flag": 0.5,
+      "T_hi": 0.7
+    },
+    "FRN_UNLIMITED_REVISIONS": {
+      "T_gate": 0.15,
+      "T_lo": 0.3,
+      "T_flag": 0.5,
+      "T_hi": 0.7
+    }
   }
 }
