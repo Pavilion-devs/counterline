@@ -1,0 +1,188 @@
+# Check catalogue.
+# Each check: id, name, group, polarity (risk|protective|info), severity (high|med|low),
+# question (the noul wording + definition), why_it_matters, benchmarked (CUAD-measured or not),
+# and cuad_name (exact CUAD category name for benchmark mapping; null for freelancer checks).
+# CUAD definitions are CUAD's own category descriptions (lawyer-supervised dataset, CC BY 4.0).
+
+checks:
+  # ---- CUAD 12 (benchmarked) ----
+  - id: CUAD_UNCAPPED_LIABILITY
+    name: Uncapped Liability
+    group: CUAD
+    polarity: risk
+    severity: high
+    benchmarked: true
+    cuad_name: "Uncapped Liability"
+    question: 'Does this contract contain a clause about "Uncapped Liability"? Definition: Is a party''s liability uncapped upon the breach of its obligation in the contract? This also includes uncapped liability for a particular type of breach such as IP infringement or breach of confidentiality obligation.'
+    why_it_matters: If liability is uncapped, one dispute can exceed everything the contract is worth. For a freelancer, an uncapped indemnity or IP claim is existential.
+
+  - id: CUAD_IP_OWNERSHIP_ASSIGNMENT
+    name: IP Ownership Assignment
+    group: CUAD
+    polarity: risk
+    severity: high
+    benchmarked: true
+    cuad_name: "Ip Ownership Assignment"
+    question: 'Does this contract contain a clause about "IP Ownership Assignment"? Definition: Does intellectual property created by one party become the property of the counterparty, either per the terms of the contract or upon the occurrence of certain events?'
+    why_it_matters: If your work product becomes the client's property automatically — or before you've been paid — you lose both the asset and your leverage.
+
+  - id: CUAD_NON_COMPETE
+    name: Non-Compete
+    group: CUAD
+    polarity: risk
+    severity: high
+    benchmarked: true
+    cuad_name: "Non-Compete"
+    question: 'Does this contract contain a clause about "Non-Compete"? Definition: Is there a restriction on the ability of a party to compete with the counterparty or operate in a certain geography or business or technology sector?'
+    why_it_matters: A non-compete can block you from working for other clients — sometimes years after a small project ends.
+
+  - id: CUAD_EXCLUSIVITY
+    name: Exclusivity
+    group: CUAD
+    polarity: risk
+    severity: med
+    benchmarked: true
+    cuad_name: "Exclusivity"
+    question: 'Does this contract contain a clause about "Exclusivity"? Definition: Is there an exclusive dealing commitment with the counterparty? This includes a commitment to procure all "requirements" from one party of certain technology, goods, or services, a prohibition on licensing or selling technology, goods, or services to third parties, or a prohibition on collaborating or working with other parties, whether during the contract or after the contract ends (or both).'
+    why_it_matters: Exclusive dealing commits your whole capacity to one client, often at one client's prices.
+
+  - id: CUAD_TERMINATION_FOR_CONVENIENCE
+    name: Termination For Convenience
+    group: CUAD
+    polarity: risk
+    severity: med
+    benchmarked: true
+    cuad_name: "Termination For Convenience"
+    question: 'Does this contract contain a clause about "Termination For Convenience"? Definition: Can a party terminate this contract without cause (solely by giving a notice and allowing a waiting period to expire)?'
+    why_it_matters: If the client can cancel any time without cause, your booked revenue is not booked. (Cuts both ways — you may also want that exit.)
+
+  - id: CUAD_RENEWAL_TERM
+    name: Renewal Term
+    group: CUAD
+    polarity: risk
+    severity: med
+    benchmarked: true
+    cuad_name: "Renewal Term"
+    question: 'Does this contract contain a clause about "Renewal Term"? Definition: What is the renewal term after the initial term expires? This includes automatic extensions and unilateral extensions with prior notice.'
+    why_it_matters: Auto-renewal can lock you in — or lock you out of a price renegotiation — unless you cancel inside the notice window.
+
+  - id: CUAD_LIQUIDATED_DAMAGES
+    name: Liquidated Damages
+    group: CUAD
+    polarity: risk
+    severity: med
+    benchmarked: true
+    cuad_name: "Liquidated Damages"
+    question: 'Does this contract contain a clause about "Liquidated Damages"? Definition: Does the contract contain a clause that would award either party liquidated damages for breach or a fee upon the termination of a contract (termination fee)?'
+    why_it_matters: Liquidated damages are a pre-agreed penalty that a court will often enforce as written.
+
+  - id: CUAD_AUDIT_RIGHTS
+    name: Audit Rights
+    group: CUAD
+    polarity: risk
+    severity: low
+    benchmarked: true
+    cuad_name: "Audit Rights"
+    question: 'Does this contract contain a clause about "Audit Rights"? Definition: Does a party have the right to audit the books, records, or physical locations of the counterparty to ensure compliance with the contract?'
+    why_it_matters: Audit clauses can oblige you to open your books or premises, sometimes at your cost.
+
+  - id: CUAD_CAP_ON_LIABILITY
+    name: Cap On Liability
+    group: CUAD
+    polarity: protective
+    severity: high
+    benchmarked: true
+    cuad_name: "Cap On Liability"
+    question: 'Does this contract contain a clause about "Cap On Liability"? Definition: Does the contract include a cap on liability upon the breach of a party''s obligation? This includes time limitation for the counterparty to bring claims or maximum amount for recovery.'
+    why_it_matters: A liability cap is your protection. Found means "check the amount"; absent means everything above is naked.
+
+  - id: CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL
+    name: Notice Period To Terminate Renewal
+    group: CUAD
+    polarity: protective
+    severity: med
+    benchmarked: true
+    cuad_name: "Notice Period To Terminate Renewal"
+    question: 'Does this contract contain a clause about "Notice Period To Terminate Renewal"? Definition: What is the notice period required to terminate renewal?'
+    why_it_matters: The window you must hit to stop an auto-renewal. Miss it and you're in for another term.
+
+  - id: CUAD_GOVERNING_LAW
+    name: Governing Law
+    group: CUAD
+    polarity: info
+    severity: low
+    benchmarked: true
+    cuad_name: "Governing Law"
+    question: 'Does this contract contain a clause about "Governing Law"? Definition: Which state/country''s law governs the interpretation of the contract?'
+    why_it_matters: Present in ~79% of contracts. It decides which courts and law apply if things go wrong.
+
+  - id: CUAD_ANTI_ASSIGNMENT
+    name: Anti-Assignment
+    group: CUAD
+    polarity: info
+    severity: low
+    benchmarked: true
+    cuad_name: "Anti-Assignment"
+    question: 'Does this contract contain a clause about "Anti-Assignment"? Definition: Is consent or notice required of a party if the contract is assigned to a third party?'
+    why_it_matters: Common (~68% of contracts). Matters if either side is acquired or wants to hand the deal off.
+
+  # ---- Freelancer 6 (not benchmarked) ----
+  - id: FRN_PAYMENT_TERMS
+    name: Payment terms over 30 days
+    group: Freelancer
+    polarity: risk
+    severity: high
+    benchmarked: false
+    cuad_name: null
+    question: 'Does this contract contain a clause about "Payment terms exceeding 30 days"? Definition: The contract sets the client''s payment deadline (net terms) at more than 30 days after invoice or delivery, or allows the client to unilaterally delay payment.'
+    why_it_matters: Net-60 or Net-90 terms make you the client's bank. Every extra 30 days is roughly another month of unpaid work outstanding.
+
+  - id: FRN_IP_BEFORE_PAYMENT
+    name: IP transfers before payment
+    group: Freelancer
+    polarity: risk
+    severity: high
+    benchmarked: false
+    cuad_name: null
+    question: 'Does this contract contain a clause about "IP transferring before payment"? Definition: Intellectual property or deliverables pass to the client before the freelancer has received full payment, or upon delivery rather than upon payment.'
+    why_it_matters: If ownership passes on delivery instead of on payment, you give away your leverage before the invoice clears.
+
+  - id: FRN_INDEMNIFICATION
+    name: Indemnification by the freelancer
+    group: Freelancer
+    polarity: risk
+    severity: high
+    benchmarked: false
+    cuad_name: null
+    question: 'Does this contract contain a clause about "Indemnification by the freelancer"? Definition: The freelancer (service provider) must indemnify, defend, or hold harmless the client against claims, losses, or damages. This is a one-way indemnity owed by the service provider, not a mutual one.'
+    why_it_matters: CUAD has no indemnification category, so this is unmeasured. A one-way indemnity plus an uncapped liability clause is the worst combination in the contract.
+
+  - id: FRN_NO_KILL_FEE
+    name: No kill fee if client cancels early
+    group: Freelancer
+    polarity: risk
+    severity: med
+    benchmarked: false
+    cuad_name: null
+    question: 'Does this contract contain a clause about "No kill fee if the client cancels early"? Definition: The contract is silent on, or denies, any termination payment owed TO the service provider when the client cancels before completion. (Distinct from liquidated damages, which are a fee for breach or termination generally.)'
+    why_it_matters: Without a kill fee, an early cancellation can erase weeks of scheduled, reserved work with zero compensation.
+
+  - id: FRN_UNILATERAL_SCOPE
+    name: Client can change scope or fees unilaterally
+    group: Freelancer
+    polarity: risk
+    severity: med
+    benchmarked: false
+    cuad_name: null
+    question: 'Does this contract contain a clause about "Unilateral changes to scope or fees"? Definition: The client can change the scope of work, deliverables, or fees without the service provider''s agreement.'
+    why_it_matters: A one-sided change clause means the price and the work can move without your consent.
+
+  - id: FRN_UNLIMITED_REVISIONS
+    name: Unlimited revisions
+    group: Freelancer
+    polarity: risk
+    severity: low
+    benchmarked: false
+    cuad_name: null
+    question: 'Does this contract contain a clause about "Unlimited revisions"? Definition: The service provider must perform revisions, changes, or corrections without a stated limit, or without additional payment.'
+    why_it_matters: Unlimited revisions convert a fixed-price job into an open-ended one.
