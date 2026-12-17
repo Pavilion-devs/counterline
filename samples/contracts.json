@@ -1,0 +1,29 @@
+{
+ "note": "CUAD sample contracts (CC BY 4.0, TheAtticusProject/cuad). Extracted verbatim from train_separate_questions.json.",
+ "samples": [
+  {
+   "id": "operaltd",
+   "title": "OPERALTD_04_30_2020-EX-4.14-SERVICE AGREEMENT",
+   "chars": 20983
+  },
+  {
+   "id": "msdirect",
+   "title": "MorganStanleyDirectLendingFund_20191119_10-12GA_EX-10.5_11898508_EX-10.5_Tradema",
+   "chars": 16153
+  },
+  {
+   "id": "tickets",
+   "title": "TICKETSCOMINC_06_22_1999-EX-10.22-SPONSORSHIP AGREEMENT",
+   "chars": 8080
+  }
+ ],
+ "v2": [
+  {
+   "id": "tickets_v2",
+   "base": "tickets",
+   "edit": "Section 7: removed the indemnity carve-out and added a 12-month-fees liability cap (hand-edited for the v1->v2 diff demo; not CUAD text).",
+   "old": "7. No Consequential Damages. Except for claims arising under section 6, in no event will either party be liable for any special, indirect, incidental or consequential damages.",
+   "new": "7. No Consequential Damages; Limitation of Liability. In no event will either party be liable for any special, indirect, incidental or consequential damages. In no event shall either party's total liability under this Agreement, including under section 6, exceed the total fees paid hereunder in the twelve (12) months preceding the claim."
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+"""API tests: replay mode works with no key; live endpoints refuse without one;
+SSE headers; upload guards surface as clean 400s."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture
+def no_key_client(monkeypatch):
+    monkeypatch.setenv("REPLAY_ONLY", "1")
+    from app.main import app
+    return TestClient(app)
+
+
+def _events(text: str) -> list[tuple[str, dict]]:
+    out, ev = [], None
+    for line in text.splitlines():
+        if line.startswith("event: "):
+            ev = line[7:]
+        elif line.startswith("data: ") and ev:
+            out.append((ev, json.loads(line[6:])))
+            ev = None
+    return out
+
+
+def test_health_reports_replay_mode(no_key_client):
+    r = no_key_client.get("/health")
+    assert r.json() == {"ok": True, "live": False}
+
+
+def test_samples_listed(no_key_client):
+    r = no_key_client.get("/api/samples")
+    assert r.status_code == 200
+    ids = {s["id"] for s in r.json()}
+    assert {"operaltd", "msdirect", "tickets"} <= ids
+
+
+@pytest.mark.parametrize("sid", ["operaltd", "msdirect", "tickets"])
+def test_replay_streams_real_events_without_key(no_key_client, sid):
+    r = no_key_client.get(f"/api/replay/{sid}")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+    assert r.headers["cache-control"] == "no-cache"
+    assert r.headers["x-accel-buffering"] == "no"
+    evs = _events(r.text)
+    names = [e for e, _ in evs]
+    assert names[0] == "meta" and "board" in names and "confirm" in names and names[-1] == "done"
+    # board comes before confirm (GLM never blocks the board)
+    assert names.index("board") < names.index("confirm")
+    board = dict(evs)["board"]
+    assert board["timings"]["pass1_server_s"] > 0   # real recorded timing, not zero
+    assert len(board["checks"]) == 18
+
+
+def test_replay_unknown_sample_404(no_key_client):
+    assert no_key_client.get("/api/replay/../../.env").status_code == 404
+    assert no_key_client.get("/api/replay/nope").status_code == 404
+
+
+def test_live_analyze_refused_without_key(no_key_client):
+    r = no_key_client.post("/api/analyze", data={"text": "x" * 500})
+    assert r.status_code == 409
+    assert "replay" in r.json()["detail"]
+
+
+def test_upload_guard_clean_400(monkeypatch):
+    monkeypatch.setenv("FIREWORKS_API_KEY", "test-not-a-real-key")
+    monkeypatch.delenv("REPLAY_ONLY", raising=False)
+    from app.main import app
+    c = TestClient(app)
+    r = c.post("/api/analyze", files={"file": ("scan.pdf", b"%PDF-1.4 junk", "application/pdf")})
+    assert r.status_code == 400
+    r2 = c.post("/api/analyze", data={"text": "too short"})
+    assert r2.status_code == 400  # pasted text goes through the same guards as files
+    r3 = c.get("/api/stream/not-a-real-doc")
+    assert r3.status_code == 404

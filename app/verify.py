@@ -27,6 +27,8 @@ class QuoteCheck:
     true_section: str | None    # section that actually contains the quote
     cited_section: str | None
     approx: bool = False
+    start: int | None = None    # offset of the quote in the TRUE section's original text
+    end: int | None = None      # (exclusive); only set for exact/corrected matches
 
     @property
     def found(self) -> bool:
@@ -56,6 +58,64 @@ def _whole_text(sections: list[tuple]) -> str:
     return normalize("\n".join(txt for _, _, _, txt in sections))
 
 
+def _norm_with_map(text: str) -> tuple[str, list[int]]:
+    """Normalize like normalize() but keep a map: norm_index -> original_index."""
+    # NFKC can change length; do char-wise with index tracking
+    src = unicodedata.normalize("NFKC", text)
+    base = [i for i in range(len(text))] if len(src) == len(text) else _char_map(text, src)
+    out: list[str] = []
+    idx: list[int] = []
+    replacements = {"‘": "'", "’": "'", "“": '"', "”": '"',
+                    "«": '"', "»": '"', "–": "-", "—": "-", "−": "-"}
+    prev_space = True
+    for j, ch in enumerate(src):
+        orig = base[j]
+        if ch in replacements:
+            ch = replacements[ch]
+        if ch.isspace():
+            if not prev_space:
+                out.append(" ")
+                idx.append(orig)
+            prev_space = True
+        else:
+            out.append(ch)
+            idx.append(orig)
+            prev_space = False
+    # strip ends
+    s = "".join(out).strip()
+    if not s:
+        return "", []
+    lead = len(out) - len("".join(out).lstrip())
+    return s, idx[lead:lead + len(s)]
+
+
+def _char_map(text: str, src: str) -> list[int]:
+    """Index map text->src when NFKC changed lengths: map each src char to the
+    text index of the char it came from (best effort, monotone)."""
+    mapping: list[int] = []
+    ti = 0
+    for si in range(len(src)):
+        while ti < len(text) and unicodedata.normalize("NFKC", text[ti]) != src[si]:
+            ti += 1
+        if ti >= len(text):
+            mapping.append(len(text) - 1)
+        else:
+            mapping.append(ti)
+            ti += 1
+    return mapping
+
+
+def _offsets_in_section(nq: str, original: str) -> tuple[int, int] | None:
+    """(start, end) of the normalized quote in the ORIGINAL section text, or None."""
+    norm, idx = _norm_with_map(original)
+    pos = norm.find(nq)
+    if pos < 0:
+        return None
+    start = idx[pos]
+    end = idx[pos + len(nq) - 1] + 1
+    return start, end
+
+
 def check_quote(quote: str | None, cited_section: str | None,
                 sections: list[tuple]) -> QuoteCheck:
     """Verify one quote against the document. Never raises."""
@@ -68,12 +128,14 @@ def check_quote(quote: str | None, cited_section: str | None,
         return QuoteCheck(NOT_FOUND, None, cited_section)
     sec_norms = _section_norms(sections)
     by_sid = {sid: n for sid, n, _ in sec_norms}
+    originals = {sid: o for sid, _, o in [(s[0], None, s[3]) for s in sections]}
 
     # 1) cited section first
     if cited_section and cited_section in by_sid:
         hit = _find_in(nq, by_sid[cited_section])
         if hit == "exact":
-            return QuoteCheck(VERIFIED, cited_section, cited_section)
+            off = _offsets_in_section(nq, originals[cited_section])
+            return QuoteCheck(VERIFIED, cited_section, cited_section, start=off[0] if off else None, end=off[1] if off else None)
         if hit == "fuzzy":
             return QuoteCheck(APPROX, cited_section, cited_section, approx=True)
 
@@ -82,15 +144,17 @@ def check_quote(quote: str | None, cited_section: str | None,
     if _find_in(nq, whole) == "exact":
         # locate the true section(s)
         true_sid = _locate_sections(nq, sec_norms, whole)
+        s = true_sid[0] if true_sid else cited_section
+        off = _offsets_in_section(nq, originals[s]) if s in originals else None
         if cited_section and true_sid and cited_section not in true_sid:
-            s = true_sid[0] if len(true_sid) == 1 else true_sid[0]
-            return QuoteCheck(CORRECTED, s, cited_section)
-        return QuoteCheck(VERIFIED, true_sid[0] if true_sid else cited_section, cited_section)
+            return QuoteCheck(CORRECTED, s, cited_section, start=off[0] if off else None, end=off[1] if off else None)
+        return QuoteCheck(VERIFIED, s, cited_section, start=off[0] if off else None, end=off[1] if off else None)
     if _find_in(nq, whole) == "fuzzy":
         true_sid = _locate_sections(nq, sec_norms, whole, fuzzy=True)
+        s = true_sid[0] if true_sid else cited_section
         if cited_section and true_sid and cited_section not in true_sid:
-            return QuoteCheck(CORRECTED, true_sid[0], cited_section, approx=True)
-        return QuoteCheck(APPROX, true_sid[0] if true_sid else cited_section, cited_section, approx=True)
+            return QuoteCheck(CORRECTED, s, cited_section, approx=True)
+        return QuoteCheck(APPROX, s, cited_section, approx=True)
 
     return QuoteCheck(NOT_FOUND, None, cited_section)
 

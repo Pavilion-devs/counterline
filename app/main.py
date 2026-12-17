@@ -1,13 +1,41 @@
-"""FastAPI app — single uvicorn worker (in-memory doc store)."""
+"""FastAPI app — one uvicorn worker.
+
+Endpoints:
+  POST /api/analyze       (multipart file OR json {"text"}) -> {doc_id, session_id}
+  GET  /api/stream/{doc_id}   SSE: meta -> board -> hints -> confirm -> done
+  GET  /api/samples           [{id, title, chars}] from samples/contracts.json
+  GET  /api/replay/{id}       SSE: recorded, unmodified events from samples/replays/
+  GET  /health                {"ok": true}
+Replay mode kicks in when FIREWORKS_API_KEY is unset or the user picks a sample.
+"""
 from __future__ import annotations
 
-from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+import asyncio
+import json
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from . import config
+from .fw import FwClient
+from .ingest import IngestError, extract_text, make_doc
+from .pipeline import analyze_stream
+from .store import STORE
+
+ROOT = Path(__file__).resolve().parent.parent
+SAMPLES_DIR = ROOT / "samples"
+REPLAYS_DIR = SAMPLES_DIR / "replays"
 
 app = FastAPI(title="Contract Stress-Tester")
+
+SSE_HEADERS = {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    "X-Accel-Buffering": "no",
+}
 
 
 @app.get("/health")
@@ -15,5 +43,86 @@ async def health() -> JSONResponse:
     return JSONResponse({"ok": True, "live": config.has_live_key()})
 
 
+class AnalyzeText(BaseModel):
+    text: str
+
+
+async def _ingest_upload(upload: UploadFile) -> dict:
+    data = await upload.read()
+    try:
+        text, warnings = extract_text(upload.filename or "", data)
+    except IngestError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+    doc = make_doc(text, upload.filename)
+    doc["warnings"] = warnings
+    return doc
+
+
+@app.post("/api/analyze")
+async def analyze(file: UploadFile | None = File(default=None), text: str | None = Form(default=None)):
+    if not config.has_live_key():
+        raise HTTPException(status_code=409, detail="no FIREWORKS_API_KEY configured — use replay mode (the sample buttons)")
+    if file is not None and file.filename:
+        doc = await _ingest_upload(file)
+    elif text and text.strip():
+        # same guards as files (length cap, too-short, 120K warning)
+        try:
+            clean, warnings = extract_text("pasted.txt", text.encode("utf-8"))
+        except IngestError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from None
+        doc = make_doc(clean)
+        doc["warnings"] = warnings
+    else:
+        raise HTTPException(status_code=400, detail="upload a file or paste contract text")
+    STORE.put(doc)
+    return {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "mode": "live"}
+
+
+@app.get("/api/samples")
+async def samples():
+    data = json.loads((SAMPLES_DIR / "contracts.json").read_text())
+    return [{"id": s["id"], "title": s["title"], "chars": s["chars"]} for s in data["samples"]]
+
+
+@app.get("/api/stream/{doc_id}")
+async def stream(doc_id: str):
+    doc = STORE.get(doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
+    if not config.has_live_key():
+        raise HTTPException(status_code=409, detail="no FIREWORKS_API_KEY configured — use replay mode")
+
+    async def gen():
+        async with FwClient() as fw:
+            try:
+                async for ev in analyze_stream(fw, doc):
+                    yield _sse(ev["event"], ev["data"])
+            except Exception as e:  # noqa: BLE001 - sanitized, no headers/key inside
+                yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
+
+    return StreamingResponse(gen(), headers=SSE_HEADERS)
+
+
+@app.get("/api/replay/{sample_id}")
+async def replay(sample_id: str):
+    path = REPLAYS_DIR / f"{sample_id}.jsonl"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="unknown sample")
+
+    async def gen():
+        # real, unmodified recorded events — streamed as-is
+        for line in path.read_text().splitlines():
+            if line.strip():
+                ev = json.loads(line)
+                yield _sse(ev["event"], ev["data"])
+                await asyncio.sleep(0)  # keep the stream yielding
+
+    return StreamingResponse(gen(), headers=SSE_HEADERS)
+
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
 # Static single-page UI (no build step). Mounted last so /api and /health win.
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
+app.mount("/", StaticFiles(directory=ROOT / "static", html=True), name="static")

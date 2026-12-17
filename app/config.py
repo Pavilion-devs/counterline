@@ -37,8 +37,15 @@ def _read_env_key() -> str | None:
     return m.group(1) if m else None
 
 
+def replay_only() -> bool:
+    """REPLAY_ONLY=1 forces replay mode even if a key exists (hosted demo default)."""
+    return os.environ.get("REPLAY_ONLY", "").strip().lower() in ("1", "true", "yes")
+
+
 def fireworks_api_key() -> str | None:
     """Return the platform API key, or None (replay mode) if unset. Never log the value."""
+    if replay_only():
+        return None
     key = os.environ.get("FIREWORKS_API_KEY") or _read_env_key()
     return key or None
 

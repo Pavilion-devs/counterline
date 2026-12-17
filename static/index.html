@@ -4,23 +4,118 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contract Stress-Tester</title>
-<style>
-  body { font-family: -apple-system, system-ui, sans-serif; margin: 2rem; color: #1a1a1a; }
-  header h1 { font-size: 1.4rem; }
-  #health { opacity: 0.7; font-size: 0.85rem; }
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header><h1>Contract Stress-Tester</h1><p id="health">checking…</p></header>
+<header class="top">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">§</span>
+    <div>
+      <h1>Contract Stress-Tester</h1>
+      <p class="tagline">questions to raise before you sign</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <span id="mode-badge" class="badge badge-mode" hidden></span>
+    <span id="health" class="health">checking…</span>
+  </div>
+</header>
+
 <main>
-  <p>M0 placeholder. The full UI lands in M3.</p>
+  <!-- ============ intake ============ -->
+  <section id="intake" class="card intake">
+    <div class="intake-grid">
+      <div>
+        <label class="field-label" for="paste">Paste a contract</label>
+        <textarea id="paste" rows="9" spellcheck="false"
+          placeholder="Paste the contract text here — an MSA, SOW, NDA, or any client agreement…"></textarea>
+        <div class="row-actions">
+          <button id="analyze-btn" class="btn btn-primary" type="button">Analyze contract</button>
+          <span id="live-note" class="note"></span>
+        </div>
+      </div>
+      <div>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button"
+             aria-label="Drop a file or click to choose">
+          <p class="drop-title">Drop a PDF, DOCX or TXT</p>
+          <p class="drop-sub">or click to choose · max 10 MB</p>
+          <input id="file-input" type="file" accept=".pdf,.docx,.doc,.txt,.md" hidden>
+        </div>
+        <div class="samples">
+          <p class="field-label">No API key? Try a recorded run</p>
+          <div id="sample-buttons" class="sample-buttons"></div>
+        </div>
+      </div>
+    </div>
+    <p id="error-box" class="error-box" hidden></p>
+  </section>
+
+  <!-- ============ result ============ -->
+  <section id="result" hidden>
+    <div class="restart-row">
+      <button id="restart-btn" class="btn" type="button">← Analyze another contract</button>
+    </div>
+    <div class="stats card" id="stats">
+      <div class="stat stat-big">
+        <span class="stat-label">Pass 1 · server time</span>
+        <span class="stat-value" id="stat-pass1-server">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">wall time (Pass 1)</span>
+        <span class="stat-value" id="stat-pass1-wall">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">total server time</span>
+        <span class="stat-value" id="stat-total-server">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">cost</span>
+        <span class="stat-value" id="stat-cost">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">mode</span>
+        <span class="stat-value stat-mode" id="stat-mode">—</span>
+      </div>
+    </div>
+    <p id="warnings" class="warnings" hidden></p>
+
+    <div class="panels">
+      <div class="col-left">
+        <section class="card panel" id="board-panel">
+          <div class="panel-head">
+            <h2>Risk board</h2>
+            <span class="badge badge-mode panel-mode" data-mode></span>
+          </div>
+          <div id="board"></div>
+        </section>
+
+        <section class="card panel" id="lawyer-panel">
+          <div class="panel-head">
+            <h2>Ask a lawyer about this</h2>
+            <span class="badge badge-mode panel-mode" data-mode></span>
+          </div>
+          <div id="lawyer-list"></div>
+          <p class="caveat">NOT_FLAGGED means <em>below review threshold</em> — not a guarantee the clause is absent.
+            Rune can miss real clauses; the benchmark tab shows how often.</p>
+        </section>
+      </div>
+
+      <section class="card panel col-right" id="viewer-panel">
+        <div class="panel-head">
+          <h2>Contract</h2>
+          <span class="badge badge-mode panel-mode" data-mode></span>
+        </div>
+        <div id="callout" class="callout" hidden></div>
+        <div id="viewer" class="viewer"></div>
+      </section>
+    </div>
+  </section>
 </main>
-<script>
-  // XSS safety rule: never innerHTML with untrusted content.
-  fetch("/health").then(r => r.json()).then(j => {
-    const el = document.getElementById("health");
-    el.textContent = "ok: " + j.ok + (j.live ? " · LIVE (key present)" : " · replay mode (no key)");
-  }).catch(() => { document.getElementById("health").textContent = "health check failed"; });
-</script>
+
+<footer>
+  <p>Not legal advice: questions to raise before signing.</p>
+</footer>
+
+<script src="/app.js"></script>
 </body>
 </html>
