@@ -222,9 +222,11 @@ async def negotiate_stream(doc_id: str, check_id: str):
             yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
             return
         parts = negotiate.parse_parts("".join(buf))
+        truncated = timing.get("finish_reason") == "length"   # cut short (review M5b #9)
         doc.setdefault("advice", {})[check_id] = {
-            **parts, "mode": mode, "section": sid, "original": original if mode == "amend" else None}
-        yield _sse("done", {"parts": parts, "timing": timing,
+            **parts, "mode": mode, "section": sid, "original": original if mode == "amend" else None,
+            "truncated": truncated}
+        yield _sse("done", {"parts": parts, "timing": timing, "truncated": truncated,
                             "cost_usd": round(usage.cost(config.DEEPSEEK_MODEL), 6)})
 
     return StreamingResponse(gen(), headers=SSE_HEADERS)

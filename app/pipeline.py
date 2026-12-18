@@ -25,6 +25,7 @@ from datetime import date
 from . import config, diff as diffmod, money, numbers, rune, thresholds as th
 from .bucket import bucket
 from .checks import all_checks
+from .diff import band
 from .fw import FwClient, FwUsage
 from .glm import verify_checks
 from .verify import check_quote
@@ -43,6 +44,9 @@ def _row(c, p, hints, g, qc) -> dict:
         "id": c.id, "name": c.name, "group": c.group, "polarity": c.polarity,
         "severity": c.severity, "benchmarked": c.benchmarked,
         "p": None if p is None else round(p, 4),
+        # the band from the UNROUNDED p: a rounded 0.881 may sit in another band than
+        # the 0.88096 it came from (plan_system2 compares against this, review #7)
+        "band": None if p is None else band(p, th.thresholds_for(c.id)),
         "hint": hints.get(c.id) or [],
         "bucket": b, "reason": reason, "escalated": escalated,
         "why_it_matters": c.why_it_matters,
@@ -50,6 +54,7 @@ def _row(c, p, hints, g, qc) -> dict:
         "cited_section": g.section if g else None,
         "true_section": qc.true_section if qc else None,
         "quote_status": qc.status if qc else None,
+        "quote_approx": bool(qc and qc.approx),      # approx: NOT the contract's own words
         "quote_start": qc.start if qc else None,
         "quote_end": qc.end if qc else None,
         "quote": g.quote if ok else None,
@@ -95,8 +100,9 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
     db = diffmod.deadband()["value"]
     td = None
     if prev_doc is not None:
-        # code only, instant: the clause-level diff goes out before any model call
-        td = diffmod.text_diff(prev_doc, doc)
+        # code only, instant: the clause-level diff goes out before any model call.
+        # Off the event loop (review M5b #6): difflib on a long contract isn't free.
+        td = await asyncio.to_thread(diffmod.text_diff, prev_doc, doc)
         yield {"event": "text_diff", "data": td}
 
     # ---- Pass 1: detect (noul) — the board ----
@@ -114,12 +120,17 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
     glm_checks = [c for c in checks if p_of(c) is not None and p_of(c) >= th.thresholds_for(c.id).t_lo]
     reused: dict = {}
     plan_why: dict = {}
+    plan_qcs: dict = {}
     if prev_doc is not None:
-        glm_checks, reused, plan_why = diffmod.plan_system2(
-            checks, probs, prev_doc.get("board_rows") or {}, doc["sections"], th.thresholds_for, db)
-    glm_ids = {c.id for c in glm_checks} | set(reused)
+        # off the event loop: this re-locates up to 18 v1 quotes in v2 (review #6)
+        glm_checks, reused, plan_why, plan_qcs = await asyncio.to_thread(
+            diffmod.plan_system2, checks, probs, prev_doc.get("board_rows") or {},
+            doc["sections"], th.thresholds_for, db, td)
+    glm_ids = {c.id for c in glm_checks}
 
     yield {"event": "board", "data": {
+        # `verifying` = a fresh GLM call is in flight for this check; reused v1 verdicts
+        # need no call (they arrive with the confirm event, review M5b #15)
         "checks": [_check_brief(c, p_of(c), c.id in glm_ids) for c in checks],
         "timings": {"pass1_server_s": round(u1.server_s, 3), "pass1_wall_s": round(u1.wall_s, 3)},
         "cost_usd": round(u1.cost(config.RUNE_MODEL), 6),
@@ -170,7 +181,9 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
             g = glm_results.get(c.id)
             # whenever GLM says present: a missing/empty quote is a not_found, never silent (review #6)
             if g is not None and not g.failed and g.present:
-                out[c.id] = check_quote(g.quote, g.section, doc["sections"])
+                # a reused v1 verdict already carries its v2 QuoteCheck from the plan
+                # step; don't scan the document a second time (review M5b #6)
+                out[c.id] = plan_qcs.get(c.id) or check_quote(g.quote, g.section, doc["sections"])
         return out
 
     qcs = await asyncio.to_thread(_verify_all)
@@ -213,8 +226,21 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
                     "computed": money.compute_all(numbers.to_inputs({}, rows), date.today())}
             extra_errors.append(f"numbers: {type(e).__name__}")
         doc["numbers_fields"] = nums.get("fields", {})
+        doc["numbers_status"] = nums.get("status")
         if prev_doc is not None and prev_doc.get("numbers_fields") is not None:
-            nums["changed_vs_v1"] = numbers_changes(prev_doc["numbers_fields"], doc["numbers_fields"])
+            # only diff verified numbers when BOTH extractions succeeded (review #3):
+            # a transient v2 extraction failure must not look like the client deleted
+            # the fee and the start date. Each entry also carries whether the edit
+            # touched the clause holding that number (review #14).
+            v1_ok = prev_doc.get("numbers_status", "ok") == "ok"
+            v2_ok = doc["numbers_status"] == "ok"
+            if v1_ok and v2_ok:
+                nums["changed_vs_v1"] = numbers_changes(
+                    prev_doc["numbers_fields"], doc["numbers_fields"], td)
+            else:
+                nums["changed_vs_v1"] = None
+                nums["changed_vs_v1_skipped"] = ("v2_numbers_not_ok" if not v2_ok
+                                                else "v1_numbers_not_ok")
         total_cost += u4.cost(config.GLM_MODEL)
         server_total += u4.server_s
         yield {"event": "numbers", "data": {**nums, "timings": {"server_s": round(u4.server_s, 3),
@@ -234,18 +260,31 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
     }}
 
 
-def numbers_changes(f1: dict, f2: dict) -> dict:
-    """Verified deal numbers that differ between v1 and v2 (value, period or cap kind)."""
+def numbers_changes(f1: dict, f2: dict, td: dict | None = None) -> dict:
+    """Verified deal numbers that differ between v1 and v2 (value, period or cap kind).
+    With `td` (text_diff output), each entry says whether the edit touched the clause
+    holding the number: False means the difference is extraction variance on text
+    nobody changed (seen live in M5b), not the client's edit (review #14)."""
     def key(f):
         f = f or {}
         return (f.get("value"), f.get("period"), f.get("kind")) if f.get("status") == "verified" else None
+
+    ch1 = {c["v1_section"] for c in (td or {}).get("changes", []) if c["v1_section"]}
+    ch2 = {c["v2_section"] for c in (td or {}).get("changes", []) if c["v2_section"]}
+    identical = bool(td and td.get("identical"))
     out = {}
     for name in numbers.FIELDS:
         a, b = key(f1.get(name)), key(f2.get(name))
         if a != b:
-            out[name] = {"v1": None if a is None else (f1.get(name) or {}).get("value"),
-                         "v2": None if b is None else (f2.get(name) or {}).get("value"),
-                         "v1_detail": a and [x for x in a[1:] if x], "v2_detail": b and [x for x in b[1:] if x]}
+            entry = {"v1": None if a is None else (f1.get(name) or {}).get("value"),
+                     "v2": None if b is None else (f2.get(name) or {}).get("value"),
+                     "v1_detail": a and [x for x in a[1:] if x], "v2_detail": b and [x for x in b[1:] if x]}
+            if td is not None:
+                s1 = (f1.get(name) or {}).get("true_section")
+                s2 = (f2.get(name) or {}).get("true_section")
+                entry["edit_touched_clause"] = False if identical else (
+                    bool((s1 and s1 in ch1) or (s2 and s2 in ch2)) if (s1 or s2) else None)
+            out[name] = entry
     return out
 
 

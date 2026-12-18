@@ -35,10 +35,11 @@ SCOPE = [
 ]
 
 # Sane, finite bounds for every value (review #1/#2): anything outside is malformed.
+# Lower bounds are positive: a 1e-300-month term is not a term (review M5b.1 #11).
 MAX_MONEY = 1e12
 BOUNDS = {
-    "payment_days": (0, 3650), "notice_days": (0, 3650),
-    "renewal_term_months": (0, 1200), "initial_term_months": (0, 1200),
+    "payment_days": (0.5, 3650), "notice_days": (0.5, 3650),
+    "renewal_term_months": (0.01, 1200), "initial_term_months": (0.01, 1200),
     "fee": (0, MAX_MONEY),
     ("liability_cap", "amount"): (0, MAX_MONEY), ("liability_cap", "fees_months"): (0, 1200),
     ("liability_cap", "fees_multiple"): (0, 1000),
@@ -159,7 +160,11 @@ def context_in_quote(name: str, quote: str) -> bool:
 _RATE_MARKERS = re.compile(
     r"\bper\s+(?:month|year|annum|mensem|week|hour|day)\b|\b(?:monthly|annually|yearly|weekly|hourly|daily)\b"
     r"|/\s*(?:mo|month|yr|year|wk|week|hr|hour|day)\b|\b(?:each|every)\s+(?:month|year|week|hour|day)\b", re.I)
-_LUMP_SUM = re.compile(r"\b(?:total|aggregate|not\s+to\s+exceed|lump[\s-]sum|fixed\s+fee|in\s+full|one[\s-]time)\b", re.I)
+# "total" counts as a lump-sum marker only when it isn't introducing a rate:
+# "the total monthly fee is $8,500 per month" is a rate, not a one-off (review M5b.1 #11).
+_LUMP_SUM = re.compile(
+    r"\b(?:not\s+to\s+exceed|lump[\s-]sum|fixed\s+fee|in\s+full|one[\s-]time|aggregate|in\s+total)\b"
+    r"|\btotal\b(?!\s+(?:of\s+[\d$,]|(?:monthly|annual|yearly|weekly|daily|hourly)))", re.I)
 
 
 def period_in_quote(period: str, quote: str) -> bool:
@@ -175,22 +180,31 @@ _NET_RE = re.compile(r"\bnet[\s-]*(\d{1,4})\b", re.I)
 
 def days_in_quote(value: float, quote: str, allow_net: bool = False) -> bool:
     """`allow_net` (payment terms only): "Net 30" counts as 30 days even without "days",
-    so a renewal notice can never match a payment term."""
+    so a renewal notice can never match a payment term. Only a positive number in the
+    quote counts: "0 days" never matches a tiny value (review M5b.1 #11)."""
     if allow_net and any(abs(float(m.group(1)) - value) < 0.5 for m in _NET_RE.finditer(quote)):
         return True
-    return any(abs(n * _TO_DAYS[u] - value) < 0.5 for n, u in _durations(quote) if u in ("day", "week")) or \
-        any(abs(n * _TO_DAYS[u] - value) < 0.5 for n, u in _durations(quote) if u in ("month", "year") and value >= 28)
+    return any(n > 0 and abs(n * _TO_DAYS[u] - value) < 0.5 for n, u in _durations(quote) if u in ("day", "week")) or \
+        any(n > 0 and abs(n * _TO_DAYS[u] - value) < 0.5 for n, u in _durations(quote)
+            if u in ("month", "year") and value >= 28)
 
 
 def months_in_quote(value: float, quote: str) -> bool:
-    return any(abs(n * _TO_MONTHS[u] - value) < 1e-6 for n, u in _durations(quote) if u in _TO_MONTHS)
+    return any(n > 0 and abs(n * _TO_MONTHS[u] - value) < 1e-6 for n, u in _durations(quote) if u in _TO_MONTHS)
+
+
+# Non-US dollar prefixes (review M5b.1 #5): "CAD $5,000", "C$5,000", "AUD $5,000", "S$5,000".
+# Single letters must touch the $, so the English article in "a $5,000 retainer" never matches.
+_PREFIXED_DOLLAR = re.compile(
+    r"\b(?:CA|CAD|AU|AUD|SG|SGD|HK|HKD|NZ|NZD|MX|MXN)\s*\$|\b(?:C|A|S)\$", re.I)
 
 
 def money_in_quote(value: float, quote: str) -> bool:
-    """A dollar amount in the quote matches the value (within 0.5%), incl. '$1.5 million', '$25K'."""
-    if not value or not math.isfinite(value):
+    """A dollar amount in the quote matches the value (within 0.5%), incl. '$1.5 million', '$25K'.
+    Prefixed non-US dollars (C$, CAD $, A$, AUD $, S$, …) never match."""
+    if not value or not math.isfinite(value) or _PREFIXED_DOLLAR.search(quote):
         return False
-    for m in re.finditer(r"(?:\$|USD\s*|US\$)\s*([\d,]+(?:\.\d+)?)\s*(million|thousand|k|m)?\b|([\d,]+(?:\.\d+)?)\s*(million|thousand)?\s*(?:dollars|USD)\b",
+    for m in re.finditer(r"(?:US\$|USD\s*|(?<![A-Za-z])\$)\s*([\d,]+(?:\.\d+)?)\s*(million|thousand|k|m)?\b|([\d,]+(?:\.\d+)?)\s*(million|thousand)?\s*(?:dollars|USD)\b",
                          quote, re.I):
         raw, scale = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
         try:
@@ -203,12 +217,18 @@ def money_in_quote(value: float, quote: str) -> bool:
     return False
 
 
-_NON_USD = re.compile(r"[€£¥₹]|\b(?:EUR|GBP|JPY|INR|CAD|AUD|CHF|euros?|pounds?\s+sterling|yen|rupees?)\b", re.I)
+_NON_USD = re.compile(
+    r"[€£¥₹₦]|\b(?:EUR|GBP|JPY|INR|CAD|AUD|CHF|NGN|euros?|pounds?\s+sterling|yen|rupees?|naira)\b", re.I)
+_EXPLICIT_USD = re.compile(r"\bUSD\b|US\$|\bU\.S\.\s*dollars?\b", re.I)
 
 
 def non_usd_in_quote(quote: str) -> bool:
-    """USD only (review #13): a non-USD amount is reported as such, never mis-verified."""
-    return _NON_USD.search(quote) is not None and not re.search(r"\$|\bUSD\b|\bdollars?\b", quote, re.I)
+    """USD only (review #13): a non-USD amount is reported as such, never mis-verified.
+    A non-US marker (€, £, ₦, NGN, CAD $, …) counts unless the quote explicitly says USD —
+    a bare "$" does not clear it, because "CAD $5,000" contains one (review M5b.1 #5)."""
+    if _PREFIXED_DOLLAR.search(quote):
+        return not _EXPLICIT_USD.search(quote)
+    return _NON_USD.search(quote) is not None and not _EXPLICIT_USD.search(quote)
 
 
 _MULT_WORDS = {"twice": 2, "double": 2, "triple": 3, "treble": 3, "threefold": 3, "two-fold": 2, "twofold": 2}
@@ -322,7 +342,9 @@ def verify_fields(parsed: dict, doc: dict) -> dict[str, dict]:
         if not context_in_quote(name, q):
             out[name] = {**row, "status": "dropped", "reason": "context_not_in_quote"}
             continue
-        if name in ("fee", "liability_cap") and non_usd_in_quote(q):
+        # currency check only where a dollar amount is the value: a "12 months of fees"
+        # cap isn't dropped because its quote also mentions a € minimum (review M5b.1 #5)
+        if (name == "fee" or (name == "liability_cap" and row.get("kind") == "amount")) and non_usd_in_quote(q):
             out[name] = {**row, "status": "dropped", "reason": "non_usd_currency"}
             continue
         if name == "fee":
@@ -352,8 +374,12 @@ def _parse_date(v) -> date | None:
     return d if MIN_YEAR <= d.year <= MAX_YEAR else None
 
 
+# Negation reaches across up to six words but never across clause punctuation:
+# "shall not be subject to automatic renewal", "Neither party has the right to
+# automatically renew" (review M5b.1 #11).
 _NEGATED_RENEW = re.compile(
-    r"\b(?:not|no|never|neither|nor|cannot)\b\s+(?:\w+\s+){0,2}(?:automatic(?:ally)?\s+)?(?:be\s+)?(?:renew|extend)", re.I)
+    r"\b(?:not|no|never|neither|nor|cannot)\b(?:\s+[A-Za-z-]+){0,6}\s+"
+    r"(?:automatic(?:ally)?\s+)?(?:be\s+)?(?:renew|extend)", re.I)
 _AUTO_RENEW = [
     re.compile(r"\bautomatic(?:ally)?\b[^.]{0,40}\b(?:renew|extend)|\b(?:renew|extend)\w*\s+automatically\b", re.I),
     re.compile(r"\bevergreen\b|\bnotice\s+of\s+non-?renewal\b|\bnon-?renewal\s+notice\b", re.I),

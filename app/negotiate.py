@@ -6,8 +6,11 @@ found) it writes three parts, in this order, as plain text:
   COUNTER-WORDING  replacement clause text (or a clause to add, if none was found)
   EMAIL            a short, polite reply email asking for the change
 
-Only the verified quote and its section go to the model (inside delimiters, as
-data). Time to first token is measured and logged for every call, never the text.
+In "amend" mode the exact verified quote goes to the model as the clause to amend; in
+"add" mode (a missing protection, or a quote that isn't an exact match) the hinted section
+goes as context and the model writes a clause to add. Contract text is always
+inside delimiters marked as data. Time to first token is measured and logged for every
+call, never the text.
 """
 from __future__ import annotations
 
@@ -37,9 +40,10 @@ def eligible(row: dict | None) -> bool:
 
 
 def source_text(row: dict, doc: dict) -> tuple[str, str | None, str]:
-    """(mode, section_id, text). mode "amend" uses the verified quote; "add" means there
-    is no verified clause to amend (protection missing, or the quote didn't verify)."""
-    if row.get("quote") and row.get("quote_status") in VERIFIED_STATUSES:
+    """(mode, section_id, text). mode "amend" uses the EXACT verified quote — a fuzzy
+    (approx) quote is never amended or sent as "verbatim" (review M5b #1); "add" means
+    there is no exact quote (protection missing, or the quote didn't verify exactly)."""
+    if row.get("quote") and row.get("quote_status") in VERIFIED_STATUSES and not row.get("quote_approx"):
         return "amend", row.get("true_section"), original_text(row, doc)
     hint = (row.get("hint") or [None])[0]
     if hint:
@@ -92,7 +96,8 @@ def build_prompt(check, row: dict, doc: dict) -> str:
     )
 
 
-_LABEL_RE = re.compile(r"^\s*(EXPLANATION|COUNTER[- ]WORDING|EMAIL)\s*:\s*", re.I | re.M)
+_LABEL_RE = re.compile(r"^\s*(?:#{1,3}\s*)?(?:\*\*|__)?\s*(EXPLANATION|COUNTER[- ]WORDING|EMAIL)"
+                      r"\s*(?::\s*(?:\*\*|__)?|(?:\*\*|__)\s*:?)\s*", re.I | re.M)
 
 
 def parse_parts(text: str) -> dict:
@@ -135,10 +140,14 @@ async def stream_advice(fw: FwClient, check, row: dict, doc: dict, usage: FwUsag
             if kind == "content":
                 yield text
     timing["total_s"] = round(time.time() - t0, 3)
-    if usage.output_tokens and timing.get("ttft_content_s") is not None and timing.get("wall_s"):
+    if usage.output_tokens and timing.get("ttft_content_s") is not None and timing.get("wall_s") is not None:
         gen_s = max(1e-3, timing["wall_s"] - timing["ttft_content_s"])
         timing["output_tokens"] = usage.output_tokens
         timing["tokens_per_s_after_first"] = round(usage.output_tokens / gen_s, 1)
+        if timing.get("reasoning_effort_fallback"):
+            # after the fallback the output count includes reasoning tokens, so this
+            # number would overstate visible tokens/s (review M5b #13)
+            timing["tokens_per_s_includes_reasoning"] = True
     # timings only, never the contract or the generated text
     log.info("deepseek stream check=%s ttft_s=%s ttft_content_s=%s wall_s=%s out_tokens=%s",
              check.id, timing.get("ttft_s"), timing.get("ttft_content_s"), timing.get("wall_s"),

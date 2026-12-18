@@ -120,12 +120,31 @@ def renewal_line(inp: Inputs, today: date) -> dict:
     try:
         end = add_months(inp.start_date, inp.duration_months)
         renewals = 0
-        while date.fromordinal(end.toordinal() - int(inp.notice_days)) < today:
+        notice = int(inp.notice_days)
+
+        def _deadline(e: date) -> date:
+            return date.fromordinal(e.toordinal() - notice)
+
+        while _deadline(end) < today:
             if renewals >= MAX_RENEWAL_STEPS:
-                # jump ahead in whole renewal terms instead of looping (review #9)
-                skip = max(1, int((today - end).days / (inp.renewal_term_months * DAYS_PER_MONTH)) - 1)
-                end = add_months(end, inp.renewal_term_months * skip)
-                renewals += skip
+                # jump ahead in whole renewal terms instead of looping (review #9).
+                # The jump must never overshoot: a deadline past today would skip real
+                # renewals (review M5b.1 #4). Whole months jump by calendar months;
+                # fractional terms use 31-day months, which can only underestimate.
+                # The candidate is checked before it is applied; halve until it fits.
+                m = inp.renewal_term_months
+                if float(m).is_integer() and m >= 1:
+                    behind = (today.year - end.year) * 12 + (today.month - end.month)
+                    skip = max(1, behind // int(m) - 1)
+                else:
+                    skip = max(1, int((today - end).days / (m * 31)) - 1)
+                cand = add_months(end, m * skip)
+                while skip > 1 and _deadline(cand) >= today:
+                    skip //= 2
+                    cand = add_months(end, m * skip)
+                if _deadline(cand) < today:      # still behind today: safe to jump
+                    end = cand
+                    renewals += skip
             nxt = add_months(end, inp.renewal_term_months)
             if nxt <= end:       # a renewal shorter than a day never advances
                 return {"id": "renewal", "available": False, "missing": ["a renewal term of at least one day"]}

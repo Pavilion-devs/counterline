@@ -194,14 +194,16 @@ def check_quote(quote: str | None, cited_section: str | None,
         status = CORRECTED if cited_section and cited_section != sid else VERIFIED
         return QuoteCheck(status, sid, cited_section)
 
-    # 3) fuzzy (>= 0.95): cited section first, then the whole contract
+    # 3) fuzzy (>= 0.95): cited section first, then the whole contract.
+    # A fuzzy hit is ALWAYS "approx", even in another section (review M5b #1):
+    # VERIFIED and CORRECTED mean an exact match, so a paraphrase or typo is
+    # never corrected into, or struck through as, the contract's own words.
     if cited_section in by_sid and _fuzzy_best(nq, by_sid[cited_section][0]):
         return QuoteCheck(APPROX, cited_section, cited_section, approx=True)
     hit = _fuzzy_best(nq, whole)
     if hit:
         sid = _section_at(hit[1], norms)
-        status = CORRECTED if cited_section and cited_section != sid else APPROX
-        return QuoteCheck(status, sid, cited_section, approx=True)
+        return QuoteCheck(APPROX, sid, cited_section, approx=True)
 
     return QuoteCheck(NOT_FOUND, None, cited_section)
 

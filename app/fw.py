@@ -151,7 +151,9 @@ class FwClient:
                     if r.status_code != 200:
                         detail = (await r.aread()).decode("utf-8", "replace")[:500]
                         if r.status_code in (429, 500, 502, 503, 504) and attempt < retries:
-                            await asyncio.sleep(_backoff(attempt))
+                            ra = r.headers.get("Retry-After")
+                            wait = min(30, int(ra)) if ra and ra.isdigit() else _backoff(attempt)
+                            await asyncio.sleep(wait)
                             continue
                         usage.errors.append(f"{r.status_code}")
                         raise FwError(r.status_code, detail)
@@ -167,6 +169,10 @@ class FwClient:
                             ev = json.loads(chunk)
                         except ValueError:
                             continue
+                        if ev.get("error"):
+                            # an error frame inside an HTTP 200 stream (review M5b #10)
+                            usage.errors.append("stream_error")
+                            raise FwError(None, str(ev["error"])[:300])
                         if ev.get("usage"):
                             final_usage = ev["usage"]
                         for ch in ev.get("choices") or []:

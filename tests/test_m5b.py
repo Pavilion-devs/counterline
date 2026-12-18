@@ -100,7 +100,7 @@ def test_plan_reuses_only_provably_unchanged_verdicts():
                 "CUAD_NON_COMPETE": 0.42, "CUAD_EXCLUSIVITY": 0.65, "CUAD_RENEWAL_TERM": 0.6,
                 "CUAD_AUDIT_RIGHTS": 0.1}
     cs = [_c(k) for k in list(v1_rows) + ["CUAD_AUDIT_RIGHTS"]]
-    rerun, reused, why = diff.plan_system2(cs, probs_v2, v1_rows, v2["sections"], lambda cid: TH, 0.162)
+    rerun, reused, why, qcs = diff.plan_system2(cs, probs_v2, v1_rows, v2["sections"], lambda cid: TH, 0.162)
     rerun_ids = {c.id for c in rerun}
     assert set(reused) == {"CUAD_GOVERNING_LAW", "CUAD_NON_COMPETE"}
     assert rerun_ids == {"CUAD_UNCAPPED_LIABILITY", "CUAD_CAP_ON_LIABILITY", "CUAD_EXCLUSIVITY", "CUAD_RENEWAL_TERM"}
@@ -112,13 +112,16 @@ def test_plan_reuses_only_provably_unchanged_verdicts():
     # the reused quote is re-located in v2's sections (IDs can shift), not copied from v1
     sec = next(s for s in v2["sections"] if s[0] == reused["CUAD_GOVERNING_LAW"].section)
     assert "State of California" in sec[3]
+    # QuoteChecks come back for the reused present verdicts (no second scan, review #6);
+    # absent-stable reuse has no quote to locate
+    assert set(qcs) == {cid for cid, r in reused.items() if r.present}
 
 
 def test_plan_absent_with_big_p_move_is_rerun_even_in_same_band():
     v1, v2 = _tickets()
-    rerun, reused, why = diff.plan_system2([_c("CUAD_NON_COMPETE")], {"CUAD_NON_COMPETE": 0.65},
-                                           {"CUAD_NON_COMPETE": {"p": 0.32, "present": False}},
-                                           v2["sections"], lambda cid: TH, 0.162)
+    rerun, reused, why, _ = diff.plan_system2([_c("CUAD_NON_COMPETE")], {"CUAD_NON_COMPETE": 0.65},
+                                              {"CUAD_NON_COMPETE": {"p": 0.32, "present": False}},
+                                              v2["sections"], lambda cid: TH, 0.162)
     assert [c.id for c in rerun] == ["CUAD_NON_COMPETE"] and why["CUAD_NON_COMPETE"] == "absent_but_p_moved"
 
 
@@ -156,7 +159,8 @@ def test_check_diff_statuses_and_borderline_badge():
     assert rows["CUAD_EXCLUSIVITY"]["status"] == diff.UNCHANGED and not rows["CUAD_EXCLUSIVITY"]["bucket_flip"]
     assert rows["FRN_KILL_FEE"]["status"] == diff.NEW                # a protection was removed
     s = diff.summary(list(rows.values()))
-    assert s == {"fixed": 2, "newly_added": 2, "unchanged": 2, "bucket_flips": 5, "borderline": 1}
+    assert s == {"fixed": 2, "newly_added": 2, "unchanged": 2, "bucket_flips": 5, "borderline": 1,
+                 "untouched_flips": 0}
 
 
 # ---------------------------------------------------------------- pipeline: v2 run

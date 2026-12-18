@@ -70,7 +70,7 @@ _Joint_ = detected **and** in the right section, over all 320 gold positives. _C
 | Arm | Verified | Citation corrected | Status counts |
 |---|---|---|---|
 | GLM 5.3 Flash (low effort) | 417/421 (99.0%) | 11.0% of found | approx: 4, corrected: 46, not_found: 4, verified: 367 |
-| GLM 5.3 Flash (thinking) | 415/417 (99.5%) | 5.3% of found | approx: 1, corrected: 22, not_found: 2, verified: 392 |
+| GLM 5.3 Flash (thinking) | 415/417 (99.5%) | 5.1% of found | approx: 2, corrected: 21, not_found: 2, verified: 392 |
 | Cascade | 367/373 (98.4%) | 8.2% of found | approx: 4, corrected: 30, not_found: 6, verified: 333 |
 
 A `not_found` quote is never shown as verified: it lands in ASK_A_LAWYER (`quote_not_found`).

@@ -110,16 +110,28 @@ def band(p: float | None, th) -> str:
 
 
 def plan_system2(checks, probs_v2: dict, v1_rows: dict, v2_sections: list, thresholds_for,
-                 db: float) -> tuple[list, dict[str, GlmResult], dict[str, str]]:
+                 db: float, td: dict | None = None) -> tuple[list, dict[str, GlmResult], dict[str, str], dict]:
     """Decide, per check with p_v2 >= T_lo, whether v1's System 2 verdict is still valid.
 
     A v1 verdict is reused only when it's provably unchanged:
-      - the Pass-1 band (below / mid / high) is the same in v1 and v2, AND
+      - the Pass-1 band (below / mid / high) is the same in v1 and v2 (from v1's stored
+        band, computed on the UNROUNDED p — a rounded 0.881 can sit in another band than
+        the 0.88096 it came from), AND
+      - the edit didn't touch the clause holding v1's evidence (quote's section, or
+        Rune's hint when v1 said absent — appending a carve-out right next to a still-
+        verbatim quote must re-verify, review M5b #2), AND
       - v1 found the clause and its verbatim quote is still in v2 (located afresh,
         since section IDs can shift), OR v1 said "absent" and |Δp| < deadband.
-    Everything else (band changed, quote edited away, v1 failed, v1 not run) is
-    re-verified. Returns (checks_to_verify, reused_glm_results, why_per_check)."""
-    rerun, reused, why = [], {}, {}
+    Everything else (band changed, clause edited, quote edited away, v1 failed, v1
+    not run) is re-verified. Returns (checks_to_verify, reused_glm_results,
+    why_per_check, quote_checks_for_reused) — the pipeline reuses those QuoteChecks
+    instead of scanning v2 a second time (review M5b #6)."""
+    edited: set[str] = set()
+    for ch in (td or {}).get("changes", []):
+        for sid in (ch.get("v1_section"), ch.get("v2_section")):
+            if sid:
+                edited.add(sid)
+    rerun, reused, why, qcs = [], {}, {}, {}
     for c in checks:
         p2 = probs_v2.get(c.id)
         th = thresholds_for(c.id)
@@ -127,27 +139,36 @@ def plan_system2(checks, probs_v2: dict, v1_rows: dict, v2_sections: list, thres
             continue                                     # no System 2 on v2 at all
         r1 = v1_rows.get(c.id) or {}
         p1 = r1.get("p")
-        if p1 is not None and band(p1, th) != band(p2, th):
-            rerun.append(c); why[c.id] = f"band_changed:{band(p1, th)}->{band(p2, th)}"
+        b1 = r1.get("band") or (band(p1, th) if p1 is not None else None)
+        if p1 is not None and b1 != band(p2, th):
+            rerun.append(c); why[c.id] = f"band_changed:{b1}->{band(p2, th)}"
             continue
         if r1.get("present") is None or p1 is None:      # v1 not verified, or failed
             rerun.append(c); why[c.id] = "not_verified_in_v1"
             continue
+        hint1 = (r1.get("hint") or [None])[0]
         if r1["present"]:
+            if r1.get("true_section") in edited or hint1 in edited:
+                rerun.append(c); why[c.id] = "clause_edited"      # the quote may still
+                continue                                          # match, the clause changed
             q = r1.get("quote")
             qc = check_quote(q, None, v2_sections) if q else None
             if qc is not None and qc.status in ("verified", "corrected") and qc.true_section:
                 reused[c.id] = GlmResult(present=True, section=qc.true_section, quote=q,
                                          explanation=r1.get("explanation"))
+                qcs[c.id] = qc
                 why[c.id] = "reused:quote_unchanged"
             else:
                 rerun.append(c); why[c.id] = "quote_edited"
+        elif hint1 in edited:
+            rerun.append(c); why[c.id] = "clause_edited"          # the hinted section
+            continue                                              # changed; re-check it
         elif abs(p2 - p1) < db:
             reused[c.id] = GlmResult(present=False)
             why[c.id] = "reused:absent_and_stable"
         else:
             rerun.append(c); why[c.id] = "absent_but_p_moved"
-    return rerun, reused, why
+    return rerun, reused, why, qcs
 
 
 # ---------------------------------------------------------------- fixed / newly added / unchanged
@@ -176,6 +197,7 @@ def check_diff(checks, v1_rows: dict, v2_rows: dict, db: float, td: dict | None 
     when there's no located evidence to judge by."""
     ch1 = {c["v1_section"] for c in (td or {}).get("changes", []) if c["v1_section"]}
     ch2 = {c["v2_section"] for c in (td or {}).get("changes", []) if c["v2_section"]}
+    identical = bool(td and td.get("identical"))
     out = []
     for c in checks:
         r1, r2 = v1_rows.get(c.id) or {}, v2_rows.get(c.id) or {}
@@ -186,7 +208,9 @@ def check_diff(checks, v1_rows: dict, v2_rows: dict, db: float, td: dict | None 
         flip = r1.get("bucket") != r2.get("bucket")
         borderline = bool(flip and dp is not None and abs(dp) < db)
         touched = None
-        if td is not None:
+        if identical:
+            touched = False       # zero edits: any flip comes from the models, not the text
+        elif td is not None:
             s1, s2 = _clause_sections(r1), _clause_sections(r2)
             if s1 or s2:
                 touched = bool(s1 & ch1 or s2 & ch2)
@@ -209,8 +233,11 @@ def summary(diff_rows: list[dict]) -> dict:
     return {k: sum(1 for d in diff_rows if d["status"] == k) for k in (FIXED, NEW, UNCHANGED)} | {
         "bucket_flips": sum(1 for d in diff_rows if d["bucket_flip"]),
         "borderline": sum(1 for d in diff_rows if d["borderline"]),
+        # flips whose evidence sits only in text the edit didn't change: model variation,
+        # not the edit (counted separately so M7's headline can exclude them, review #7)
+        "untouched_flips": sum(1 for d in diff_rows if d["bucket_flip"] and d["edit_touched_clause"] is False),
     }
 
 
 __all__ = ["deadband", "text_diff", "word_ops", "plan_system2", "check_diff", "summary", "concern",
-           "band", "FIXED", "NEW", "UNCHANGED", "BORDERLINE", "NOT_FLAGGED"]
+           "band", "FIXED", "NEW", "UNCHANGED", "BORDERLINE", "UNTOUCHED", "NOT_FLAGGED"]

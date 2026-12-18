@@ -2292,14 +2292,14 @@
     "glm_think": {
       "quote_status_counts": {
         "verified": 392,
-        "corrected": 22,
-        "not_found": 2,
-        "approx": 1
+        "corrected": 21,
+        "approx": 2,
+        "not_found": 2
       },
       "quotes_total": 417,
       "quotes_found": 415,
       "quote_verified_rate": 0.995204,
-      "citation_corrected_rate": 0.053012,
+      "citation_corrected_rate": 0.050602,
       "cost_per_contract_mean": 0.0043,
       "cost_total": 0.3903,
       "server_s_median": 25.154,
