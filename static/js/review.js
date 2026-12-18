@@ -245,7 +245,9 @@ function renderBoard(run) {
   } else {
     ui.counts.textContent = run.stage.done
       ? `Rune scored ${all.length} checks. The quote check didn't finish.`
-      : `Rune scored ${all.length} checks. Checking quotes…`;
+      : `Rune scored ${all.length} checks. ` + (run.slow
+        ? "The quote check is taking longer than usual. These scores already stand; the quotes fill in when it finishes."
+        : "Checking quotes…");
   }
 
   const groups = boardGroups(run);

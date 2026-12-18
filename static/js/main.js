@@ -26,10 +26,13 @@ function updateChrome() {
   ro.replaceChildren();
   // the readout belongs to the contract on screen, so Start, Benchmark and How it works don't show it
   if (run && run.stage.board === "done" && !run.fatal && (route === "review" || route === "compare")) {
-    const item = (label, value, unit, tip) => h("div", { class: "readout-item", title: tip },
+    const item = (label, value, unit, tip, cls) => h("div", { class: "readout-item" + (cls ? " " + cls : ""), title: tip },
       h("span", { class: "readout-label" }, label),
       h("span", { class: "readout-value" }, value, unit ? h("small", null, unit) : null));
-    ro.append(item("Board", fmtWall(run.timings.board_wall), "wall", "Wall time until the risk board was on screen (Rune Pass 1)."));
+    ro.append(item("Board", fmtWall(run.timings.board_wall), "wall", "Wall time until the risk board was on screen (Rune Pass 1), network included."));
+    if (typeof run.timings.board_server === "number") {
+      ro.append(item("Rune", fmtWall(run.timings.board_server), "server", "Fireworks' own processing time for the 18 checks, without the network.", "is-server"));
+    }
     if (run.stage.done && typeof run.timings.total_wall === "number") {
       ro.append(item("Full review", fmtWall(run.timings.total_wall), "wall", "Wall time until every quote and number was checked."));
     }

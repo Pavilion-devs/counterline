@@ -7,6 +7,7 @@ import { fmtP, reducedMotion } from "./dom.js";
 
 let stream = null;
 let stopPump = null;
+let slowTimer = null;
 let uid = 0;
 
 /* ---------------- samples ---------------- */
@@ -43,6 +44,7 @@ export function sampleTitle(s) {
 function newRun(fields) {
   if (stream) { stream.close(); stream = null; }
   if (stopPump) { stopPump(); stopPump = null; }
+  clearTimeout(slowTimer);
   // counter-wording streams belong to the run that opened them
   const old = store.run;
   if (old && old.streams) { for (const s of old.streams) s.close(); old.streams.clear(); }
@@ -60,7 +62,7 @@ function newRun(fields) {
     hints: {}, confirmed: false,
     numbers: null, textDiff: null, diff: null,
     timings: {}, cost: null,
-    warnings: [], errors: [], fatal: null, liveOnly: null, system2Error: null,
+    warnings: [], errors: [], fatal: null, liveOnly: null, system2Error: null, slow: false,
     selected: null, selectReason: null, selRev: 0,
     sectionsRev: 0, marksRev: 0,
     meta: null, isV2: false, prevId: null, recordedOn: null,
@@ -75,6 +77,7 @@ function newRun(fields) {
 }
 
 const TERMINAL = new Set(["done", "error", "live_only"]);
+const SLOW_MS = 20000; // well past a normal quote check; from here the wait is explained
 
 function connect(run, url) {
   const queue = [];
@@ -139,6 +142,12 @@ const HANDLERS = {
     run.ids = (d.checks || []).map((c) => c.id);
     for (const [cid, hint] of Object.entries(run.hints)) if (run.checks[cid]) run.checks[cid].hint = hint;
     autoSelect(run, true);
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(() => {
+      if (store.run !== run || run.confirmed || run.stage.done) return;
+      run.slow = true;
+      emit("run");
+    }, SLOW_MS);
   },
   hints(run, d) {
     run.hints = d.hints || {};

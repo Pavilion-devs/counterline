@@ -225,6 +225,9 @@
 .empty h2 { font-size: var(--fs-xl); }
 .empty p { color: var(--ink-muted); max-width: 46ch; }
 
+@media (max-width: 1200px) {
+  .readout-item.is-server { display: none; } /* no room for it beside the nav and the mode chip */
+}
 @media (max-width: 1100px) {
   .readout { display: none; }
 }
