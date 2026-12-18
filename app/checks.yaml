@@ -24,7 +24,7 @@ checks:
     benchmarked: true
     cuad_name: "Ip Ownership Assignment"
     question: 'Does this contract contain a clause about "IP Ownership Assignment"? Definition: Does intellectual property created by one party become the property of the counterparty, either per the terms of the contract or upon the occurrence of certain events?'
-    why_it_matters: If your work product becomes the client's property automatically — or before you've been paid — you lose both the asset and your leverage.
+    why_it_matters: If your work product becomes the client's property automatically, or before you've been paid, you lose both the asset and your leverage.
 
   - id: CUAD_NON_COMPETE
     name: Non-Compete
@@ -34,7 +34,7 @@ checks:
     benchmarked: true
     cuad_name: "Non-Compete"
     question: 'Does this contract contain a clause about "Non-Compete"? Definition: Is there a restriction on the ability of a party to compete with the counterparty or operate in a certain geography or business or technology sector?'
-    why_it_matters: A non-compete can block you from working for other clients — sometimes years after a small project ends.
+    why_it_matters: A non-compete can block you from working for other clients, sometimes years after a small project ends.
 
   - id: CUAD_EXCLUSIVITY
     name: Exclusivity
@@ -54,7 +54,7 @@ checks:
     benchmarked: true
     cuad_name: "Termination For Convenience"
     question: 'Does this contract contain a clause about "Termination For Convenience"? Definition: Can a party terminate this contract without cause (solely by giving a notice and allowing a waiting period to expire)?'
-    why_it_matters: If the client can cancel any time without cause, your booked revenue is not booked. (Cuts both ways — you may also want that exit.)
+    why_it_matters: If the client can cancel any time without cause, your booked revenue is not booked. (Cuts both ways. You may also want that exit.)
 
   - id: CUAD_RENEWAL_TERM
     name: Renewal Term
@@ -64,7 +64,7 @@ checks:
     benchmarked: true
     cuad_name: "Renewal Term"
     question: 'Does this contract contain a clause about "Renewal Term"? Definition: What is the renewal term after the initial term expires? This includes automatic extensions and unilateral extensions with prior notice.'
-    why_it_matters: Auto-renewal can lock you in — or lock you out of a price renegotiation — unless you cancel inside the notice window.
+    why_it_matters: Auto-renewal can lock you in, or lock you out of a price renegotiation, unless you cancel inside the notice window.
 
   - id: CUAD_LIQUIDATED_DAMAGES
     name: Liquidated Damages

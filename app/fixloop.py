@@ -169,6 +169,18 @@ def judge(polarity: str, p_before: float, p_after: float, t, db: float) -> dict:
             "band_before": b0, "band_after": b1, "dp": round(p_after - p_before, 4)}
 
 
+def thresholds_for_check(check_id: str) -> dict | None:
+    """The band edges for the target check from app/thresholds.json, as
+    {"t_lo", "t_hi"}: below t_lo is the below-threshold band, at or above t_hi is the
+    high band, between the two is the review band. None when the file has no entry for
+    the check (no per-check entry and no default). M5d.2."""
+    data = th.load()
+    d = (data.get("per_check") or {}).get(check_id) or data.get("default")
+    if not isinstance(d, dict) or "T_lo" not in d or "T_hi" not in d:
+        return None
+    return {"t_lo": d["T_lo"], "t_hi": d["T_hi"]}
+
+
 def side_effects(checks, target_id: str, before: dict, after: dict, thresholds_for, db: float) -> list[dict]:
     """Every OTHER check that moves to a worse band by at least the deadband with this
     wording: risk checks to a higher band, protective checks to a lower band. Info
@@ -247,6 +259,7 @@ async def preview(fw: FwClient, doc: dict, check, row: dict, wording: str, db: f
         "verdict": v["verdict"], "label": v["label"], "direction": v["direction"],
         "p_before": round(p_before, 4), "p_after": round(p_after, 4), "dp": v["dp"],
         "band_before": v["band_before"], "band_after": v["band_after"],
+        "thresholds": thresholds_for_check(check.id),  # the band edges used (M5d.2)
         "board_p": row.get("p"),                       # the stored board score, for information
         "deadband": db, "deadband_source": db_info["source"],
         "side_effects": se,

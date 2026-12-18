@@ -70,22 +70,33 @@ NOTE = ("Production pipeline up to the board event (Rune Pass 1 only; no System-
         "half-up, never toward faster.")
 
 
-def summarize(rows: list[dict], skipped_over_120k: int = 0) -> dict:
-    """Pure summary over saved rows, so it can be recomputed without new calls."""
+def summarize(rows: list[dict], skipped_over_120k: int = 0, date: str | None = None) -> dict:
+    """Pure summary over saved rows, so it can be recomputed without new calls.
+    `date` is the run date; pass the saved summary's date when recomputing so a
+    `--summarize` doesn't re-date the original run. An empty (or all-error) row
+    list yields null medians and 0.0 spend instead of raising."""
     from app import config
     ok = [r for r in rows if "error" not in r]
     srv, wall, tob = [r["server_s"] for r in ok], [r["wall_s"] for r in ok], [r["to_board_s"] for r in ok]
+
+    def _med(xs, digits):
+        return _hu(statistics.median(xs), digits) if xs else None
+
+    def _p90(xs, digits):
+        v = _p(xs, 0.9)
+        return _hu(v, digits) if v is not None else None
+
     return {
-        "date": time.strftime("%Y-%m-%d"), "model": config.RUNE_MODEL,
+        "date": date or time.strftime("%Y-%m-%d"), "model": config.RUNE_MODEL,
         "contracts": len(rows), "ok": len(ok), "errors": len(rows) - len(ok),
         "skipped_over_120k": skipped_over_120k,
         "checks": ok[0]["checks"] if ok else None,
-        "server_s_median": _hu(statistics.median(srv), 4), "server_s_p90": _hu(_p(srv, 0.9), 4),
-        "wall_s_median": _hu(statistics.median(wall), 3), "wall_s_p90": _hu(_p(wall, 0.9), 3),
-        "to_board_s_median": _hu(statistics.median(tob), 3), "to_board_s_p90": _hu(_p(tob, 0.9), 3),
-        "cost_usd_mean": round(statistics.mean(r["cost_usd"] for r in ok), 6),
+        "server_s_median": _med(srv, 4), "server_s_p90": _p90(srv, 4),
+        "wall_s_median": _med(wall, 3), "wall_s_p90": _p90(wall, 3),
+        "to_board_s_median": _med(tob, 3), "to_board_s_p90": _p90(tob, 3),
+        "cost_usd_mean": round(statistics.mean(r["cost_usd"] for r in ok), 6) if ok else None,
         "spend_usd": round(sum(r["cost_usd"] for r in ok), 6),
-        "chars_median": int(statistics.median(r["chars"] for r in ok)),
+        "chars_median": int(statistics.median(r["chars"] for r in ok)) if ok else None,
         "note": NOTE,
     }
 
@@ -96,7 +107,8 @@ async def main() -> int:
     from eval.cuad import TEST_FILE, load
     if "--summarize" in sys.argv:
         data = json.loads(OUT.read_text())
-        data["summary"] = summarize(data["rows"], data["summary"].get("skipped_over_120k", 0))
+        old = data.get("summary") or {}
+        data["summary"] = summarize(data["rows"], old.get("skipped_over_120k", 0), date=old.get("date"))
         OUT.write_text(json.dumps(data, indent=1) + "\n")
         print(json.dumps(data["summary"], indent=1))
         return 0

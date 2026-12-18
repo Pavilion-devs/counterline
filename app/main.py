@@ -12,7 +12,8 @@ Endpoints:
   GET  /api/samples           [{id, title, display_title, blurb, chars, replay}] — replay: what's recorded
   GET  /api/replay/{id}       SSE: recorded, unmodified events from samples/replays/
   POST /api/whatif           recompute money + what-ifs from verified numbers + slider overrides
-  GET  /api/benchmark         eval/results/test_summary.json (generated, never hand-edited)
+  GET  /api/benchmark         eval/results/test_summary.json (generated, never hand-edited),
+                              plus "speed_final" and "fixloop" (each file's summary; null when absent)
   GET  /health                {"ok": true, "live": bool, "replay_only": bool, "product", "description"}
 Replay mode: no FIREWORKS_API_KEY, REPLAY_ONLY=1, or the user picks a sample (a sample id is
 never a live doc_id, so the follow-up endpoints serve its recordings even when a key is set).
