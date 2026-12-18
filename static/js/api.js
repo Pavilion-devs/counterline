@@ -39,8 +39,10 @@ export function postPreview(docId, checkId, wording) {
  * fallback sentence. Plain 400/404/409/413 sentences pass through.
  */
 export function errText(body, fallback) {
-  const d = body && (body.detail ?? body.message);
+  let d = body && (body.detail ?? body.message);
   if (typeof d !== "string" || !d.trim()) return fallback;
+  // "couldn't parse this PDF (PdfReadError): is it text-based?" keeps its hint, loses the code
+  d = d.replace(/\s*\(\w*(?:Error|Exception|Timeout)\w*\)/g, "");
   if (/\w*(Error|Exception|Timeout)\b|fireworks \d{3}|Traceback|preview failed/i.test(d)) return fallback;
   // the server's short notes (a clause, a dash, a clause) read as sentences here
   let t = d.trim().replace(/\s+\u2014\s+/g, ". ").replace(/\.\s+([a-z])/g, (m, c) => ". " + c.toUpperCase());
