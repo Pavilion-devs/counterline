@@ -217,6 +217,7 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
         w("Not run yet.\n")
 
     # ---------------- verified fix loop (M5c)
+    VERDICTS_ORDER = ("improved", "borderline", "no_change", "worse")
     fl_path = RESULTS / "fixloop_live.json"
     if fl_path.exists():
         fl = json.loads(fl_path.read_text())
@@ -229,23 +230,41 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
           f"The verdict uses the shipped thresholds and {db_txt}. "
           "This is a preview: **Rune's preview score with this wording. Not legal advice, and not re-checked by GLM.** "
           "It never changes the board.\n")
+        by_src = fsum.get("verdict_counts_by_source") or {}
+        ds, wk = by_src.get("deepseek_counter_wording", {}), by_src.get("weak_wording", {})
+        n_ds, n_wk = fsum.get("deepseek_n", fsum["n_previewed"] - fsum["weak_wording_n"]), fsum["weak_wording_n"]
         w(f"Live evidence (`eval/results/fixloop_live.json`, {fl['date']}): {fsum['n_previewed']} (check, contract) pairs on "
-          f"the three samples, {fsum['risk_n']} risk and {fsum['protective_n']} protective checks, "
-          f"{fsum['weak_wording_n']} with a deliberately empty wording that should not help.\n")
-        w("| Verdict | Count |")
-        w("|---|---|")
+          f"the three samples ({fsum['risk_n']} risk and {fsum['protective_n']} protective checks): "
+          f"**{n_ds} with DeepSeek's counter-wording** and **{n_wk} with a deliberately weak (no-op) wording** "
+          f"(\"{fsum.get('weak_wording', '')}\") that should not help.\n")
+        w(f"| Verdict | DeepSeek wording (n = {n_ds}) | Weak wording (n = {n_wk}) | All (n = {fsum['n_previewed']}) |")
+        w("|---|---|---|---|")
         for v, label in (("improved", "improved (band moves the right way, ≥ deadband)"),
-                         ("borderline", "borderline (right way, but within run-to-run noise)"),
+                         ("borderline", "borderline (band moved either way, within run-to-run noise)"),
                          ("no_change", "no change (same band)"),
                          ("worse", "worse (wrong way, ≥ deadband)")):
-            w(f"| {label} | {fsum['verdict_counts'].get(v, 0)} |")
+            w(f"| {label} | {ds.get(v, 0)} | {wk.get(v, 0)} | {fsum['verdict_counts'].get(v, 0)} |")
         w("")
-        n_worse, n_nc = fsum["verdict_counts"].get("worse", 0), fsum["verdict_counts"].get("no_change", 0)
-        w(f"- The honest cases are in there: {n_worse} wording{'s' if n_worse != 1 else ''} made the score **worse** "
-          f"and {n_nc} did not move the band — wording that doesn't help is shown as not helping.")
-        w(f"- Side effects: {fsum['total_side_effects']} checks on {fsum['side_effect_pairs']} pairs moved to a worse band "
-          "by at least the deadband with the new wording in place (\"This wording may introduce: …\").")
-        w(f"- Two concurrent Pass-1 runs per preview: server time median {f(fsum['server_time_s_median'], 3)} s, "
+        n_worse = ds.get("worse", 0)
+        n_nc = ds.get("no_change", 0)
+        w(f"- The honest cases are in there: {n_worse} DeepSeek wording{'s' if n_worse != 1 else ''} made the score **worse** "
+          f"and {n_nc} did not move the band; the {n_wk} weak wording{'s' if n_wk != 1 else ''} got "
+          f"{', '.join(f'{wk[v]} {v.replace(chr(95), chr(32))}' for v in VERDICTS_ORDER if wk.get(v))}. "
+          "Wording that doesn't help is shown as not helping. A borderline step is labelled the same either way "
+          "(\"Band changed, but within Rune's run-to-run noise\"); the API also says which way it went (`direction`).")
+        ex = next((p["label"] for p in fl["pairs"] if str(p.get("label", "")).startswith("Score ")), None)
+        w("- Labels say where the score ended up, not only the verdict: a no-change with a big move inside the wide review "
+          "band is reported as such" + (f" (e.g. \"{ex}\")" if ex else "") +
+          ", and an improvement that only reaches the review band says so.")
+        se_pol = fsum.get("side_effects_by_polarity") or {}
+        rate = fsum.get("side_effect_rate")
+        w(f"- Side effects: {fsum['total_side_effects']} of {fsum.get('non_target_checks', '?')} non-target risk/protective "
+          f"checks ({pct(rate) if rate is not None else '?'}) on {fsum['side_effect_pairs']} pairs moved to a worse band by at "
+          f"least the deadband with the new wording in place ({se_pol.get('risk', 0)} \"may add risk\", "
+          f"{se_pol.get('protective', 0)} \"may weaken protection\"). Each variant is scored once, so **these can include "
+          "Rune's run-to-run jitter on other checks**, not only the wording's effect.")
+        w(f"- Two concurrent Pass-1 runs per preview: server time median {f(fsum['server_time_s_median'], 3)} s "
+          f"(the **sum** of both calls' server time), "
           f"wall time median {f(fsum['wall_time_s_median'], 2)} s (max {f(fsum['wall_time_s_max'], 2)} s, from Lagos). "
           f"Evidence run spend: {money(fsum['spend_usd'])}.\n")
 

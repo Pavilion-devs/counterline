@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = ROOT / "samples"
 REPLAYS_DIR = SAMPLES_DIR / "replays"
 
-app = FastAPI(title="Contract Stress-Tester")
+app = FastAPI(title=f"{config.PRODUCT_NAME}: {config.PRODUCT_DESCRIPTION}")
 
 SSE_HEADERS = {
     "Content-Type": "text/event-stream",
@@ -50,7 +50,8 @@ SSE_HEADERS = {
 
 @app.get("/health")
 async def health() -> JSONResponse:
-    return JSONResponse({"ok": True, "live": config.has_live_key(), "replay_only": config.replay_only()})
+    return JSONResponse({"ok": True, "live": config.has_live_key(), "replay_only": config.replay_only(),
+                         "product": config.PRODUCT_NAME, "description": config.PRODUCT_DESCRIPTION})
 
 
 async def _ingest_upload(upload: UploadFile) -> dict:
@@ -98,6 +99,11 @@ async def analyze(file: UploadFile | None = File(default=None), text: str | None
     STORE.put(doc)
     return {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "mode": "live",
             "prev_doc_id": doc.get("prev_doc_id")}
+
+
+def _live_only(message: str, **extra) -> dict:
+    """The one clean answer for anything the recorded replay doesn't cover (never a raw 404/409)."""
+    return {"available": False, "live_only": True, "message": message, **extra}
 
 
 def _sample_ids() -> set[str]:
@@ -248,12 +254,13 @@ async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None)
     In replay mode only recorded previews are served; anything else returns a clean
     live-only message (never a raw 404/409)."""
     wording_raw = req.wording if req is not None else None
-    if not config.has_live_key() or config.replay_only():
+    doc = STORE.get(doc_id)
+    # replay mode, or a sample's replay (its id is never a live doc_id) even with a key (review M5c #6)
+    if not config.has_live_key() or config.replay_only() or (doc is None and doc_id in _sample_ids()):
         rec = fixloop.recorded_preview(f"{doc_id}/{check_id}") if wording_raw is None else None
         if rec is not None:
             return JSONResponse(rec)
-        return JSONResponse({"available": False, "live_only": True, "message": fixloop.LIVE_ONLY_MESSAGE})
-    doc = STORE.get(doc_id)
+        return JSONResponse(_live_only(fixloop.LIVE_ONLY_MESSAGE))
     if doc is None:
         raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
     check = checks_mod.by_id().get(check_id)
@@ -281,10 +288,12 @@ async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None)
         raise HTTPException(status_code=502, detail=str(e)) from None
     except Exception as e:  # noqa: BLE001 - sanitized; a preview never 500s
         raise HTTPException(status_code=502, detail=f"preview failed: {type(e).__name__}: {str(e)[:200]}") from None
-    if from_advice:
-        # remember the preview of the stored wording so the .docx can cite it
-        doc["advice"][check_id]["preview"] = {k: res[k] for k in ("verdict", "label", "p_before", "p_after",
-                                                                  "disclaimer")}
+    cur = (doc.get("advice") or {}).get(check_id)
+    if from_advice and cur is not None and cur.get("counter_wording") == wording_raw:
+        # remember the preview of the stored wording so the .docx can cite it — only if
+        # the advice wasn't regenerated while Rune was scoring (review M5c #7)
+        cur["preview"] = {k: res[k] for k in ("verdict", "label", "p_before", "p_after",
+                                              "band_before", "band_after", "disclaimer")}
     return JSONResponse(res)
 
 

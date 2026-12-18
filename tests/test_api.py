@@ -28,7 +28,8 @@ def _events(text: str) -> list[tuple[str, dict]]:
 
 def test_health_reports_replay_mode(no_key_client):
     r = no_key_client.get("/health")
-    assert r.json() == {"ok": True, "live": False, "replay_only": True}
+    assert r.json() == {"ok": True, "live": False, "replay_only": True,
+                        "product": "Counterline", "description": "contract stress-tester"}
 
 
 def test_samples_listed(no_key_client):

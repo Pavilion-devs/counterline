@@ -125,12 +125,16 @@ def plan_system2(checks, probs_v2: dict, v1_rows: dict, v2_sections: list, thres
     Everything else (band changed, clause edited, quote edited away, v1 failed, v1
     not run) is re-verified. Returns (checks_to_verify, reused_glm_results,
     why_per_check, quote_checks_for_reused) — the pipeline reuses those QuoteChecks
-    instead of scanning v2 a second time (review M5b #6)."""
-    edited: set[str] = set()
-    for ch in (td or {}).get("changes", []):
-        for sid in (ch.get("v1_section"), ch.get("v2_section")):
-            if sid:
-                edited.add(sid)
+    instead of scanning v2 a second time (review M5b #6).
+
+    Section IDs are per version: v1's evidence (true_section, hint) is checked against
+    the v1 sections the edit changed (ch1), and the quote re-located in v2 against the
+    v2 sections the edit changed (ch2). A single merged set would re-run a clause that
+    only shifted (an insert before it renumbers it) and would reuse a duplicate quote
+    that now binds to an edited v2 section (review M5c #4)."""
+    changes = (td or {}).get("changes", [])
+    ch1 = {ch["v1_section"] for ch in changes if ch.get("v1_section")}
+    ch2 = {ch["v2_section"] for ch in changes if ch.get("v2_section")}
     rerun, reused, why, qcs = [], {}, {}, {}
     for c in checks:
         p2 = probs_v2.get(c.id)
@@ -148,11 +152,14 @@ def plan_system2(checks, probs_v2: dict, v1_rows: dict, v2_sections: list, thres
             continue
         hint1 = (r1.get("hint") or [None])[0]
         if r1["present"]:
-            if r1.get("true_section") in edited or hint1 in edited:
+            if r1.get("true_section") in ch1 or hint1 in ch1:
                 rerun.append(c); why[c.id] = "clause_edited"      # the quote may still
                 continue                                          # match, the clause changed
             q = r1.get("quote")
             qc = check_quote(q, None, v2_sections) if q else None
+            if qc is not None and qc.true_section in ch2:
+                rerun.append(c); why[c.id] = "clause_edited"      # the quote now binds to an
+                continue                                          # edited v2 section
             if qc is not None and qc.status in ("verified", "corrected") and qc.true_section:
                 reused[c.id] = GlmResult(present=True, section=qc.true_section, quote=q,
                                          explanation=r1.get("explanation"))
@@ -160,7 +167,7 @@ def plan_system2(checks, probs_v2: dict, v1_rows: dict, v2_sections: list, thres
                 why[c.id] = "reused:quote_unchanged"
             else:
                 rerun.append(c); why[c.id] = "quote_edited"
-        elif hint1 in edited:
+        elif hint1 in ch1:
             rerun.append(c); why[c.id] = "clause_edited"          # the hinted section
             continue                                              # changed; re-check it
         elif abs(p2 - p1) < db:

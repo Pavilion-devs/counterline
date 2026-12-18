@@ -23,6 +23,6 @@ This is a screening tool. A flag means "look at this"; NOT_FLAGGED means "below 
 ## Wording previews (M5c, the verified fix loop)
 - A preview re-scores the contract **with the wording in place** using Rune Pass 1 (candidate and original run concurrently, fresh sessions). It is "Rune's preview score with this wording. Not legal advice, and not re-checked by GLM."
 - It never says "fixed", "safe" or "verified by a lawyer", and it **never changes the board's buckets** for the real contract: it's a preview of a hypothetical v2.
-- Changes within the measured run-to-run deadband are labelled **borderline**, and wording that doesn't help is shown as not helping (`no_change`, `worse`).
-- **Side effects are checked:** any other check that gets worse with the new wording is named ("This wording may introduce: …").
+- A band change within the measured run-to-run deadband is labelled **borderline** in either direction, and wording that doesn't help is shown as not helping (`no_change`, `worse`). Labels say where the score ended up: an improvement that only reaches the review band, or a big move that stays inside it, is said as such.
+- **Side effects are checked:** any other check that gets worse with the new wording is named, split by kind: "This wording may add risk: …" / "may weaken protection: …". Each variant is scored once, so a side effect can also be Rune's run-to-run jitter on that check (11 of 255 non-target checks, 4.3%, in the live evidence).
 - In replay mode only recorded previews are served; anything else says "Live mode, local with your key".

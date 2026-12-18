@@ -9,7 +9,7 @@
       "wording_source": "deepseek_counter_wording",
       "mode": "amend",
       "verdict": "no_change",
-      "label": "Rune still flags this. Consider stronger wording or a lawyer",
+      "label": "Score fell (0.80 \u2192 0.62) but is still in the review band",
       "p_before": 0.7982,
       "p_after": 0.6225,
       "dp": -0.1757,
@@ -23,7 +23,9 @@
       "server_time_s": 0.097,
       "wall_time_s": 0.872,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": null,
+      "side_effect_text": "This wording may weaken protection: Notice Period To Terminate Renewal"
     },
     {
       "sample": "tickets",
@@ -47,7 +49,9 @@
       "server_time_s": 0.097,
       "wall_time_s": 0.835,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": "This wording may add risk: Uncapped Liability, Payment terms over 30 days"
     },
     {
       "sample": "tickets",
@@ -68,7 +72,9 @@
       "server_time_s": 0.094,
       "wall_time_s": 0.625,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": null
     },
     {
       "sample": "tickets",
@@ -77,7 +83,7 @@
       "wording_source": "deepseek_counter_wording",
       "mode": "amend",
       "verdict": "no_change",
-      "label": "Rune still doesn't see this protection. Consider stronger wording or a lawyer",
+      "label": "Rune already sees this protection",
       "p_before": 0.867,
       "p_after": 0.9999,
       "dp": 0.1329,
@@ -91,7 +97,9 @@
       "server_time_s": 0.098,
       "wall_time_s": 0.778,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": null,
+      "side_effect_text": "This wording may weaken protection: Kill fee if the client cancels early"
     },
     {
       "sample": "tickets",
@@ -112,7 +120,9 @@
       "server_time_s": 0.088,
       "wall_time_s": 1.191,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": null
     },
     {
       "sample": "tickets",
@@ -121,7 +131,7 @@
       "wording_source": "weak_wording",
       "mode": "amend",
       "verdict": "no_change",
-      "label": "Rune still flags this. Consider stronger wording or a lawyer",
+      "label": "Score fell (0.53 \u2192 0.27) but is still in the review band",
       "p_before": 0.5312,
       "p_after": 0.2689,
       "dp": -0.2623,
@@ -135,7 +145,9 @@
       "server_time_s": 0.082,
       "wall_time_s": 0.692,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": null,
+      "side_effect_text": "This wording may weaken protection: Kill fee if the client cancels early"
     },
     {
       "sample": "operaltd",
@@ -144,7 +156,7 @@
       "wording_source": "deepseek_counter_wording",
       "mode": "amend",
       "verdict": "no_change",
-      "label": "Rune still flags this. Consider stronger wording or a lawyer",
+      "label": "Score fell (0.88 \u2192 0.07) but is still in the review band",
       "p_before": 0.8808,
       "p_after": 0.0675,
       "dp": -0.8133,
@@ -156,7 +168,9 @@
       "server_time_s": 0.131,
       "wall_time_s": 0.905,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": null,
+      "side_effect_text": null
     },
     {
       "sample": "operaltd",
@@ -180,7 +194,9 @@
       "server_time_s": 0.112,
       "wall_time_s": 1.006,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": "This wording may add risk: Liquidated Damages, Indemnification by the freelancer"
     },
     {
       "sample": "operaltd",
@@ -203,7 +219,9 @@
       "server_time_s": 0.112,
       "wall_time_s": 1.237,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": "This wording may add risk: Renewal Term"
     },
     {
       "sample": "operaltd",
@@ -226,7 +244,9 @@
       "server_time_s": 0.114,
       "wall_time_s": 0.965,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": "This wording may add risk: Uncapped Liability"
     },
     {
       "sample": "operaltd",
@@ -247,7 +267,9 @@
       "server_time_s": 0.102,
       "wall_time_s": 1.296,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": null
     },
     {
       "sample": "msdirect",
@@ -268,7 +290,9 @@
       "server_time_s": 0.123,
       "wall_time_s": 0.8,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "worse",
+      "side_effect_text": null
     },
     {
       "sample": "msdirect",
@@ -289,7 +313,9 @@
       "server_time_s": 0.11,
       "wall_time_s": 0.748,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": null
     },
     {
       "sample": "msdirect",
@@ -312,7 +338,9 @@
       "server_time_s": 0.097,
       "wall_time_s": 0.744,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": "This wording may add risk: Liquidated Damages"
     },
     {
       "sample": "msdirect",
@@ -335,7 +363,9 @@
       "server_time_s": 0.107,
       "wall_time_s": 0.854,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "better",
+      "side_effect_text": "This wording may add risk: Renewal Term"
     },
     {
       "sample": "msdirect",
@@ -344,7 +374,7 @@
       "wording_source": "deepseek_counter_wording",
       "mode": "amend",
       "verdict": "borderline",
-      "label": "Borderline: within Rune's run-to-run noise",
+      "label": "Band changed, but within Rune's run-to-run noise",
       "p_before": 0.9526,
       "p_after": 0.989,
       "dp": 0.0364,
@@ -356,7 +386,9 @@
       "server_time_s": 0.117,
       "wall_time_s": 0.811,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": "worse",
+      "side_effect_text": null
     },
     {
       "sample": "msdirect",
@@ -365,7 +397,7 @@
       "wording_source": "weak_wording",
       "mode": "amend",
       "verdict": "no_change",
-      "label": "Rune still flags this. Consider stronger wording or a lawyer",
+      "label": "Still in the review band",
       "p_before": 0.133,
       "p_after": 0.0953,
       "dp": -0.0376,
@@ -377,7 +409,9 @@
       "server_time_s": 0.148,
       "wall_time_s": 0.91,
       "cached": false,
-      "deadband": 0.1616
+      "deadband": 0.1616,
+      "direction": null,
+      "side_effect_text": null
     }
   ],
   "boards": {
@@ -420,15 +454,38 @@
       "no_change": 5,
       "worse": 1
     },
+    "verdict_counts_by_source": {
+      "deepseek_counter_wording": {
+        "improved": 10,
+        "borderline": 1,
+        "no_change": 3,
+        "worse": 1
+      },
+      "weak_wording": {
+        "improved": 0,
+        "borderline": 0,
+        "no_change": 2,
+        "worse": 0
+      }
+    },
+    "deepseek_n": 15,
     "risk_n": 10,
     "protective_n": 7,
     "weak_wording_n": 2,
+    "weak_wording": "The parties have discussed this clause and agree it is acceptable.",
     "side_effect_pairs": 9,
     "total_side_effects": 11,
+    "side_effects_by_polarity": {
+      "risk": 8,
+      "protective": 3
+    },
+    "non_target_checks": 255,
+    "side_effect_rate": 0.0431,
     "server_time_s_median": 0.107,
     "wall_time_s_median": 0.854,
     "wall_time_s_max": 1.296,
-    "note": "p_before/p_after are two fresh concurrent Rune Pass-1 runs (separate session ids), not the stored board score; wall time measured from Lagos",
+    "note": "p_before/p_after are two fresh concurrent Rune Pass-1 runs (separate session ids), not the stored board score; server time is the SUM of both calls' server time; wall time measured from Lagos; side effects can include Rune's run-to-run jitter on other checks",
     "spend_usd": 0.019341
-  }
+  },
+  "relabelled": "2026-12-18 (labels from stored p values, no API calls)"
 }

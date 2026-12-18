@@ -97,7 +97,8 @@ def build_prompt(check, row: dict, doc: dict) -> str:
 
 
 _LABEL_RE = re.compile(r"^\s*(?:#{1,3}\s*)?(?:\*\*|__)?\s*(EXPLANATION|COUNTER[- ]WORDING|EMAIL)"
-                      r"\s*(?::\s*(?:\*\*|__)?|(?:\*\*|__)\s*:?)\s*", re.I | re.M)
+                      r"\s*(?::\s*(?:\*\*|__)?|(?:\*\*|__)\s*:?|[ \t]*(?=\n|$))\s*", re.I | re.M)
+# the last alternative: a label alone on its line, e.g. "## EXPLANATION" (review M5c #11)
 
 
 def parse_parts(text: str) -> dict:

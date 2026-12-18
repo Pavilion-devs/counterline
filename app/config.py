@@ -19,6 +19,11 @@ PRICES = {
     "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast": (0.375, 0.0075, 1.50),
 }
 
+# The product name lives HERE only: API title, /health (the UI reads it from there),
+# the .docx author, replay badges and the README all take it from this constant.
+PRODUCT_NAME = "Counterline"
+PRODUCT_DESCRIPTION = "contract stress-tester"
+
 API_BASE = "https://api.fireworks.ai/inference/v1"
 RUNE_MODEL = "accounts/fireworks/models/rune"
 GLM_MODEL = "accounts/fireworks/models/glm-5p3-flash"

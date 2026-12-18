@@ -11,7 +11,8 @@ and POST /api/preview. Two weak wordings are added on eligible checks.
 Writes eval/results/fixloop_live.json: verdict counts, p before -> after,
 server and wall times, side-effect counts, spend. No generated text is stored.
 
-    .venv/bin/python -m eval.fixloop_live
+    .venv/bin/python -m eval.fixloop_live              # live run (API spend)
+    .venv/bin/python -m eval.fixloop_live --relabel    # re-label stored pairs, $0
 """
 from __future__ import annotations
 
@@ -58,7 +59,72 @@ def _negotiate():
     return negotiate
 
 
+VERDICTS = ("improved", "borderline", "no_change", "worse")
+
+
+def summarize(pairs: list[dict], spend: float) -> dict:
+    """Summary of the evidence. Pure code over the stored pairs (also used by --relabel)."""
+    from app import checks as checks_mod
+    directional = [c for c in checks_mod.all_checks() if c.polarity != "info"]
+    ok = [p for p in pairs if "verdict" in p]
+    se_pol = {"risk": 0, "protective": 0}
+    pol = {c.id: c.polarity for c in checks_mod.all_checks()}
+    for p in ok:
+        for cid in p["side_effect_checks"]:
+            se_pol[pol[cid]] += 1
+    non_target = sum(len(directional) - 1 for _ in ok)      # every other risk / protective check, per pair
+    total_se = sum(p["side_effects_n"] for p in ok)
+    return {
+        "n_pairs": len(pairs), "n_previewed": len(ok),
+        "verdict_counts": {v: sum(1 for p in ok if p["verdict"] == v) for v in VERDICTS},
+        "verdict_counts_by_source": {
+            src: {v: sum(1 for p in ok if p["verdict"] == v and p["wording_source"] == src) for v in VERDICTS}
+            for src in ("deepseek_counter_wording", "weak_wording")},
+        "deepseek_n": sum(1 for p in ok if p["wording_source"] == "deepseek_counter_wording"),
+        "risk_n": sum(1 for p in ok if p["polarity"] == "risk"),
+        "protective_n": sum(1 for p in ok if p["polarity"] == "protective"),
+        "weak_wording_n": sum(1 for p in ok if p["wording_source"] == "weak_wording"),
+        "weak_wording": WEAK_WORDING,
+        "side_effect_pairs": sum(1 for p in ok if p["side_effects_n"]),
+        "total_side_effects": total_se,
+        "side_effects_by_polarity": se_pol,
+        "non_target_checks": non_target,
+        "side_effect_rate": round(total_se / non_target, 4) if non_target else None,
+        "server_time_s_median": statistics.median(p["server_time_s"] for p in ok) if ok else None,
+        "wall_time_s_median": statistics.median(p["wall_time_s"] for p in ok) if ok else None,
+        "wall_time_s_max": max((p["wall_time_s"] for p in ok), default=None),
+        "note": "p_before/p_after are two fresh concurrent Rune Pass-1 runs (separate session ids), "
+                "not the stored board score; server time is the SUM of both calls' server time; "
+                "wall time measured from Lagos; side effects can include Rune's run-to-run jitter on other checks",
+        "spend_usd": round(spend, 6),
+    }
+
+
+def relabel(res: dict) -> dict:
+    """Re-label stored pairs with the current label rules (review M5c #2/#3) from their
+    stored p values: pure code, no API call. The verdict must not change."""
+    from app import checks as checks_mod, fixloop, thresholds as th
+    by_id = checks_mod.by_id()
+    for p in res["pairs"]:
+        if "verdict" not in p:
+            continue
+        v = fixloop.judge(p["polarity"], p["p_before"], p["p_after"], th.thresholds_for(p["check"]), p["deadband"])
+        if v["verdict"] != p["verdict"] or v["band_before"] != p["band_before"] or v["band_after"] != p["band_after"]:
+            raise SystemExit(f"verdict changed on relabel: {p['sample']} {p['check']}")
+        p["label"], p["direction"] = v["label"], v["direction"]
+        se = [{"name": by_id[cid].name, "polarity": by_id[cid].polarity} for cid in p["side_effect_checks"]]
+        p["side_effect_text"] = fixloop.side_effect_text(se)
+    res["summary"] = summarize(res["pairs"], res["summary"]["spend_usd"])
+    res["relabelled"] = time.strftime("%Y-%m-%d") + " (labels from stored p values, no API calls)"
+    return res
+
+
 def main() -> int:
+    if "--relabel" in sys.argv:
+        res = relabel(json.loads(OUT.read_text()))
+        OUT.write_text(json.dumps(res, indent=2) + "\n")
+        print(json.dumps(res["summary"], indent=2))
+        return 0
     from app import config, main as app_main
     if not config.has_live_key():
         print("no live key configured", file=sys.stderr)
@@ -106,31 +172,17 @@ def main() -> int:
             "mode": p["mode"], "verdict": p["verdict"], "label": p["label"],
             "p_before": p["p_before"], "p_after": p["p_after"], "dp": p["dp"],
             "band_before": p["band_before"], "band_after": p["band_after"], "board_p": p["board_p"],
+            "direction": p.get("direction"),
             "side_effects_n": len(p["side_effects"]),
             "side_effect_checks": [x["id"] for x in p["side_effects"]],
+            "side_effect_text": p.get("side_effect_text"),
             "server_time_s": p["server_time_s"], "wall_time_s": p["wall_time_s"], "cached": p["cached"],
             "deadband": p["deadband"],
         })
         print(".", end="", flush=True)
     print()
 
-    ok = [p for p in res["pairs"] if "verdict" in p]
-    res["summary"] = {
-        "n_pairs": len(res["pairs"]), "n_previewed": len(ok),
-        "verdict_counts": {v: sum(1 for p in ok if p["verdict"] == v)
-                           for v in ("improved", "borderline", "no_change", "worse")},
-        "risk_n": sum(1 for p in ok if p["polarity"] == "risk"),
-        "protective_n": sum(1 for p in ok if p["polarity"] == "protective"),
-        "weak_wording_n": sum(1 for p in ok if p["wording_source"] == "weak_wording"),
-        "side_effect_pairs": sum(1 for p in ok if p["side_effects_n"]),
-        "total_side_effects": sum(p["side_effects_n"] for p in ok),
-        "server_time_s_median": statistics.median(p["server_time_s"] for p in ok) if ok else None,
-        "wall_time_s_median": statistics.median(p["wall_time_s"] for p in ok) if ok else None,
-        "wall_time_s_max": max((p["wall_time_s"] for p in ok), default=None),
-        "note": "p_before/p_after are two fresh concurrent Rune Pass-1 runs (separate session ids), "
-                "not the stored board score; wall time measured from Lagos",
-        "spend_usd": round(spend, 6),
-    }
+    res["summary"] = summarize(res["pairs"], spend)
     OUT.write_text(json.dumps(res, indent=2) + "\n")
     print(json.dumps(res["summary"], indent=2))
     for p in res["pairs"]:

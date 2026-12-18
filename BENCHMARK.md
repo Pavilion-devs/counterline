@@ -169,18 +169,19 @@ Most scores are stable to four decimals, but a few mid-band checks swing widely.
 
 When the tool proposes wording (M5b counter-wording, or the user's own edit), the contract is rebuilt **in code** with that wording — the exact verified quote replaced (never an approx quote), or the clause appended — and Rune Pass 1 re-scores candidate and original **concurrently, with fresh session ids**, so Δp compares like with like. The verdict uses the shipped thresholds and the 0.1616 deadband. This is a preview: **Rune's preview score with this wording. Not legal advice, and not re-checked by GLM.** It never changes the board.
 
-Live evidence (`eval/results/fixloop_live.json`, 2026-12-18): 17 (check, contract) pairs on the three samples, 10 risk and 7 protective checks, 2 with a deliberately empty wording that should not help.
+Live evidence (`eval/results/fixloop_live.json`, 2026-12-18): 17 (check, contract) pairs on the three samples (10 risk and 7 protective checks): **15 with DeepSeek's counter-wording** and **2 with a deliberately weak (no-op) wording** ("The parties have discussed this clause and agree it is acceptable.") that should not help.
 
-| Verdict | Count |
-|---|---|
-| improved (band moves the right way, ≥ deadband) | 10 |
-| borderline (right way, but within run-to-run noise) | 1 |
-| no change (same band) | 5 |
-| worse (wrong way, ≥ deadband) | 1 |
+| Verdict | DeepSeek wording (n = 15) | Weak wording (n = 2) | All (n = 17) |
+|---|---|---|---|
+| improved (band moves the right way, ≥ deadband) | 10 | 0 | 10 |
+| borderline (band moved either way, within run-to-run noise) | 1 | 0 | 1 |
+| no change (same band) | 3 | 2 | 5 |
+| worse (wrong way, ≥ deadband) | 1 | 0 | 1 |
 
-- The honest cases are in there: 1 wording made the score **worse** and 5 did not move the band — wording that doesn't help is shown as not helping.
-- Side effects: 11 checks on 9 pairs moved to a worse band by at least the deadband with the new wording in place ("This wording may introduce: …").
-- Two concurrent Pass-1 runs per preview: server time median 0.107 s, wall time median 0.85 s (max 1.30 s, from Lagos). Evidence run spend: $0.0193.
+- The honest cases are in there: 1 DeepSeek wording made the score **worse** and 3 did not move the band; the 2 weak wordings got 2 no change. Wording that doesn't help is shown as not helping. A borderline step is labelled the same either way ("Band changed, but within Rune's run-to-run noise"); the API also says which way it went (`direction`).
+- Labels say where the score ended up, not only the verdict: a no-change with a big move inside the wide review band is reported as such (e.g. "Score fell (0.80 → 0.62) but is still in the review band"), and an improvement that only reaches the review band says so.
+- Side effects: 11 of 255 non-target risk/protective checks (4.3%) on 9 pairs moved to a worse band by at least the deadband with the new wording in place (8 "may add risk", 3 "may weaken protection"). Each variant is scored once, so **these can include Rune's run-to-run jitter on other checks**, not only the wording's effect.
+- Two concurrent Pass-1 runs per preview: server time median 0.107 s (the **sum** of both calls' server time), wall time median 0.85 s (max 1.30 s, from Lagos). Evidence run spend: $0.0193.
 
 ## Speed and cost (all 92 contracts)
 

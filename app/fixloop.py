@@ -10,7 +10,9 @@ so the comparison is like for like.
 The verdict for the target check is polarity-aware (a risk check should go down,
 a protective check up) and uses the shipped thresholds and the measured deadband
 from eval/results/jitter.json. Every other check that moves to a worse band by at
-least the deadband is reported as a side effect ("This wording may introduce: …").
+least the deadband is reported as a side effect ("This wording may add risk: …" /
+"may weaken protection: …"). Side effects can include Rune's run-to-run jitter on
+other checks, since each variant is scored once.
 
 Honesty rules:
   - the label is ALWAYS "Rune's preview score with this wording. Not legal advice,
@@ -30,7 +32,7 @@ from pathlib import Path
 
 from . import checks as checks_mod, config, diff as diffmod, rune, thresholds as th
 from .fw import FwClient, FwUsage
-from .negotiate import source_text
+from .negotiate import VERIFIED_STATUSES, source_text
 
 MAX_WORDING = 4000
 DISCLAIMER = "Rune's preview score with this wording. Not legal advice, and not re-checked by GLM."
@@ -85,8 +87,15 @@ def build_candidate(doc: dict, row: dict, wording: str) -> dict:
         sec[3] = sec[3][:st] + wording + sec[3][en:]
         out_mode, out_sid = "amend", sid
     else:
-        hint = (row.get("hint") or [None])[0]
+        # where to add: the exact verified quote's section when there is one (its offsets
+        # are just unknown), else Rune's top hint (review M5c #5)
+        exact = (row.get("quote_status") in VERIFIED_STATUSES and not row.get("quote_approx")
+                 and row.get("true_section"))
+        hint = row.get("true_section") if exact else (row.get("hint") or [None])[0]
         target = next((s for s in sections if s[0] == hint), None) if hint else None
+        if target is None and exact:
+            h = (row.get("hint") or [None])[0]
+            target = next((s for s in sections if s[0] == h), None) if h else None
         if target is None:
             target = sections[-1] if sections else None
         if target is None:
@@ -103,22 +112,47 @@ def build_candidate(doc: dict, row: dict, wording: str) -> dict:
 
 # ---------------------------------------------------------------- verdict (pure)
 
-def label_for(verdict: str, polarity: str) -> str:
-    if verdict == IMPROVED:
-        return "Rune now sees this protection" if polarity == "protective" else "Rune no longer flags this with your wording"
+def label_for(verdict: str, polarity: str, band_before: str, band_after: str,
+              p_before: float, p_after: float, deadband: float) -> str:
+    """Say what actually happened (lead ruling on review M5c #2). The 4 verdicts stay
+    strict (a band move is needed to improve); the label also uses where the score
+    ended up and how far it moved inside a band. Numbers come from the row."""
+    protective = polarity == "protective"
+    dp = p_after - p_before
+    moved_txt = f"{p_before:.2f} → {p_after:.2f}"
     if verdict == BORDERLINE:
-        return "Borderline: within Rune's run-to-run noise"
+        return "Band changed, but within Rune's run-to-run noise"
     if verdict == WORSE:
-        return ("Rune scores this wording as weaker protection" if polarity == "protective"
-                else "Rune scores this wording as riskier")
-    return ("Rune still doesn't see this protection. Consider stronger wording or a lawyer"
-            if polarity == "protective" else "Rune still flags this. Consider stronger wording or a lawyer")
+        return "Rune scores this wording as weaker protection" if protective else "Rune scores this wording as riskier"
+    if verdict == IMPROVED:
+        if protective:
+            return "Rune now sees this protection" if band_after == "high" else \
+                "Rune partly sees this protection (review band)"
+        return "Rune no longer flags this with your wording" if band_after == "below" else \
+            "Lower risk: moved from flagged to the review band"
+    # no_change: same band before and after
+    if band_after == "high":
+        return "Rune already sees this protection" if protective else \
+            "Rune still flags this. Consider stronger wording or a lawyer"
+    if band_after == "below":
+        return ("Rune still doesn't see this protection. Consider stronger wording or a lawyer" if protective
+                else "Rune didn't flag this before or after")
+    # mid -> mid: the review band is wide, so a big move inside it is reported
+    if dp <= -deadband + 1e-9:
+        return (f"Score fell ({moved_txt}) and is still in the review band" if protective
+                else f"Score fell ({moved_txt}) but is still in the review band")
+    if dp >= deadband - 1e-9:
+        return (f"Score rose ({moved_txt}) but is still in the review band" if protective
+                else f"Score rose ({moved_txt}) and is still in the review band")
+    return "Still in the review band"
 
 
 def judge(polarity: str, p_before: float, p_after: float, t, db: float) -> dict:
     """Verdict from two fresh Rune scores. Risk: lower band is better; protective:
-    higher band is better. A band move with |Δp| < deadband is borderline; at or
-    above it, right way = improved, wrong way = worse. Same band = no_change."""
+    higher band is better. A band move with |Δp| < deadband is borderline (either
+    direction); at or above it, right way = improved, wrong way = worse. Same band =
+    no_change. `direction` says which way the band moved ("better" / "worse"), so a
+    borderline step can still be shown honestly; None when the band didn't move."""
     b0, b1 = diffmod.band(p_before, t), diffmod.band(p_after, t)
     moved = _RANK[b1] - _RANK[b0]
     direction = moved if polarity == "protective" else -moved
@@ -129,7 +163,9 @@ def judge(polarity: str, p_before: float, p_after: float, t, db: float) -> dict:
         verdict = IMPROVED if direction > 0 else WORSE
     else:
         verdict = BORDERLINE
-    return {"verdict": verdict, "label": label_for(verdict, polarity),
+    return {"verdict": verdict,
+            "label": label_for(verdict, polarity, b0, b1, p_before, p_after, db),
+            "direction": None if moved == 0 else ("better" if direction > 0 else "worse"),
             "band_before": b0, "band_after": b1, "dp": round(p_after - p_before, 4)}
 
 
@@ -153,6 +189,16 @@ def side_effects(checks, target_id: str, before: dict, after: dict, thresholds_f
                         "p_before": round(p0, 4), "p_after": round(p1, 4),
                         "band_before": b0, "band_after": b1, "dp": round(p1 - p0, 4)})
     return out
+
+
+def side_effect_text(se: list[dict]) -> str | None:
+    """Split by polarity (review M5c #3): a risk check going up "may add risk", a
+    protective check going down "may weaken protection"."""
+    risks = [x["name"] for x in se if x.get("polarity") == "risk"]
+    prots = [x["name"] for x in se if x.get("polarity") == "protective"]
+    parts = ([f"may add risk: {', '.join(risks)}"] if risks else []) + \
+            ([f"may weaken protection: {', '.join(prots)}"] if prots else [])
+    return ("This wording " + "; ".join(parts)) if parts else None
 
 
 # ---------------------------------------------------------------- the loop
@@ -198,13 +244,13 @@ async def preview(fw: FwClient, doc: dict, check, row: dict, wording: str, db: f
     se = side_effects(checks, check.id, pb, pa, thresholds_for, db)
     result = {
         "check_id": check.id, "check_name": check.name, "polarity": check.polarity,
-        "verdict": v["verdict"], "label": v["label"],
+        "verdict": v["verdict"], "label": v["label"], "direction": v["direction"],
         "p_before": round(p_before, 4), "p_after": round(p_after, 4), "dp": v["dp"],
         "band_before": v["band_before"], "band_after": v["band_after"],
         "board_p": row.get("p"),                       # the stored board score, for information
         "deadband": db, "deadband_source": db_info["source"],
         "side_effects": se,
-        "side_effect_text": ("This wording may introduce: " + ", ".join(x["name"] for x in se)) if se else None,
+        "side_effect_text": side_effect_text(se),
         "mode": cand["mode"], "section_id": cand["section_id"],
         "server_time_s": round(ub.server_s + ua.server_s, 3),
         "wall_time_s": round(wall, 3),

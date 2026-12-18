@@ -160,11 +160,11 @@ def context_in_quote(name: str, quote: str) -> bool:
 _RATE_MARKERS = re.compile(
     r"\bper\s+(?:month|year|annum|mensem|week|hour|day)\b|\b(?:monthly|annually|yearly|weekly|hourly|daily)\b"
     r"|/\s*(?:mo|month|yr|year|wk|week|hr|hour|day)\b|\b(?:each|every)\s+(?:month|year|week|hour|day)\b", re.I)
-# "total" counts as a lump-sum marker only when it isn't introducing a rate:
-# "the total monthly fee is $8,500 per month" is a rate, not a one-off (review M5b.1 #11).
+# Explicit lump-sum markers only. A bare "total" never outweighs a rate in the same quote:
+# "the total monthly fee is $8,500 per month" and "the total fee is $50 per hour" are
+# rates, not one-offs (review M5b.1 #11, M5c #10). "in total" still counts.
 _LUMP_SUM = re.compile(
-    r"\b(?:not\s+to\s+exceed|lump[\s-]sum|fixed\s+fee|in\s+full|one[\s-]time|aggregate|in\s+total)\b"
-    r"|\btotal\b(?!\s+(?:of\s+[\d$,]|(?:monthly|annual|yearly|weekly|daily|hourly)))", re.I)
+    r"\b(?:not\s+to\s+exceed|lump[\s-]sum|fixed\s+fee|in\s+full|one[\s-]time|aggregate|in\s+total)\b", re.I)
 
 
 def period_in_quote(period: str, quote: str) -> bool:
@@ -199,11 +199,19 @@ _PREFIXED_DOLLAR = re.compile(
     r"\b(?:CA|CAD|AU|AUD|SG|SGD|HK|HKD|NZ|NZD|MX|MXN)\s*\$|\b(?:C|A|S)\$", re.I)
 
 
+_PREFIXED_AMOUNT = re.compile(_PREFIXED_DOLLAR.pattern + r"\s*[\d,]+(?:\.\d+)?\s*(?:million|thousand|k|m)?\b", re.I)
+
+
 def money_in_quote(value: float, quote: str) -> bool:
     """A dollar amount in the quote matches the value (within 0.5%), incl. '$1.5 million', '$25K'.
     Prefixed non-US dollars (C$, CAD $, A$, AUD $, S$, …) never match."""
-    if not value or not math.isfinite(value) or _PREFIXED_DOLLAR.search(quote):
+    if not value or not math.isfinite(value):
         return False
+    if _PREFIXED_DOLLAR.search(quote):
+        if not _EXPLICIT_USD.search(quote):
+            return False
+        # dual currency, "$5,000 USD (approx. C$6,800)": drop the non-US amounts, match the rest
+        quote = _PREFIXED_AMOUNT.sub(" ", quote)
     for m in re.finditer(r"(?:US\$|USD\s*|(?<![A-Za-z])\$)\s*([\d,]+(?:\.\d+)?)\s*(million|thousand|k|m)?\b|([\d,]+(?:\.\d+)?)\s*(million|thousand)?\s*(?:dollars|USD)\b",
                          quote, re.I):
         raw, scale = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
@@ -218,7 +226,8 @@ def money_in_quote(value: float, quote: str) -> bool:
 
 
 _NON_USD = re.compile(
-    r"[€£¥₹₦]|\b(?:EUR|GBP|JPY|INR|CAD|AUD|CHF|NGN|euros?|pounds?\s+sterling|yen|rupees?|naira)\b", re.I)
+    r"[€£¥₹₦]|\b(?:EUR|GBP|JPY|INR|CAD|AUD|CHF|NGN|SGD|HKD|NZD|MXN|CNY|ZAR|KES|GHS"
+    r"|euros?|pounds?\s+sterling|yen|rupees?|naira)\b", re.I)
 _EXPLICIT_USD = re.compile(r"\bUSD\b|US\$|\bU\.S\.\s*dollars?\b", re.I)
 
 

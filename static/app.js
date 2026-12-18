@@ -1,4 +1,4 @@
-/* Contract Stress-Tester — single page, no build step.
+/* Product UI (name comes from /health) — single page, no build step.
    XSS rule: every piece of contract text, quotes, section IDs and
    LLM output is rendered via textContent / DOM node creation. NEVER innerHTML
    with untrusted content. */
@@ -21,6 +21,10 @@ const state = {
 
 window.addEventListener("DOMContentLoaded", () => {
   fetch("/health").then(r => r.json()).then(h => {
+    if (h.product) {   // the product name lives in one constant on the server (config.PRODUCT_NAME)
+      document.title = h.product + ": " + (h.description || "");
+      $("product-name").textContent = h.product;
+    }
     $("health").textContent = h.live ? "live mode ready" : "no API key — replay mode only";
     if (!h.live) {
       $("analyze-btn").disabled = true;

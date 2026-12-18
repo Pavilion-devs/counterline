@@ -131,7 +131,7 @@ def test_no_change_and_borderline_and_worse_labels():
     nc_p = fixloop.judge("protective", 0.1, 0.2, TH, DB)
     assert nc_p["verdict"] == fixloop.NO_CHANGE and "still doesn't see this protection" in nc_p["label"]
     bl = fixloop.judge("risk", 0.32, 0.2, TH, DB)                 # mid -> below, |dp| 0.12 < 0.1616
-    assert bl["verdict"] == fixloop.BORDERLINE and bl["label"] == "Borderline: within Rune's run-to-run noise"
+    assert bl["verdict"] == fixloop.BORDERLINE and bl["label"] == "Band changed, but within Rune's run-to-run noise"
     w = fixloop.judge("risk", 0.2, 0.9, TH, DB)
     assert w["verdict"] == fixloop.WORSE and w["label"] == "Rune scores this wording as riskier"
     wp = fixloop.judge("protective", 0.9, 0.1, TH, DB)
@@ -273,7 +273,8 @@ def test_preview_endpoint_runs_both_variants_concurrently_with_fresh_sessions(li
     assert res["disclaimer"] == fixloop.DISCLAIMER and "Not legal advice" in res["disclaimer"]
     assert "fixed" not in res["label"].lower() and "safe" not in res["label"].lower()
     assert {x["id"] for x in res["side_effects"]} == {"FRN_KILL_FEE", "CUAD_NON_COMPETE"}
-    assert res["side_effect_text"].startswith("This wording may introduce: ")
+    assert res["side_effect_text"] == ("This wording may add risk: Non-Compete; "
+                                       "may weaken protection: Kill fee if the client cancels early")
     assert res["server_time_s"] > 0 and res["wall_time_s"] >= 0 and res["cached"] is False
     # fresh session ids, one per variant, never the document's sticky cache
     sids = {sid for sid, _ in FakePreviewFw.calls}
@@ -285,7 +286,7 @@ def test_preview_endpoint_runs_both_variants_concurrently_with_fresh_sessions(li
     assert doc["advice"]["CUAD_UNCAPPED_LIABILITY"]["preview"]["verdict"] == "improved"
     d = c.get(f"/api/redlines/{doc['doc_id']}")
     xml = zipfile.ZipFile(io.BytesIO(d.content)).read("word/document.xml").decode()
-    assert "Rune preview: p 0.9 → 0.2 (improved)." in xml and "Rune's preview score with this wording" in xml
+    assert "Rune preview: high band → below threshold, p 0.9 → 0.2 (improved)." in xml and "Rune's preview score with this wording" in xml
 
 
 def test_preview_custom_wording_and_cache_hit(live_client, monkeypatch):
@@ -369,7 +370,7 @@ def test_benchmark_reports_the_fix_loop_verdict_counts():
     assert "## Verified fix loop (M5c)" in md
     assert "Rune's preview score with this wording. Not legal advice, and not re-checked by GLM" in md
     for label in ("improved (band moves the right way, ≥ deadband)",
-                  "borderline (right way, but within run-to-run noise)",
+                  "borderline (band moved either way, within run-to-run noise)",
                   "no change (same band)", "worse (wrong way, ≥ deadband)"):
         assert label in md
     # every count comes from the saved evidence file, none typed by hand
@@ -377,4 +378,4 @@ def test_benchmark_reports_the_fix_loop_verdict_counts():
     for v, n in fl["summary"]["verdict_counts"].items():
         shown = {"no_change": "no change"}.get(v, v)
         row = [l for l in md.splitlines() if l.startswith(f"| {shown}")]
-        assert row and row[0].endswith(f"| {n} |")
+        assert row and row[0].endswith(f"| {n} |")          # the "All" column
