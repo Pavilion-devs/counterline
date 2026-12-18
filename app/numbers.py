@@ -209,7 +209,14 @@ _PREFIXED_DOLLAR = re.compile(
     r"\b(?:CA|CAD|AU|AUD|SG|SGD|HK|HKD|NZ|NZD|MX|MXN)\s*\$|\b(?:C|A|S)\$", re.I)
 
 
-_PREFIXED_AMOUNT = re.compile(_PREFIXED_DOLLAR.pattern + r"\s*[\d,]+(?:\.\d+)?\s*(?:million|thousand|k|m)?\b", re.I)
+# non-US amounts to strip when the quote ALSO names USD explicitly (dual currency):
+# a "$" or bare amount attached to "Canadian dollars" etc. (review M5d #8)
+_NON_US_DOLLARS = re.compile(
+    r"\b(?:canadian|australian|hong\s+kong|new\s+zealand|singapore)\s+dollars?\b", re.I)
+_NON_US_AMOUNT = re.compile(
+    _PREFIXED_DOLLAR.pattern + r"\s*[\d,]+(?:\.\d+)?\s*(?:million|thousand|k|m)?\b"
+    r"|\$?\s*[\d,]+(?:\.\d+)?\s*(?:million|thousand|k|m)?\s*"
+    r"(?:canadian|australian|hong\s+kong|new\s+zealand|singapore)\s+dollars?\b", re.I)
 
 
 def money_in_quote(value: float, quote: str) -> bool:
@@ -217,11 +224,11 @@ def money_in_quote(value: float, quote: str) -> bool:
     Prefixed non-US dollars (C$, CAD $, A$, AUD $, S$, …) never match."""
     if not value or not math.isfinite(value):
         return False
-    if _PREFIXED_DOLLAR.search(quote):
+    if _PREFIXED_DOLLAR.search(quote) or _NON_US_DOLLARS.search(quote):
         if not _EXPLICIT_USD.search(quote):
             return False
         # dual currency, "$5,000 USD (approx. C$6,800)": drop the non-US amounts, match the rest
-        quote = _PREFIXED_AMOUNT.sub(" ", quote)
+        quote = _NON_US_AMOUNT.sub(" ", quote)
     for m in re.finditer(r"(?:US\$|USD\s*|(?<![A-Za-z])\$)\s*([\d,]+(?:\.\d+)?)\s*(million|thousand|k|m)?\b|([\d,]+(?:\.\d+)?)\s*(million|thousand)?\s*(?:dollars|USD)\b",
                          quote, re.I):
         raw, scale = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
@@ -237,7 +244,9 @@ def money_in_quote(value: float, quote: str) -> bool:
 
 _NON_USD = re.compile(
     r"[€£¥₹₦]|\b(?:EUR|GBP|JPY|INR|CAD|AUD|CHF|NGN|SGD|HKD|NZD|MXN|CNY|ZAR|KES|GHS"
-    r"|euros?|pounds?\s+sterling|yen|rupees?|naira)\b", re.I)
+    r"|euros?|pounds?\s+sterling|yen|rupees?|naira"
+    r"|canadian\s+dollars?|australian\s+dollars?|hong\s+kong\s+dollars?"
+    r"|new\s+zealand\s+dollars?|singapore\s+dollars?)\b", re.I)
 _EXPLICIT_USD = re.compile(r"\bUSD\b|US\$|\bU\.S\.\s*dollars?\b", re.I)
 
 

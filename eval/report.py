@@ -283,12 +283,16 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
     sp_path = RESULTS / "speed_final.json"
     if sp_path.exists():
         sp = json.loads(sp_path.read_text())["summary"]
+        # exact medians (4 dp server, 3 dp wall), rounded half-up, never toward faster (review M5d #5)
         w(f"| Rune Pass 1, **re-measured on the final code** ({sp['date']}, `eval/results/speed_final.json`) | "
-          f"{sp['checks']} | {f(sp['server_s_median'], 3)} s | {f(sp['server_s_p90'], 3)} s | {f(sp['wall_s_median'], 2)} s | "
-          f"{f(sp['wall_s_p90'], 2)} s | {money(sp['cost_usd_mean'])} |")
+          f"{sp['checks']} | {f(sp['server_s_median'], 4)} s | {f(sp['server_s_p90'], 3)} s | "
+          f"{f(sp['wall_s_median'], 3)} s | {f(sp['wall_s_p90'], 2)} s | {money(sp['cost_usd_mean'])} |")
     if sp_path.exists():
         w(f"\n- The re-measured row runs the production pipeline up to the `board` event on the same {sp['contracts']} "
-          "contracts, cold (fresh session per contract), one at a time. Use it for the headline board speed.")
+          "contracts: a fresh session per contract (Rune's KV cache cold), one at a time over one reused HTTPS "
+          "connection (TLS warm after the first row), input sectionised before the clock starts. Median time to the "
+          f"board event, including the local work before it: {f(sp.get('to_board_s_median'), 3)} s. Medians are rounded "
+          "half-up, never toward faster. Use this row for the headline board speed.")
     w("\n- **The cascade ran all 18 product checks** (12 CUAD + 6 freelancer) **plus Pass-2 location hints, while the GLM arms ran only the 12 CUAD "
       "checks.** Its cost and time per contract cover more work than the GLM rows.")
     w("- Server time = Fireworks `fireworks-server-processing-time`, summed over a run's calls. Wall time = measured end to end from Lagos, "

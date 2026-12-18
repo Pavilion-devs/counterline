@@ -7,7 +7,7 @@
   "errors": 0,
   "skipped_over_120k": 10,
   "checks": 18,
-  "server_s_median": 0.071,
+  "server_s_median": 0.0715,
   "server_s_p90": 0.165,
   "wall_s_median": 0.425,
   "wall_s_p90": 0.793,
@@ -16,7 +16,7 @@
   "cost_usd_mean": 0.000403,
   "spend_usd": 0.0371,
   "chars_median": 23476,
-  "note": "Production pipeline up to the board event (Rune Pass 1 only), cold: fresh session id per contract, sequential. Server time = Fireworks server-processing time summed over the Pass-1 calls; wall time = the same calls measured from Lagos; to_board_s also includes local work before the board event (state building, the System-2 plan). Same contracts as the BENCHMARK.md speed table."
+  "note": "Production pipeline up to the board event (Rune Pass 1 only; no System-2 plan runs on a v1). Cold per contract: a fresh session id, so Rune's KV cache is cold each time. The contracts run one at a time over ONE reused HTTPS connection, so TLS is warm after the first row. The input was sectionised before the clock started. Server time = Fireworks server-processing time summed over the Pass-1 calls; wall time = the same calls measured from Lagos; to_board_s adds the local work before the board event. Same contracts as the BENCHMARK.md speed table. Medians are rounded half-up, never toward faster."
  },
  "rows": [
   {

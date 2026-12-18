@@ -96,9 +96,13 @@ def build_prompt(check, row: dict, doc: dict) -> str:
     )
 
 
-_LABEL_RE = re.compile(r"^\s*(?:#{1,3}\s*)?(?:\*\*|__)?\s*(EXPLANATION|COUNTER[- ]WORDING|EMAIL)"
-                      r"\s*(?::\s*(?:\*\*|__)?|(?:\*\*|__)\s*:?|[ \t]*(?=\n|$))\s*", re.I | re.M)
-# the last alternative: a label alone on its line, e.g. "## EXPLANATION" (review M5c #11)
+_LABEL_RE = re.compile(
+    # a label with a colon or closing bold: any case (the model sometimes writes
+    # "Explanation:"); a label ALONE on its line (a markdown-style heading) matches only
+    # in UPPERCASE, so a body-text line like "Email" can't cut the part short (review M5c #11 / M5d #8)
+    r"^\s*(?:#{1,3}\s*)?(?:\*\*|__)?\s*"
+    r"(?:(?i:(EXPLANATION|COUNTER[- ]WORDING|EMAIL))\s*(?::\s*(?:\*\*|__)?|(?:\*\*|__)\s*:?)[ \t]*"
+    r"|(EXPLANATION|COUNTER[- ]WORDING|EMAIL)[ \t]*(?=\n|$))", re.M)
 
 
 def parse_parts(text: str) -> dict:
@@ -107,7 +111,7 @@ def parse_parts(text: str) -> dict:
     marks = list(_LABEL_RE.finditer(text or ""))
     for i, m in enumerate(marks):
         end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
-        key = m.group(1).upper().replace(" ", "-")
+        key = (m.group(1) or m.group(2)).upper().replace(" ", "-")   # colon form / heading form
         body = text[m.end():end].strip()
         name = {"EXPLANATION": "explanation", "COUNTER-WORDING": "counter_wording", "EMAIL": "email"}[key]
         if not out[name]:

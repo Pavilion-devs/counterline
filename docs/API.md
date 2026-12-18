@@ -61,7 +61,10 @@ The product name comes from one constant (`app/config.py` `PRODUCT_NAME`, served
 ### `GET /api/samples`
 A list with one entry per sample:
 ```json
-{"id": "tickets", "title": "TICKETSCOMINC_06_22_1999-EX-10.22-SPONSORSHIP AGREEMENT", "chars": 8080,
+{"id": "tickets", "title": "TICKETSCOMINC_06_22_1999-EX-10.22-SPONSORSHIP AGREEMENT",
+ "display_title": "Tickets.com sponsorship agreement",
+ "blurb": "Sponsorship agreement between Tickets.com and MP3.com.",
+ "chars": 8080,
  "replay": {"stream": true, "v2": "tickets_v2", "advice": ["CUAD_UNCAPPED_LIABILITY"],
             "previews": ["CUAD_UNCAPPED_LIABILITY"], "redlines": true}}
 ```
@@ -70,7 +73,7 @@ A list with one entry per sample:
   - `advice` / `previews`: the check ids with recorded counter-wording and a recorded preview
   - `redlines`: whether a recorded `.docx` exists
 - `replay` is `null` if nothing is recorded.
-- Titles are CUAD file names: shorten them for display.
+- `title` is the CUAD file name — show `display_title` instead. It's derived from the contract's own text (the first party and the agreement type), not the file name; the same goes for `blurb`, a one-line "parties + agreement type" sentence ("Service agreement between PC Financial and Mobimagic."). `blurb` is `null` when the parties couldn't be found in the text; `display_title` falls back to `title`.
 
 ### `POST /api/analyze`
 Multipart form. Send exactly one of these, plus an optional `prev_doc_id`:
@@ -110,11 +113,11 @@ any step can instead end the stream with: error
 replay, not recorded: live_only
 ```
 
-The board arrives first: Rune Pass 1 alone, in well under a second. Hints, verification and numbers fill in afterwards. Live recorded example (`samples/replays/tickets.jsonl`): `board` at 0.995 s wall, `done` at 18.8 s wall.
+The board arrives first: Rune Pass 1 alone, in well under a second. Hints, verification and numbers fill in afterwards. Live recorded example (`samples/replays/tickets.jsonl`): `board` at 1.61 s wall, `done` at 18.8 s wall.
 
 #### `meta`
 ```json
-{"doc_id": "7c5a0556-…", "session_id": "3f4528c8-…",
+{"doc_id": "051c00fc-1a72-405f-9716-a78029d46bae", "session_id": "65b4cc98-7640-427e-afe5-3f5076c9882c",
  "sections": [["S001", "1\n\nCONFIDENTIAL TREATMENT HAS BEEN REQUESTED …"], ["S002", "SPONSORSHIP AGREEMENT\n\nThis Sponsorship Agreement …"], …],
  "warnings": [], "filename_kind": "text", "sample": "tickets",
  "thresholds": {"provisional": false, "source": "Tuned by eval/tune.py on CUAD train only …", "splits": {…}, "no_escalation_source": "…"},
@@ -146,22 +149,23 @@ The board arrives first: Rune Pass 1 alone, in well under a second. Hints, verif
 #### `board` (Rune Pass 1, all 18 checks)
 ```json
 {"checks": [{"id": "CUAD_UNCAPPED_LIABILITY", "name": "Uncapped Liability", "group": "CUAD", "polarity": "risk",
-             "severity": "high", "benchmarked": true, "p": 0.6792, "verifying": true},
+             "severity": "high", "benchmarked": true, "p": 0.7982, "verifying": true},
             {"id": "CUAD_IP_OWNERSHIP_ASSIGNMENT", "name": "IP Ownership Assignment", "group": "CUAD", "polarity": "risk",
              "severity": "high", "benchmarked": true, "p": 0.0, "verifying": false}, …],
- "timings": {"pass1_server_s": 0.044, "pass1_wall_s": 0.995}, "cost_usd": 0.000168, "requests": 1, "missing": []}
+ "timings": {"pass1_server_s": 0.045, "pass1_wall_s": 1.61}, "cost_usd": 0.000168, "requests": 1, "missing": []}
 ```
-- `group`: `CUAD` (12 checks, benchmarked) or `FRN` (6 freelancer checks, **not benchmarked**: badge them that way).
+- `group`: `CUAD` (12 checks) or `Freelancer` (6 freelancer checks). Use `benchmarked` for the "not benchmarked" tag, not the group name: the 6 `Freelancer` checks have `benchmarked: false`.
 - `benchmarked`: whether the check is covered by the benchmark.
 - `severity`: `high`, `med` or `low`.
 - `verifying: true`: a GLM verification is running for this check. Show it as pending until `confirm` arrives.
 - `missing`: check ids Rune returned no score for (`p: null`).
 - `requests`: Rune HTTP calls (more than 1 when a long contract is batched).
+- The board carries **scores only** — no `band` and no bucket. `band` and `bucket` arrive with `confirm`.
 
 #### `hints` (Rune Pass 2: where each gated check most likely is)
 ```json
 {"hints": {"CUAD_UNCAPPED_LIABILITY": ["S007", "S008", "S006"], "CUAD_EXCLUSIVITY": ["S002", "S008", "S005"], …},
- "timings": {"server_s": 0.032, "wall_s": 0.324}, "cost_usd": 0.000139}
+ "timings": {"server_s": 0.041, "wall_s": 0.533}, "cost_usd": 0.000139}
 ```
 - Up to 3 section ids per check, most likely first. Use them to scroll to a clause before the verified quote arrives.
 - **Partial:** `{"hints": {}, "error": "FwError"}` means hints failed. They're optional, so the analysis continues.
@@ -176,7 +180,7 @@ GLM verification failed. Every check that needed it comes back in `confirm` as `
 ```json
 {"rows": {"CUAD_EXCLUSIVITY": {
     "id": "CUAD_EXCLUSIVITY", "name": "Exclusivity", "group": "CUAD", "polarity": "risk", "severity": "med",
-    "benchmarked": true, "p": 0.9991, "band": "high", "hint": ["S002", "S008", "S005"],
+    "benchmarked": true, "p": 0.9993, "band": "high", "hint": ["S002", "S008", "S005"],
     "bucket": "CONFIRMED", "reason": "", "escalated": false,
     "why_it_matters": "Exclusive dealing commits your whole capacity to one client, …",
     "present": true, "cited_section": "S002", "true_section": "S002",
@@ -196,7 +200,7 @@ One row per check, all 18.
     - `quote_not_found`: GLM said present, but its quote isn't in the contract
     - `models_disagree`: Rune is high, GLM says absent
     - `mid_band_verified_review`: a check whose escalations aren't reliable enough, so it goes to a lawyer
-    - `verification_failed`: GLM error
+    - `verification_failed`: GLM error, or Rune returned no score (`p: null`)
   - `NOT_FLAGGED` has reason `below_review_threshold`. `CONFIRMED` has `""`, or `escalated` with `escalated: true` (mid band, confirmed by a verified quote).
 - **GLM's answer and the quote check**
   - `present`: GLM's answer (`null` if GLM wasn't asked, or failed).
@@ -255,7 +259,7 @@ One row per check, all 18.
               "whatifs": [{"id": "pays_90_late", "available": true, "title": "Client pays 90 days late", "days_unpaid": 135.0,
                            "amount_outstanding": 4365000.0, "capped_at_contract_value": false,
                            "text": "You'd be carrying $4,365,000 of unpaid work for 135 days (net-45 + 90 days late ≈ 4.5 months)."}, …]},
- "timings": {"server_s": 3.836, "wall_s": 4.23}, "cost_usd": 0.000496}
+ "timings": {"server_s": 10.326, "wall_s": 10.696}, "cost_usd": 0.000501}
 ```
 - **`status`**
   - `ok`
@@ -263,7 +267,7 @@ One row per check, all 18.
   - `error`: the call failed; `message` says why
   - `fields` may be empty, and `computed` is still filled from the board's flags.
 - **`fields`**: the 7 deal numbers.
-  - Names: `fee` (+ `period`: `month`, `year`, `week`, `hour`, `day`, `total`), `payment_days`, `liability_cap` (+ `kind`: `amount`, `fees_months`, `fees_multiple`), `notice_days`, `renewal_term_months`, `initial_term_months`, `start_date` (ISO date).
+  - Names: `fee` (+ `period`: `total`, `month`, `year`, `week`), `payment_days`, `liability_cap` (+ `kind`: `amount`, `fees_months`, `fees_multiple`), `notice_days`, `renewal_term_months`, `initial_term_months`, `start_date` (ISO date).
   - Each has a `status`:
     - `verified`: the quote is in the contract, is about this field, and contains the number
     - `dropped`, with a `reason`: `malformed_value`, `quote_not_found`, `context_not_in_quote`, `number_not_in_quote`, `period_not_in_quote` or `non_usd_currency`
@@ -281,7 +285,7 @@ One row per check, all 18.
 
 #### `done`
 ```json
-{"timings": {"pass1_server_s": 0.044, "pass1_wall_s": 0.996, "total_server_s": 16.178, "total_wall_s": 18.806},
+{"timings": {"pass1_server_s": 0.045, "pass1_wall_s": 1.611, "total_server_s": 16.178, "total_wall_s": 18.806},
  "cost_usd": 0.001235, "bucket_counts": {"ASK_A_LAWYER": 4, "NOT_FLAGGED": 7, "CONFIRMED": 7}, "errors": []}
 ```
 - `total_wall_s` is elapsed time from start to done. Pass 2 and GLM overlap, so it's not a sum.
@@ -419,15 +423,20 @@ Never a 500. In replay mode, custom wording always gets the envelope.
   - the rationale
   - a "cut short" warning when truncated
   - a "Rune preview: high band → below threshold, p 0.9968 → 0.0 (improved)." line, only when the stored wording's preview improved
-- Errors:
+- **Content type:** `.docx` when it succeeds, but **`application/json` (the live-only envelope) when it's 200 and nothing is recorded** — never download blindly. In the UI: `fetch()`, check `Content-Type` for the OOXML type before building a blob download, and otherwise show the envelope's `message`. Gate the button on the sample manifest's `redlines: true` in replay mode.
+- Errors (live mode):
   - 404: unknown doc
   - 409: no counter-wording generated yet
 - In replay, the recorded `.docx` starts with "RECORDED REPLAY: built by Counterline from a recorded sample run…".
 
 ### `GET /api/benchmark`
-Serves `eval/results/test_summary.json` unmodified. It's generated by `eval/run.py`, never hand-edited.
+Serves `eval/results/test_summary.json` unmodified, plus two optional keys (review M5d #1):
+- `"speed_final"`: the `summary` object of `eval/results/speed_final.json` — the board speed re-measured on the final code (`server_s_median` 0.0715, `wall_s_median` 0.425, `to_board_s_median` 0.426, plus p90s, cost, and a methodology `note`). Use this for the board-speed tile, not the M4-era `ops.rune` row.
+- `"fixloop"`: the `summary` object of `eval/results/fixloop_live.json` — the verified-fix-loop evidence (`verdict_counts`, the 15-DeepSeek / 2-weak split in `verdict_counts_by_source`, side-effect counts and rate, timing medians, spend).
+- Both are `null` when the file is missing.
+- `test_summary.json` itself is generated by `eval/run.py`, never hand-edited.
 - Top-level keys: `dataset`, `contracts_total`, `contracts_benchmarked`, `skipped_over_120k_chars`, `checks`, `thresholds_source`, `no_escalation_source`, `metrics_common_subset`, `metrics_all_errors_as_misses`, `ops` (speed and cost per arm), `calibration`, `long_contracts`, `jitter`, `escalation_val`, `spend_usd`, …
-- Headline numbers and their wording are in `BENCHMARK.md`. The fix-loop evidence is in `eval/results/fixloop_live.json`, and the final board speed in `eval/results/speed_final.json`.
+- Headline numbers and their wording are in `BENCHMARK.md`.
 - 404 only if the benchmark was never generated. It ships in the repo.
 
 ## States, per screen
@@ -435,7 +444,7 @@ Serves `eval/results/test_summary.json` unmodified. It's generated by `eval/run.
 | State | How you know | What to show |
 |---|---|---|
 | **Loading (analysis)** | `analyze` returned, no `board` yet | The contract (from `meta.sections`) and an empty board |
-| **Partial: board, no buckets** | `board` arrived, `confirm` not yet; rows with `verifying: true` | Scores and bands; "verifying…" on the rows being checked. Hints may arrive first, to scroll to the clause |
+| **Partial: board, no buckets** | `board` arrived, `confirm` not yet; rows with `verifying: true` | Scores only — bands arrive with `confirm`. "Verifying…" on the rows being checked. Hints may arrive first, to scroll to the clause |
 | **Partial: hints failed** | `hints.error` | Nothing to fix: the quote's `true_section` arrives in `confirm` |
 | **Partial: verification failed** | `system2_error`, then rows `ASK_A_LAWYER` / `verification_failed` | "Couldn't verify, ask a lawyer" on those rows; scores still shown |
 | **Partial: numbers** | `numbers.status` ≠ `ok`, or fields `dropped` / `absent`, or what-ifs `available: false` | The `missing` inputs by name; never a guessed number |

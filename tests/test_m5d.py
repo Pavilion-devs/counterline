@@ -215,4 +215,5 @@ def test_speed_final_is_saved_and_reported():
     assert sp["ok"] == sp["contracts"] and sp["checks"] == 18 and sp["errors"] == 0
     assert 0 < sp["server_s_median"] < sp["wall_s_median"]
     md = (ROOT / "BENCHMARK.md").read_text()
-    assert f"| {sp['checks']} | {sp['server_s_median']:.3f} s |" in md and "re-measured on the final code" in md
+    assert f"| {sp['checks']} | {sp['server_s_median']:.4f} s |" in md and "re-measured on the final code" in md
+    assert f"| {sp['wall_s_median']:.3f} s |" in md            # exact medians, half-up (review M5d #5)

@@ -113,7 +113,11 @@ def test_benchmark_endpoint_serves_generated_json(no_key_client, monkeypatch, tm
     p = tmp_path / "s.json"
     p.write_text('{"contracts_benchmarked": 92}')
     monkeypatch.setattr(main, "BENCHMARK_SUMMARY", p)
-    assert no_key_client.get("/api/benchmark").json() == {"contracts_benchmarked": 92}
+    monkeypatch.setattr(main, "SPEED_FINAL", tmp_path / "no_speed.json")
+    monkeypatch.setattr(main, "FIXLOOP_LIVE", tmp_path / "no_fixloop.json")
+    # the optional speed_final / fixloop keys are attached on top, None when absent (review M5d #1)
+    body = no_key_client.get("/api/benchmark").json()
+    assert body["contracts_benchmarked"] == 92 and body["speed_final"] is None and body["fixloop"] is None
 
 
 def test_whatif_endpoint_recomputes_from_verified_fields_only(no_key_client):
