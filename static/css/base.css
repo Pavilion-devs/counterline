@@ -1,0 +1,82 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--sky-2);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, p, ul, ol, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.15; }
+p { text-wrap: pretty; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+img, svg { display: block; }
+[hidden] { display: none !important; }
+::selection { background: var(--icon-chip); color: var(--ink); }
+.num, .tabular { font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.skip {
+  position: absolute; left: var(--s-4); top: -60px; z-index: 50;
+  background: var(--pill-active); color: var(--on-dark);
+  padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); text-decoration: none;
+}
+.skip:focus { top: var(--s-4); }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Backdrop: a CSS sky. The only gradient in the UI, for this layer only;
+   everything else is flat colour. */
+.sky {
+  position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(48% 34% at 12% 8%, rgb(255 255 255 / 0.55), transparent 70%),
+    radial-gradient(40% 28% at 88% 14%, rgb(255 255 255 / 0.45), transparent 70%),
+    radial-gradient(60% 40% at 30% 100%, rgb(255 255 255 / 0.40), transparent 72%),
+    radial-gradient(50% 36% at 92% 92%, rgb(255 255 255 / 0.30), transparent 70%),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 45%, var(--sky-3) 100%);
+}
+
+.frame { padding: var(--s-4); }
+.panel {
+  max-width: 1680px;
+  margin: 0 auto;
+  min-height: calc(100vh - 2 * var(--s-4));
+  background: var(--panel);
+  border-radius: var(--r-frame);
+  padding: var(--s-3) var(--s-5) var(--s-3);
+  display: flex;
+  flex-direction: column;
+}
+#view { flex: 1; min-height: 0; outline: none; }
+
+/* Review fills the viewport; its cards scroll inside. */
+body.fit .panel { height: calc(100vh - 2 * var(--s-4)); min-height: 560px; }
+body.fit #view { display: flex; flex-direction: column; }
+
+@media (max-width: 860px) {
+  .frame { padding: var(--s-2); }
+  .panel { padding: var(--s-2) var(--s-3) var(--s-3); border-radius: var(--r-card); min-height: calc(100vh - 2 * var(--s-2)); }
+  body.fit .panel { height: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

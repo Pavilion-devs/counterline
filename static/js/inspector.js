@@ -1,0 +1,261 @@
+// Details for the selected check: why it matters, the verified quote, then
+// counter-wording (DeepSeek, streamed) and the fix loop (Rune re-scores the
+// contract with that wording). Model text is only ever set as text.
+
+import { emit } from "./state.js";
+import * as api from "./api.js";
+import { h, icon, fmtP, fmtWall, BAND_NAME, toast } from "./dom.js";
+import { pillFor, quoteStatus, tintFor, REASON, isConcern, sampleById, v2Base } from "./run.js";
+
+const liveBox = { el: null, id: null };
+
+/* ================= render ================= */
+
+export function render(el, run, ctx) {
+  const cid = run.selected;
+  const c = cid ? run.checks[cid] : null;
+  const a = cid ? run.advice[cid] : null;
+  const p = cid ? run.previews[cid] : null;
+  const key = [run.uid, cid, run.confirmed, run.stage.done, c && c.bucket, run.marksRev, a ? a.rev : 0, p ? p.rev : 0].join("|");
+  if (el.dataset.key === key) return;
+  const sameCheck = el.dataset.cid === String(cid) && el.dataset.uid === String(run.uid);
+  const oldScroll = el.querySelector(".insp-scroll");
+  const keep = sameCheck && oldScroll ? oldScroll.scrollTop : 0;
+  el.dataset.key = key;
+  el.dataset.cid = String(cid);
+  el.dataset.uid = String(run.uid);
+
+  const close = h("button", { class: "icon-btn on-card insp-close", type: "button", "aria-label": "Close details", onClick: () => ctx.onClose() }, icon("x"));
+  if (!c) {
+    el.replaceChildren(close, h("div", { class: "insp-empty" }, h("div", null, icon("cursor-click"), h("p", null, "Select a check to see the quote, why it matters and what to ask for."))));
+    return;
+  }
+  const scroll = h("div", { class: "insp-scroll" });
+  const pill = pillFor(c);
+  const top = h("header", { class: "insp-head" },
+    h("div", { class: "insp-title" },
+      h("h2", null, c.name),
+      h("div", { class: "insp-meta" },
+        h("span", { class: `pill ${pill.cls}` }, pill.text),
+        h("span", { class: "num" }, `Rune ${fmtP(c.p)}${c.band ? ", " + (BAND_NAME[c.band] || c.band) : ""}`),
+        c.benchmarked === false ? h("span", { class: "tag", title: "This check isn't covered by the benchmark" }, "Not benchmarked") : null)),
+    close);
+  if (c.why_it_matters) scroll.append(section("Why it matters", h("p", null, c.why_it_matters)));
+  scroll.append(section("What was found", ...found(c)));
+  if (isConcern(c)) scroll.append(negotiate(run, c, a, p));
+  el.replaceChildren(top, scroll);
+  if (keep) scroll.scrollTop = keep;
+}
+
+function section(title, ...kids) {
+  return h("section", { class: "insp-sec" }, h("h3", null, title), ...kids);
+}
+
+function found(c) {
+  const out = [];
+  if (!c.bucket) {
+    out.push(h("p", { class: "muted" }, c.verifying ? "Checking the quote…" : "Waiting for the quote check."));
+    return out;
+  }
+  const qs = quoteStatus(c);
+  if (c.quote) {
+    const tint = tintFor(c);
+    const cls = "quote" + (c.quote_status === "not_found" ? " is-struck" : tint === "approx" ? "" : ` is-${tint}`);
+    out.push(h("blockquote", { class: cls }, c.quote));
+  }
+  if (qs) out.push(h("p", { class: `qstatus ${qs.cls}` }, icon(qs.icon, qs.cls === "ok" ? "fill" : "regular"), qs.text));
+  if (c.quote_status === "not_found") out.push(h("p", { class: "muted" }, "GLM's quote isn't in the contract, so this claim is unverified."));
+  if (c.explanation) out.push(h("p", null, c.explanation));
+  if (c.escalated) out.push(h("p", { class: "muted" }, "Rune was unsure; a quote verified in code confirmed it."));
+  if (!c.quote) {
+    if (c.polarity === "protective" && c.bucket === "NOT_FLAGGED") out.push(h("p", null, "No clause like this was found. Consider asking for one."));
+    else if (c.bucket !== "NOT_FLAGGED") out.push(h("p", { class: "muted" }, "No clause was quoted."));
+  }
+  if (c.bucket === "ASK_A_LAWYER" && REASON[c.reason]) out.push(h("div", { class: "note note-ask" }, icon("scales"), h("p", null, REASON[c.reason])));
+  if (c.bucket === "NOT_FLAGGED" && c.polarity !== "protective") out.push(h("div", { class: "note" }, icon("info"), h("p", null, "Below the review threshold. Not a guarantee it's absent.")));
+  return out;
+}
+
+/* ================= counter-wording ================= */
+
+function negotiate(run, c, a, p) {
+  const wrap = section("Counter-wording");
+  if (!run.stage.done) {
+    wrap.append(h("p", { class: "muted" }, "Available when the analysis finishes."));
+    return wrap;
+  }
+  if (!a) {
+    wrap.append(
+      h("p", null, "Draft replacement wording, a plain explanation and a short email to send back."),
+      h("button", { class: "btn btn-primary insp-draft", type: "button", onClick: () => draft(run, c.id) }, icon("pencil-simple-line"), "Draft counter-wording"),
+    );
+    return wrap;
+  }
+  if (a.status === "streaming") {
+    const box = h("div", { class: "stream-box", "aria-live": "polite" });
+    box.textContent = a.text || "";
+    liveBox.el = box; liveBox.id = `${run.uid}|${c.id}`;
+    wrap.append(h("p", { class: "muted" }, "Drafting with DeepSeek…"), box);
+    return wrap;
+  }
+  if (a.status === "live_only") {
+    wrap.append(h("div", { class: "note" }, icon("info"), h("p", null, a.message || "This isn't in the recorded replay.")));
+    return wrap;
+  }
+  if (a.status === "error") {
+    wrap.append(h("div", { class: "note note-risk" }, icon("warning-circle"),
+      h("div", null, h("p", null, a.message || "The draft failed."), h("button", { class: "link-btn", type: "button", onClick: () => { delete run.advice[c.id]; draft(run, c.id); } }, "Try again"))));
+    return wrap;
+  }
+
+  // done
+  const parts = a.parts || {};
+  const meta = a.meta || {};
+  const t = a.timing || {};
+  if (a.truncated) wrap.append(h("div", { class: "note note-ask" }, icon("warning"), h("p", null, "Cut short. Check before use.")));
+  if (parts.explanation) wrap.append(h("p", null, parts.explanation));
+
+  const ta = h("textarea", { class: "wording", id: `wording-${c.id}`, rows: "6", spellcheck: "true", maxlength: "4000" });
+  ta.value = a.wording || "";
+  ta.addEventListener("input", () => { a.wording = ta.value; });
+  const modeText = meta.mode === "amend"
+    ? `Replaces the quoted clause${meta.section ? " in " + meta.section : ""}.`
+    : `A clause to add${meta.section ? " to " + meta.section : ""}.`;
+  wrap.append(h("div", { class: "field" },
+    h("label", { for: `wording-${c.id}` }, "Proposed wording"),
+    h("p", { class: "field-hint" }, modeText, " Edit it, then test it."),
+    ta));
+
+  const actions = h("div", { class: "insp-actions" },
+    h("button", { class: "btn btn-dark", type: "button", disabled: p && p.status === "loading", onClick: () => testWording(run, c.id) },
+      icon("arrows-clockwise"), p && p.status === "loading" ? "Rune is scoring…" : "Test wording with Rune"));
+  const sample = sampleById(run.followId) || v2Base(run.followId);
+  const redlinesOk = run.kind === "live" || !!(sample && sampleById(run.followId) && sample.replay && sample.replay.redlines);
+  if (redlinesOk) {
+    actions.append(h("button", { class: "btn btn-quiet", type: "button", onClick: async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      const r = await api.downloadRedlines(run.followId);
+      b.disabled = false;
+      toast(r.ok ? "Redlines downloaded" : r.message);
+    } }, icon("download-simple"), "Download redlines (.docx)"));
+  }
+  wrap.append(actions);
+  if (p) wrap.append(fixResult(c, p));
+
+  if (parts.email) {
+    const mail = h("div", { class: "mail" });
+    mail.textContent = parts.email;
+    wrap.append(h("div", { class: "field" },
+      h("div", { class: "field-row" }, h("span", { class: "field-label" }, "Email to the client"),
+        h("button", { class: "btn btn-ghost btn-sm", type: "button", onClick: () => copy(parts.email) }, icon("copy"), "Copy email")),
+      mail));
+  }
+  const timing = [];
+  if (typeof t.ttft_content_s === "number") timing.push(`first words in ${fmtWall(t.ttft_content_s)}`);
+  if (typeof t.wall_s === "number") timing.push(`done in ${fmtWall(t.wall_s)}`);
+  wrap.append(h("p", { class: "small muted" },
+    `Drafted by DeepSeek${timing.length ? ": " + timing.join(", ") : ""}.`,
+    meta.recorded_replay ? " Recorded replay." : "",
+    " An AI draft for discussion, not legal advice."));
+  return wrap;
+}
+
+function copy(text) {
+  if (!navigator.clipboard) { toast("Copy isn't available here. Select the text instead."); return; }
+  navigator.clipboard.writeText(text).then(() => toast("Email copied"), () => toast("Couldn't copy. Select the text instead."));
+}
+
+export function draft(run, cid) {
+  const c = run.checks[cid];
+  if (!c || !isConcern(c) || !run.stage.done) return;
+  const prev = run.advice[cid];
+  if (prev && (prev.status === "streaming" || prev.status === "done")) return;
+  const a = { status: "streaming", text: "", rev: (prev ? prev.rev : 0) + 1, meta: null };
+  run.advice[cid] = a;
+  emit("advice");
+  const id = `${run.uid}|${cid}`;
+  const bump = () => { a.rev++; emit("advice"); };
+  const s = api.sse(api.negotiateUrl(run.followId, cid), {
+    meta: (d) => { a.meta = d; },
+    delta: (d) => {
+      a.text += (d && d.text) || "";
+      if (liveBox.id === id && liveBox.el && liveBox.el.isConnected) {
+        liveBox.el.textContent = a.text;
+        liveBox.el.scrollTop = liveBox.el.scrollHeight;
+      }
+    },
+    done: (d) => {
+      s.close();
+      a.status = "done";
+      a.parts = (d && d.parts) || {};
+      a.timing = (d && d.timing) || {};
+      a.truncated = !!(d && d.truncated);
+      a.wording = a.parts.counter_wording || "";
+      a.stored = a.wording;
+      bump();
+    },
+    error: (d) => { a.status = "error"; a.message = (d && d.message) || "The draft failed."; bump(); },
+    live_only: (d) => { s.close(); a.status = "live_only"; a.message = d && d.message; bump(); },
+    onDrop: () => { if (a.status === "streaming") { a.status = "error"; a.message = "The connection dropped before the draft finished."; bump(); } },
+  });
+}
+
+/* ================= fix loop ================= */
+
+async function testWording(run, cid) {
+  const a = run.advice[cid];
+  const wording = ((a && a.wording) || "").trim();
+  if (!wording) { toast("Add some wording first."); return; }
+  const custom = wording !== ((a && a.stored) || "").trim();
+  const prev = run.previews[cid];
+  const p = { status: "loading", rev: (prev ? prev.rev : 0) + 1 };
+  run.previews[cid] = p;
+  emit("preview");
+  const res = await api.postPreview(run.followId, cid, custom ? wording : null);
+  if (res.ok && api.isLiveOnly(res.body)) { p.status = "live_only"; p.message = res.body.message; }
+  else if (res.ok && res.body && res.body.verdict) { p.status = "done"; p.result = res.body; }
+  else { p.status = "error"; p.message = (res.body && (res.body.detail || res.body.message)) || "Rune couldn't score this wording. Try again."; }
+  p.rev++;
+  emit("preview");
+}
+
+function fixResult(c, p) {
+  if (p.status === "loading") return h("p", { class: "fix-wait muted" }, "Rune is scoring the contract with this wording…");
+  if (p.status === "live_only") return h("div", { class: "note" }, icon("info"), h("p", null, p.message || "Testing your own wording needs live mode."));
+  if (p.status === "error") return h("div", { class: "note note-risk" }, icon("warning-circle"), h("p", null, p.message));
+  const r = p.result;
+  const tone = r.verdict === "improved" ? "ok" : r.verdict === "worse" ? "risk" : "flat";
+  const ic = r.verdict === "improved" ? icon("check-circle", "fill") : r.verdict === "worse" ? icon("warning-circle", "fill") : icon("minus-circle", "fill");
+  const risks = (r.side_effects || []).filter((s) => s.polarity === "risk");
+  const prots = (r.side_effects || []).filter((s) => s.polarity === "protective");
+  const lowerBetter = r.polarity !== "protective";
+  return h("div", { class: `fix fix-${tone}` },
+    h("p", { class: "fix-label" }, ic, h("span", null, r.label)),
+    bar(r),
+    h("p", { class: "fix-nums num" },
+      `${fmtP(r.p_before)} → ${fmtP(r.p_after)}, ${BAND_NAME[r.band_before] || r.band_before} → ${BAND_NAME[r.band_after] || r.band_after}`),
+    h("p", { class: "small muted" }, `Rune's score from 0 to 1. ${lowerBetter ? "Lower is better for a risk." : "Higher is better for a protection."} The shaded zone is Rune's measured run-to-run noise.`),
+    risks.length ? h("div", { class: "fx" }, h("span", { class: "small" }, "May add risk:"), ...risks.map((s) => h("span", { class: "tag tag-dashed" }, s.name))) : null,
+    prots.length ? h("div", { class: "fx" }, h("span", { class: "small" }, "May weaken protection:"), ...prots.map((s) => h("span", { class: "tag tag-dashed" }, s.name))) : null,
+    (risks.length || prots.length) ? h("p", { class: "small muted" }, "Side effects can include Rune's run-to-run noise.") : null,
+    h("p", { class: "fix-disclaimer" }, r.disclaimer || "Rune's preview score with this wording. Not legal advice."),
+    h("p", { class: "small muted" },
+      `Wall time ${fmtWall(r.wall_time_s)}${r.cached ? ", already scored, so no new call" : ""}.`,
+      r.recorded_replay && r.note ? ` Recorded replay: ${r.note}.` : ""),
+  );
+}
+
+function bar(r) {
+  const pct = (x) => `${(Math.max(0, Math.min(1, x)) * 100).toFixed(2)}%`;
+  const db = typeof r.deadband === "number" ? r.deadband : 0;
+  const lo = Math.max(0, r.p_before - db), hi = Math.min(1, r.p_before + db);
+  const a = Math.min(r.p_before, r.p_after), b = Math.max(r.p_before, r.p_after);
+  return h("div", { class: "fixbar", role: "img", "aria-label": `Rune score moved from ${fmtP(r.p_before)} to ${fmtP(r.p_after)}` },
+    h("div", { class: "fixbar-track" },
+      h("span", { class: "fixbar-noise", style: { left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` } }),
+      h("span", { class: "fixbar-move", style: { left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` } }),
+      h("span", { class: "fixbar-dot is-before", style: { left: pct(r.p_before) } }),
+      h("span", { class: "fixbar-dot is-after", style: { left: pct(r.p_after) } })),
+    h("div", { class: "fixbar-scale" }, h("span", null, "0"), h("span", { class: "fixbar-key" }, h("i", { class: "k-before" }), "before", h("i", { class: "k-after" }), "after"), h("span", null, "1")),
+  );
+}

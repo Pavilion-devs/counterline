@@ -1,0 +1,85 @@
+/* Design tokens ("Sky desk"). Text colours are checked for WCAG AA contrast.
+   Components use these names only; no raw hex outside this file. */
+:root {
+  /* backdrop and surfaces */
+  --sky-1: #96C3EE;
+  --sky-2: #B3D2F4;
+  --sky-3: #C9E0F7;
+  --panel: #E5F0FE;
+  --card: #FFFFFF;
+  --preview: #EDEFF1;
+  --row-hover: #F6F8FB;
+  --row-open: #F3F5F9;
+  --line: #DCE4EE;
+
+  /* text */
+  --ink: #1E1F21;          /* 16.49:1 on card, 14.32:1 on panel */
+  --ink-muted: #5B6670;    /* 5.87:1 on card */
+  --on-dark: #FFFFFF;
+
+  /* controls */
+  --pill-active: #303030;  /* active nav pill, white text 13.2:1 */
+  --lime: #D2EE25;         /* the one primary action per screen */
+  --lime-press: #C2DE16;
+  --on-lime: #1E2400;      /* 12.23:1 on lime */
+  --icon-chip: #CDE1FC;
+  --icon-chip-hover: #B9D4FA;
+  --upload: #DFE8F3;
+  --upload-dash: #8AA7C8;
+  --focus: #1F5FBF;
+
+  /* status: pill fill / pill text / highlighter tint */
+  --risk-fill: #FED1D0;  --risk-ink: #A11D16;  --risk-tint: #FDE4E3;
+  --ask-fill: #F9EEC4;   --ask-ink: #7A5200;   --ask-tint: #FBF1CC;
+  --ok-fill: #E4EEC9;    --ok-ink: #3F5A0A;    --ok-tint: #E8F2D2;
+  --info-fill: #DCE9FB;  --info-ink: #24466F;  --info-tint: #E6EFFC;
+  --muted-fill: #EEF1F5; --muted-ink: #5B6670;
+  --hint-wash: #EAF2FD;
+
+  /* quick-action tiles */
+  --tile-blue: #D8E7FC;   --tile-blue-ink: #2B5C9C;
+  --tile-green: #E4EEC9;  --tile-green-ink: #3F5A0A;
+  --tile-teal: #D7EEEA;   --tile-teal-ink: #1F5E57;
+  --tile-yellow: #F9EEC4; --tile-yellow-ink: #7A5200;
+
+  /* charts: emphasis = one blue, context grey (validated with the dataviz checks) */
+  --chart-hi: #2B5C9C;
+  --chart-context: #8592A1;
+  --chart-ok: #4F7A12;
+  --chart-bad: #B3261E;
+  --chart-flat: #B4BFCB;
+
+  /* type: one UI family plus one document serif */
+  --font-ui: "Satoshi", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-doc: "Literata", Georgia, "Times New Roman", serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.5rem;
+
+  /* space */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* shape */
+  --r-pill: 999px;
+  --r-frame: 32px;
+  --r-card: 24px;
+  --r-row: 16px;
+  --r-inner: 12px;
+
+  --shadow-card: 0 1px 2px rgb(30 31 33 / 0.04), 0 6px 20px rgb(36 70 111 / 0.06);
+  --shadow-pop: 0 16px 48px rgb(36 70 111 / 0.20);
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 160ms;
+  --t-med: 240ms;
+}
+
+html[data-font="figtree"] {
+  --font-ui: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
