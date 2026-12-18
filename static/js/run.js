@@ -20,7 +20,12 @@ const cap = (w) => w.charAt(0) + w.slice(1).toLowerCase();
  *  careful reading of the CUAD file name (never a guess at a truncated word). */
 export function sampleTitle(s) {
   if (!s) return { title: "Recorded sample", sub: "" };
-  if (s.display_title) return { title: s.display_title, sub: s.blurb || "" };
+  if (s.display_title) {
+    // "Service agreement between A and B." → "Between A and B" (the title already names the type)
+    const blurb = String(s.blurb || "").trim().replace(/\.+$/, "");
+    const parties = (blurb.match(/\bbetween (.+)$/i) || [])[1];
+    return { title: s.display_title, sub: parties ? `Between ${parties}` : blurb };
+  }
   const raw = String(s.title || s.id);
   const head = raw.split(/[-_]EX-|-EX-/)[0].split("_")[0];
   const year = (raw.match(/(?:19|20)\d\d/) || [""])[0];

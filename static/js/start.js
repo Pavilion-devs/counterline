@@ -32,7 +32,7 @@ export function mount(view) {
   store.samples.forEach((s, i) => {
     if (!s.replay || !s.replay.stream) return;
     const t = sampleTitle(s);
-    const facts = [t.sub, `${fmtInt(s.chars || 0)} characters`].filter(Boolean).join(", ");
+    const facts = [t.sub, `${fmtInt(s.chars || 0)} characters`].filter(Boolean).join(". ");
     tiles.append(h("button", { class: "tile", type: "button", onClick: () => { startReplay(s.id); go(`#/review/${encodeURIComponent(s.id)}`); } },
       h("span", { class: `tile-icon ${TILE_TINTS[i % TILE_TINTS.length]}` }, icon(tileIcon(s), "duotone")),
       h("span", { class: "tile-text" }, h("span", { class: "tile-title" }, t.title), h("span", { class: "tile-sub" }, facts)),

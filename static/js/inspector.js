@@ -235,6 +235,7 @@ function fixResult(c, p) {
     h("p", { class: "fix-nums num" },
       `${fmtP(r.p_before)} → ${fmtP(r.p_after)}, ${BAND_NAME[r.band_before] || r.band_before} → ${BAND_NAME[r.band_after] || r.band_after}`),
     h("p", { class: "small muted" }, `Rune's score from 0 to 1. ${lowerBetter ? "Lower is better for a risk." : "Higher is better for a protection."} The shaded zone is Rune's measured run-to-run noise.`),
+    freshNote(c, r),
     risks.length ? h("div", { class: "fx" }, h("span", { class: "small" }, "May add risk:"), ...risks.map((s) => h("span", { class: "tag tag-dashed" }, s.name))) : null,
     prots.length ? h("div", { class: "fx" }, h("span", { class: "small" }, "May weaken protection:"), ...prots.map((s) => h("span", { class: "tag tag-dashed" }, s.name))) : null,
     (risks.length || prots.length) ? h("p", { class: "small muted" }, "Side effects can include Rune's run-to-run noise.") : null,
@@ -243,6 +244,16 @@ function fixResult(c, p) {
       `Wall time ${fmtWall(r.wall_time_s)}${r.cached ? ", already scored, so no new call" : ""}.`,
       r.recorded_replay && r.note ? ` Recorded replay: ${r.note}.` : ""),
   );
+}
+
+// "before" is a fresh Rune run, not the board's stored score; say so when they differ
+function freshNote(c, r) {
+  if (typeof c.p !== "number" || typeof r.p_before !== "number" || fmtP(c.p) === fmtP(r.p_before)) return null;
+  const gap = Math.abs(c.p - r.p_before);
+  const db = typeof r.deadband === "number" ? r.deadband : 0;
+  return h("p", { class: "small muted" },
+    `Why “before” isn't the board's ${fmtP(c.p)}: this test scores the contract twice from scratch, side by side, once as it is and once with the new wording.`,
+    db && gap <= db ? " The gap is within Rune's run-to-run noise." : "");
 }
 
 function bar(r) {

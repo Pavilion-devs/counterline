@@ -140,11 +140,13 @@ function resetFor(run) {
 
 function renderHead(run) {
   ui.title.textContent = run.title || "Contract";
+  ui.title.title = run.title || "";
   const bits = [];
   if (run.kind === "replay") bits.push(run.recordedOn ? `Recorded replay of a live run on ${run.recordedOn}` : "Recorded replay of a live run");
   else bits.push("Live analysis");
-  if (run.subtitle && !/^\d{4}$/.test(run.subtitle)) bits.push(run.subtitle);
+  if (run.subtitle && !/^\d{4}$/.test(run.subtitle)) bits.push(String(run.subtitle).replace(/\.+$/, ""));
   ui.sub.textContent = bits.join(". ") + ".";
+  ui.sub.title = ui.sub.textContent;
   ui.docName.textContent = run.sections.length ? `${run.sections.length} sections` : "";
   ui.makeV2.hidden = !(run.kind === "live" && !run.isV2 && run.stage.done && !run.fatal);
   ui.makeV2.href = `#/compare/${encodeURIComponent(run.id)}`;

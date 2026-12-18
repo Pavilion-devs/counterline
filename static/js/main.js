@@ -8,15 +8,6 @@ import * as Compare from "./compare.js";
 import * as Benchmark from "./benchmark.js";
 import * as How from "./howto.js";
 
-// UI font: Satoshi by default; ?font=figtree switches (for the side-by-side pick).
-(() => {
-  const q = new URLSearchParams(location.search).get("font");
-  try { if (q) localStorage.setItem("font", q); } catch {}
-  let f = q;
-  try { f = f || localStorage.getItem("font"); } catch {}
-  if (f === "figtree") document.documentElement.dataset.font = "figtree";
-})();
-
 function updateChrome() {
   const run = store.run;
 

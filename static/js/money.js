@@ -41,7 +41,8 @@ const toValue = (s) => Math.round(10 ** (V_MIN + (s / 1000) * (V_MAX - V_MIN)) /
 const toSlider = (v) => Math.round(((Math.log10(v) - V_MIN) / (V_MAX - V_MIN)) * 1000);
 
 export function render(slot, run) {
-  if (!run || run.fatal || run.liveOnly || run.stage.board !== "done") { slot.replaceChildren(); slot._uid = null; return; }
+  // the strip is drawn as soon as a run starts and keeps its size, so nothing below it jumps when numbers land
+  if (!run || run.fatal || run.liveOnly) { slot.replaceChildren(); slot._uid = null; return; }
   const m = (run.money ||= { open: false, rev: 0, total: null, months: null, computed: null, error: "" });
   if (slot._uid !== run.uid) { slot._uid = run.uid; slot._refs = skeleton(slot, run, m); slot._key = ""; }
   const key = [run.stage.numbers, m.open, m.rev].join("|");

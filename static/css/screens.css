@@ -7,7 +7,7 @@
 .samples-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); padding: 0 var(--s-2) var(--s-3); flex-wrap: wrap; }
 .samples-head h2 { font-size: var(--fs-lg); font-weight: 700; }
 .samples-head p { font-size: var(--fs-sm); color: var(--ink-muted); }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
 
 .start-grid { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; gap: var(--s-4); align-items: stretch; }
 .upload-card, .preview-card { display: flex; flex-direction: column; }
@@ -277,9 +277,6 @@ mark.hl-info.is-selected { background: var(--info-fill); }
   .doc-foot { grid-template-columns: 1fr auto; }
   .doc-foot .sel { grid-column: 1 / -1; }
 }
-@media (max-width: 1180px) and (min-width: 861px) {
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 /* ================= simple pages ================= */
 .page-wrap { max-width: 860px; margin: 0 auto; padding: var(--s-5) var(--s-2) var(--s-7); display: flex; flex-direction: column; gap: var(--s-5); }
@@ -311,6 +308,7 @@ mark.hl-info.is-selected { background: var(--info-fill); }
 .mcard-title { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700; min-height: 24px; }
 .mcard-title > i { font-size: 18px; color: var(--tile-blue-ink); }
 .mcard-flag { margin-left: auto; }
+.mcard-body { min-height: calc(2 * 1.4 * var(--fs-sm)); }
 .mcard-text { font-size: var(--fs-sm); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mcard-note { display: flex; gap: 4px; align-items: flex-start; font-size: var(--fs-xs); font-weight: 600; color: var(--ask-ink); margin-top: 2px; }
 .mcard-note i { font-size: 14px; margin-top: 1px; }
@@ -499,3 +497,15 @@ details.chart-card[open] > summary h2::after { content: " −"; }
 }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bench-grid { grid-template-columns: 1fr; } }
 @media (max-width: 860px) { .kpis { grid-template-columns: 1fr; } .kpi-value { font-size: var(--fs-3xl); } }
+
+/* short laptop screens (e.g. 1280×720): keep the contract pane tall enough to read */
+@media (max-height: 760px) and (min-width: 861px) {
+  .review-head { flex-wrap: nowrap; }
+  .review-title { flex: 1; min-width: 0; }
+  .review-title h1 { font-size: var(--fs-xl); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .review-title p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .review-head > .progress { flex: none; flex-wrap: nowrap; }
+  .mcard { padding: 6px var(--s-4) var(--s-2); }
+  .mcard-text { -webkit-line-clamp: 1; }
+  .mcard-body { min-height: calc(1.4 * var(--fs-sm)); }
+}

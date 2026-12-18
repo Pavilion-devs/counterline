@@ -87,7 +87,8 @@ function render(wrap, b) {
   kids.push(h("div", { class: "bench-grid" }, ...second));
 
   /* calibration + tables */
-  kids.push(h("div", { class: "bench-grid" }, calibrationCard(b.calibration), armsTable(m, ops, speed)));
+  kids.push(h("div", { class: "bench-grid" }, locationCard(m.glm_low, ops.glm_low), calibrationCard(b.calibration)));
+  kids.push(armsTable(m, ops, speed));
   kids.push(perCheckCard(m));
   kids.push(h("p", { class: "small muted" }, `Detection, precision and recall use the ${n} contracts where every arm returned a readable answer. Speed and cost use all ${b.contracts_benchmarked}.`));
 
@@ -134,6 +135,20 @@ function fixCard(f) {
       typeof f.side_effect_rate === "number" ? h("p", { class: "small" }, `Side effects: ${f.total_side_effects} flags out of ${f.non_target_checks} other-check scores (${(f.side_effect_rate * 100).toFixed(1)}%). These can include Rune's run-to-run noise.`) : null,
       typeof f.wall_time_s_median === "number" ? h("p", { class: "small" }, `Median wall time ${f.wall_time_s_median} s per preview.`) : null,
       h("p", { class: "small muted" }, "Rune scores how the wording reads, not its legal effect, so a better score is a preview, not a guarantee.")));
+}
+
+// GLM's cited section vs the section after code finds the quote in the contract
+function locationCard(arm, op) {
+  const loc = arm && arm.location;
+  if (!loc || typeof loc.raw_conditional_top1 !== "number" || typeof loc.verified_conditional_top1 !== "number") return null;
+  const rows = [
+    { key: "raw", label: "Section as GLM 5.3 Flash cited it", v: loc.raw_conditional_top1, tipText: `As cited: ${pct(loc.raw_conditional_top1)} in the right section` },
+    { key: "verified", label: "After the code check", v: loc.verified_conditional_top1, tipText: `After the code check: ${pct(loc.verified_conditional_top1)} in the right section` },
+  ];
+  const wrong = op && typeof op.citation_corrected_rate === "number" ? pct(op.citation_corrected_rate) : null;
+  return chartCard("Quoting the right section",
+    `${wrong ? `GLM 5.3 Flash alone cites the wrong section on ${wrong} of its quotes. ` : ""}Code finds every quote in the contract and corrects the section. Measured on the ${loc.n_arm_true_positive} clauses it found correctly.`,
+    bars(rows, { max: 1, hi: "verified", fmt: pct }));
 }
 
 function calibrationCard(cal) {

@@ -79,7 +79,3 @@
   --t-fast: 160ms;
   --t-med: 240ms;
 }
-
-html[data-font="figtree"] {
-  --font-ui: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
