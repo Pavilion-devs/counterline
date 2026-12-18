@@ -164,24 +164,34 @@ async def replay(sample_id: str):
 
 class WhatIfRequest(BaseModel):
     """Recompute money + what-ifs for the sliders. `fields` is the `numbers` event's
-    fields (live or replay); only entries with status "verified" are used. `flags`
-    are the board's CONFIRMED checks. Pure arithmetic: no model call."""
+    fields (live or replay); only entries with status "verified" are used.
+    `confirmed_checks` / `ask_lawyer_checks` are the board's CONFIRMED / ASK_A_LAWYER
+    check IDs (CONFIRMED wins if a check is in both). Pure arithmetic: no model call."""
     fields: dict = {}
     confirmed_checks: list[str] = []
+    ask_lawyer_checks: list[str] = []
     overrides: dict = {}
 
 
 @app.post("/api/whatif")
 async def whatif(req: WhatIfRequest):
-    rows = {cid: {"bucket": "CONFIRMED"} for cid in req.confirmed_checks}
-    inp = numbers.apply_overrides(numbers.to_inputs(req.fields, rows), {
-        k: v for k, v in req.overrides.items() if k in ("total_value", "duration_months")})
-    for k in ("total_value", "duration_months"):
-        v = req.overrides.get(k)
-        if v is not None and not (isinstance(v, (int, float)) and 0 < v < 1e10):
-            raise HTTPException(status_code=400, detail=f"{k} must be a positive number")
-    return JSONResponse({"computed": money.compute_all(inp, date.today()),
-                         "overrides": {k: v for k, v in req.overrides.items() if k in ("total_value", "duration_months")}})
+    # validate everything BEFORE any arithmetic: bad input is a 400, never a 500 (review #1)
+    try:
+        overrides = numbers.validate_overrides(req.overrides)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+    _, bad = numbers.clean_fields(req.fields)
+    if bad:
+        raise HTTPException(status_code=400, detail=f"malformed or out-of-range verified field(s): {', '.join(bad)}")
+    rows = {cid: {"bucket": "ASK_A_LAWYER"} for cid in req.ask_lawyer_checks}
+    rows.update({cid: {"bucket": "CONFIRMED"} for cid in req.confirmed_checks})
+    inp = numbers.apply_overrides(numbers.to_inputs(req.fields, rows), overrides)
+    try:
+        computed = money.compute_all(inp, date.today())
+        body = json.dumps({"computed": computed, "overrides": overrides}, allow_nan=False)
+    except (OverflowError, ValueError):
+        raise HTTPException(status_code=400, detail="these values can't be computed (out of range)") from None
+    return Response(body, media_type="application/json")
 
 
 @app.get("/api/negotiate/{doc_id}/{check_id}")
@@ -248,7 +258,8 @@ async def benchmark():
 
 
 def _sse(event: str, data: dict) -> str:
-    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+    # allow_nan=False: NaN/Infinity aren't JSON and would break JSON.parse in the browser (review #2)
+    return f"event: {event}\ndata: {json.dumps(data, allow_nan=False)}\n\n"
 
 
 # Static single-page UI (no build step). Mounted last so /api and /health win.

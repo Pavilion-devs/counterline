@@ -11,7 +11,11 @@ Inputs (all optional, all verified upstream):
   notice_days           notice to stop a renewal
   renewal_term_months   length of each renewal
   start_date            ISO date
-Plus booleans from the board: uncapped_confirmed, ip_before_payment_confirmed, kill_fee_confirmed.
+Plus booleans from the board: uncapped_confirmed, uncapped_ask_lawyer, ip_before_payment_confirmed,
+kill_fee_confirmed.
+
+Scope (M5a.1, review #13): numbers are verified per quote in code, NOT recall-benchmarked;
+USD only; a month is 30 days for net-N and a week is 52/12 of a month.
 """
 from __future__ import annotations
 
@@ -21,6 +25,10 @@ from datetime import date
 
 DAYS_PER_MONTH = 30          # a deliberate simplification: "net-N ≈ N/30 months"
 CLAIM_AMOUNT = 250_000       # the default what-if claim
+MAX_RENEWAL_STEPS = 600      # renewals rolled forward one by one before jumping ahead in bulk
+
+UNCAPPED_REVIEW_CAVEAT = ("A possible uncapped-liability clause is flagged for lawyer review: "
+                          "carve-outs may exceed this cap.")
 
 
 @dataclass
@@ -35,6 +43,7 @@ class Inputs:
     renewal_term_months: float | None = None
     start_date: date | None = None
     uncapped_confirmed: bool = False
+    uncapped_ask_lawyer: bool = False  # Uncapped Liability is ASK_A_LAWYER on the board (review #7)
     ip_before_payment_confirmed: bool = False
     kill_fee_confirmed: bool = False
     auto_renew: bool = False        # a verified quote shows the renewal is automatic
@@ -105,20 +114,39 @@ def renewal_line(inp: Inputs, today: date) -> dict:
     missing = _need(inp, "start_date", "duration_months", "notice_days", "renewal_term_months")
     if missing:
         return {"id": "renewal", "available": False, "missing": missing}
-    end = add_months(inp.start_date, inp.duration_months)
-    renewals = 0
-    while date.fromordinal(end.toordinal() - int(inp.notice_days)) < today and renewals < 200:
-        end = add_months(end, inp.renewal_term_months)
-        renewals += 1
-    deadline = date.fromordinal(end.toordinal() - int(inp.notice_days))
+    bad = [n for n in ("duration_months", "notice_days", "renewal_term_months") if getattr(inp, n) <= 0]
+    if bad:
+        return {"id": "renewal", "available": False, "missing": [f"a positive {n}" for n in bad]}
+    try:
+        end = add_months(inp.start_date, inp.duration_months)
+        renewals = 0
+        while date.fromordinal(end.toordinal() - int(inp.notice_days)) < today:
+            if renewals >= MAX_RENEWAL_STEPS:
+                # jump ahead in whole renewal terms instead of looping (review #9)
+                skip = max(1, int((today - end).days / (inp.renewal_term_months * DAYS_PER_MONTH)) - 1)
+                end = add_months(end, inp.renewal_term_months * skip)
+                renewals += skip
+            nxt = add_months(end, inp.renewal_term_months)
+            if nxt <= end:       # a renewal shorter than a day never advances
+                return {"id": "renewal", "available": False, "missing": ["a renewal term of at least one day"]}
+            end = nxt
+            renewals += 1
+        deadline = date.fromordinal(end.toordinal() - int(inp.notice_days))
+    except (OverflowError, ValueError):
+        return {"id": "renewal", "available": False, "missing": ["dates within a computable range"]}
     n = _num(inp.renewal_term_months)
+    months = f"{n} month{'s' if n != '1' else ''}"
+    if inp.auto_renew:
+        text = f"Cancel by {deadline.isoformat()} or it renews for {months}."
+    else:
+        text = (f"Renewal decision due by {deadline.isoformat()} ({_num(inp.notice_days)} days before the term ends "
+                f"on {end.isoformat()}); a renewal runs {months}.")
+    if renewals:
+        text += (f" (Assumes {renewals} earlier renewal{'s' if renewals != 1 else ''} "
+                 f"{'happened' if inp.auto_renew else 'were exercised'}.)")
     return {"id": "renewal", "available": True, "deadline": deadline.isoformat(), "term_end": end.isoformat(),
             "renewal_months": inp.renewal_term_months, "renewals_already_passed": renewals,
-            "days_left": (deadline - today).days, "auto_renew": inp.auto_renew,
-            "text": (f"Cancel by {deadline.isoformat()} or it renews for {n} month{'s' if n != '1' else ''}."
-                     if inp.auto_renew else
-                     f"Renewal decision due by {deadline.isoformat()} ({_num(inp.notice_days)} days before the term ends "
-                     f"on {end.isoformat()}); a renewal runs {n} month{'s' if n != '1' else ''}.")}
+            "days_left": (deadline - today).days, "auto_renew": inp.auto_renew, "text": text}
 
 
 def liability_line(inp: Inputs) -> dict:
@@ -126,21 +154,30 @@ def liability_line(inp: Inputs) -> dict:
     tv = total_value(inp)
     cap = cap_amount(inp)
     if inp.uncapped_confirmed:
-        if tv is None:
-            return {"id": "liability", "available": True, "uncapped": True, "fee_total": None,
-                    "text": "Liability is uncapped (confirmed clause). The contract value couldn't be verified, so no ratio."}
-        return {"id": "liability", "available": True, "uncapped": True, "fee_total": tv,
-                "text": f"Liability uncapped vs a fee of {_usd(tv)}."}
-    if cap is not None and tv:
-        ratio = cap / tv
-        return {"id": "liability", "available": True, "uncapped": False, "cap": cap, "fee_total": tv, "cap_to_fee": ratio,
-                "text": f"Liability cap {_usd(cap)} = {ratio:.2f}× the contract value of {_usd(tv)}."}
-    missing = []
-    if cap is None:
-        missing.append("liability cap")
-    if tv is None:
-        missing.append("contract value")
-    return {"id": "liability", "available": False, "missing": missing}
+        text = (f"Liability uncapped vs a fee of {_usd(tv)}." if tv is not None else
+                "Liability is uncapped (confirmed clause). The contract value couldn't be verified, so no ratio.")
+        out = {"id": "liability", "available": True, "uncapped": True, "fee_total": tv, "text": text}
+        if cap is not None:   # both exist: a general cap with an uncapped carve-out (review #7)
+            out["cap"] = cap
+            out["text"] += (f" A general cap of {_usd(cap)} is also stated, but the confirmed uncapped "
+                            "clause sits outside it.")
+        return out
+    caveat = UNCAPPED_REVIEW_CAVEAT if inp.uncapped_ask_lawyer else None
+    if cap is not None:
+        out = {"id": "liability", "available": True, "uncapped": False, "cap": cap, "fee_total": tv}
+        if tv:
+            out["cap_to_fee"] = cap / tv
+            out["text"] = f"Liability cap {_usd(cap)} = {cap / tv:.2f}× the contract value of {_usd(tv)}."
+        else:
+            out["text"] = f"Liability cap {_usd(cap)} (contract value not verified, so no ratio)."
+        if caveat:
+            out["caveat"] = caveat
+            out["text"] += " " + caveat
+        return out
+    out = {"id": "liability", "available": False, "missing": ["liability cap"] + ([] if tv is not None else ["contract value"])}
+    if caveat:
+        out["note"] = "A possible uncapped-liability clause is flagged for lawyer review."
+    return out
 
 
 def payment_line(inp: Inputs) -> dict:
@@ -151,12 +188,22 @@ def payment_line(inp: Inputs) -> dict:
     m = monthly_fee(inp)
     out = {"id": "payment", "available": True, "payment_days": inp.payment_days, "months_outstanding": months}
     if m is not None:
-        out["amount_outstanding"] = m * months
+        amt, capped = _cap_at_contract(m * months, inp)
+        out["amount_outstanding"], out["capped_at_contract_value"] = amt, capped
         out["text"] = (f"Net-{_num(inp.payment_days)} ≈ {months:.1f} months of unpaid work outstanding "
-                       f"(≈ {_usd(m * months)} at {_usd(m)}/month).")
+                       + (f"(up to {_usd(amt)}, the full contract)." if capped else
+                          f"(≈ {_usd(amt)} at {_usd(m)}/month)."))
     else:
         out["text"] = f"Net-{_num(inp.payment_days)} ≈ {months:.1f} months of unpaid work outstanding."
     return out
+
+
+def _cap_at_contract(amount: float, inp: Inputs) -> tuple[float, bool]:
+    """Unpaid work can't exceed what the whole contract pays (review #6)."""
+    tv = total_value(inp)
+    if tv is not None and amount > tv:
+        return tv, True
+    return amount, False
 
 
 # ---------------------------------------------------------------- what-ifs (4–6)
@@ -187,10 +234,11 @@ def whatif_pays_late(inp: Inputs, days_late: int = 90) -> dict:
     if missing:
         return {"id": "pays_90_late", "available": False, "missing": missing}
     days = inp.payment_days + days_late
-    owed = m * days / DAYS_PER_MONTH
+    owed, capped = _cap_at_contract(m * days / DAYS_PER_MONTH, inp)
+    amount = f"up to {_usd(owed)} (the full contract)" if capped else _usd(owed)
     return {"id": "pays_90_late", "available": True, "title": f"Client pays {days_late} days late",
-            "days_unpaid": days, "amount_outstanding": owed,
-            "text": f"You'd be carrying {_usd(owed)} of unpaid work for {_num(days)} days "
+            "days_unpaid": days, "amount_outstanding": owed, "capped_at_contract_value": capped,
+            "text": f"You'd be carrying {amount} of unpaid work for {_num(days)} days "
                     f"(net-{_num(inp.payment_days)} + {days_late} days late ≈ {days / DAYS_PER_MONTH:.1f} months)."}
 
 
@@ -207,8 +255,9 @@ def whatif_miss_notice(inp: Inputs, today: date, days_missed: int = 5) -> dict:
     if not inp.auto_renew:
         return {"id": "miss_renewal_notice", "available": False,
                 "missing": ["a verified automatic-renewal clause (this renewal looks optional)"]}
+    n = _num(inp.renewal_term_months)
     text = (f"Send notice on {missed_on.isoformat()} ({days_missed} days late) and you're in for another "
-            f"{_num(inp.renewal_term_months)} months; the next chance to leave is {next_deadline.isoformat()}.")
+            f"{n} month{'s' if n != '1' else ''}; the next chance to leave is {next_deadline.isoformat()}.")
     if committed is not None:
         text += f" That commits {_usd(committed)} of work at the current rate."
     return {"id": "miss_renewal_notice", "available": True, "title": f"Renewal notice missed by {days_missed} days",
@@ -224,9 +273,14 @@ def whatif_claim(inp: Inputs, claim: float = CLAIM_AMOUNT) -> dict:
     elif cap is not None:
         exposure, basis = min(claim, cap), "capped"
     else:
-        return {"id": "claim_250k", "available": False, "missing": ["liability cap (or a confirmed uncapped clause)"]}
+        out = {"id": "claim_250k", "available": False, "missing": ["liability cap (or a confirmed uncapped clause)"]}
+        if inp.uncapped_ask_lawyer:
+            out["note"] = "A possible uncapped-liability clause is flagged for lawyer review."
+        return out
     out = {"id": "claim_250k", "available": True, "title": f"A {_usd(claim)} claim",
            "claim": claim, "exposure": exposure, "basis": basis}
+    if cap is not None:
+        out["cap"] = cap
     if tv:
         out["exposure_to_fee"] = exposure / tv
         times = f" — {exposure / tv:.1f}× what the contract pays you ({_usd(tv)})"
@@ -234,8 +288,15 @@ def whatif_claim(inp: Inputs, claim: float = CLAIM_AMOUNT) -> dict:
         times = ""
     if basis == "uncapped":
         out["text"] = f"With liability uncapped, you could owe the full {_usd(claim)}{times}."
+        if cap is not None:
+            out["text"] += f" (The general {_usd(cap)} cap doesn't cover the uncapped clause.)"
     else:
         out["text"] = f"The cap limits you to {_usd(exposure)}{times}."
+        if inp.uncapped_ask_lawyer:
+            # never reassure while Uncapped Liability is unresolved: show both numbers
+            out["caveat"] = UNCAPPED_REVIEW_CAVEAT
+            out["exposure_if_uncapped"] = claim
+            out["text"] += f" {UNCAPPED_REVIEW_CAVEAT} If it applies, you could owe the full {_usd(claim)}."
     return out
 
 

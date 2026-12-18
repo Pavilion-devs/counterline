@@ -55,7 +55,7 @@ def test_renewal_line_rolls_forward_past_renewals():
     # term ends 2027-01-01; deadline 30 days earlier = 2026-12-02, already past -> next renewal
     assert r["available"] and r["renewals_already_passed"] == 1
     assert r["term_end"] == "2028-01-01" and r["deadline"] == "2027-12-02"
-    assert r["text"] == "Cancel by 2027-12-02 or it renews for 12 months."
+    assert r["text"] == "Cancel by 2027-12-02 or it renews for 12 months. (Assumes 1 earlier renewal happened.)"
 
 
 def test_renewal_line_missing_inputs():

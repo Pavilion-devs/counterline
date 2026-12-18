@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+import re
 from pathlib import Path
 
 from app.checks import by_id
@@ -21,6 +22,19 @@ BASE_ARMS = [("rune", "Rune alone"), ("glm_low", "GLM 5.3 Flash (low effort)"),
 CASCADES = [("cascade", "**Cascade, primary** (thresholds frozen before test)"),
             ("cascade_val", "Cascade + `no_escalation` fitted on train/val (shipped)"),
             ("cascade_retro", "_Retrospective:_ cascade + `no_escalation` fitted on test (upper bound)")]
+
+
+def _notes(t: dict) -> list[str]:
+    """Threshold notes as displayed: the uncapped T_lo is shown at the same safe-rounded
+    value as its column, and the ceiling note says it predates the val-fit no_escalation
+    (review polish; same wording tune.py now writes)."""
+    out = []
+    for n in t.get("notes", []):
+        n = re.sub(r"uncapped rule gave [\d.]+", f"uncapped rule gave {t.get('T_lo_uncapped')}", n)
+        n = n.replace("(mid band escalates everything)",
+                      "(before the val-fit no_escalation, the mid band escalated everything)")
+        out.append(n)
+    return out
 
 
 def f(x, digits=2):
@@ -91,7 +105,7 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
       "contains it. Both are shown: **as cited** by the model, and **after verification** in code.\n")
     w("| Arm | Joint top-1, as cited | Joint top-1, after verification | Conditional top-1, as cited | Conditional top-1, after verification |")
     w("|---|---|---|---|---|")
-    for k, label in BASE_ARMS + CASCADES[:1]:
+    for k, label in BASE_ARMS + CASCADES[:2]:
         lo = common[k]["location"]
         w(f"| {label} | {pct(lo['raw_joint_top1'])} | {pct(lo['verified_joint_top1'])} | "
           f"{pct(lo['raw_conditional_top1'])} | {pct(lo['verified_conditional_top1'])} |")
@@ -141,6 +155,13 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
           f"{'yes' if v.get('no_escalation') else 'no'} | {m['mid_band_verified_n']} | {pct(m['mid_band_verified_precision'])} |")
     if ev:
         w(f"\nVal: {ev['val_n']} train contracts, {ev['glm_calls']} GLM calls, {money(ev['spend_usd'])}. {ev['rule']}.\n")
+        small = [(names[cid], v.get("escalated_n") or 0) for cid, v in ev.get("per_check", {}).items()
+                 if (v.get("escalated_n") or 0) < 5]
+        if small:
+            w("**Small samples:** " + "; ".join(
+                f"{nm}: {n} mid-band verified on val" + (" (the flag rests on very few items)" if n else
+                                                          " (nothing to measure; escalation left on)")
+                for nm, n in small) + ". Treat these flags as provisional.\n")
 
     # ---------------- uncapped liability error analysis
     ul = "CUAD_UNCAPPED_LIABILITY"
@@ -262,7 +283,7 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
     for cid, t in tune["per_check"].items():
         v = tune["val"][cid]
         w(f"| {names[cid]} | {t['T_gate']} | {t['T_lo']} | {t.get('T_lo_uncapped', 'n/a')} | {t['T_flag']} | {t['T_hi']} | "
-          f"{f(v['recall_at_T_lo'])} ({tgt[by_id()[cid].severity]}) | {f(v['precision_at_T_hi'])} | {'; '.join(t.get('notes', [])) or ''} |")
+          f"{f(v['recall_at_T_lo'])} ({tgt[by_id()[cid].severity]}) | {f(v['precision_at_T_hi'])} | {'; '.join(_notes(t)) or ''} |")
     w("")
 
     # ---------------- spend

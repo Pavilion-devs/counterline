@@ -93,9 +93,10 @@ def fit_check(scores: list[float], gold: list[bool], severity: str) -> dict:
     t_flag = f1_threshold
     notes = []
     if t_lo < t_lo_literal:
-        notes.append(f"T_lo capped at {T_LO_CAP} (uncapped rule gave {round(t_lo_literal, 4)})")
+        notes.append(f"T_lo capped at {T_LO_CAP} (uncapped rule gave {_floor4(t_lo_literal)})")
     if t_hi_hit is None:
-        notes.append("precision target never reached on tune; T_hi set to ceiling (mid band escalates everything)")
+        notes.append("precision target never reached on tune; T_hi set to ceiling "
+                     "(before the val-fit no_escalation, the mid band escalated everything)")
     if t_lo > t_hi:
         notes.append(f"T_lo {t_lo} > T_hi {t_hi}: T_hi raised to T_lo (no mid band)")
         t_hi = t_lo

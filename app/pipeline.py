@@ -4,6 +4,9 @@ after the board is out.
 
 `analyze_stream()` yields SSE-shaped events as they become ready:
   meta -> board -> hints -> [system2_error] -> confirm -> numbers -> done   (or `error`)
+`numbers` always has the same shape: {status: ok | extraction_failed | error, fields,
+computed (money.compute_all, board flags kept even on failure), scope, timings, cost_usd}
+(+ message on error, + changed_vs_v1 on a v2).
 With `prev_doc` (M5b, a v2 upload of the same contract):
   meta -> text_diff -> board -> hints -> confirm -> diff -> numbers -> done
 `analyze()` consumes the same generator and returns one result dict.
@@ -17,8 +20,9 @@ from __future__ import annotations
 
 import asyncio
 import time
+from datetime import date
 
-from . import config, diff as diffmod, numbers, rune, thresholds as th
+from . import config, diff as diffmod, money, numbers, rune, thresholds as th
 from .bucket import bucket
 from .checks import all_checks
 from .fw import FwClient, FwUsage
@@ -203,7 +207,10 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
         try:
             nums = await numbers.extract(fw, doc, session_id, rows=rows, usage=u4)
         except Exception as e:  # noqa: BLE001 - numbers are optional; the board and buckets stand
-            nums = {"status": "error", "message": f"{type(e).__name__}: {str(e)[:200]}", "fields": {}}
+            # same event shape as success: board-derived lines still computed (review #10)
+            nums = {"status": "error", "message": f"{type(e).__name__}: {str(e)[:200]}", "fields": {},
+                    "scope": numbers.SCOPE,
+                    "computed": money.compute_all(numbers.to_inputs({}, rows), date.today())}
             extra_errors.append(f"numbers: {type(e).__name__}")
         doc["numbers_fields"] = nums.get("fields", {})
         if prev_doc is not None and prev_doc.get("numbers_fields") is not None:

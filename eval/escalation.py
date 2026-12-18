@@ -39,7 +39,8 @@ async def collect(val_docs, scores) -> dict:
     if RAW.exists():
         for line in RAW.read_text().splitlines():
             r = json.loads(line)
-            done[r["title"]] = r
+            if not r.get("exception"):      # failed rows are retried on resume (review #14)
+                done[r["title"]] = r
     checks = list(cuad_checks())
     todo = []
     for d in val_docs:

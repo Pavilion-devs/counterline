@@ -52,6 +52,7 @@ Each model cites a section. `verify.py` then finds the quote in the contract tex
 | GLM 5.3 Flash (low effort) | 80.6% | 90.0% | 87.2% | 97.3% |
 | GLM 5.3 Flash (thinking) | 90.0% | 95.0% | 92.9% | 98.1% |
 | **Cascade, primary** (thresholds frozen before test) | 80.9% | 87.8% | 89.6% | 97.2% |
+| Cascade + `no_escalation` fitted on train/val (shipped) | 75.3% | 81.2% | 90.9% | 98.1% |
 
 _Joint_ = detected **and** in the right section, over all 320 gold positives. _Conditional_ = right section, over each arm's own true positives. Rune alone gives a Pass-2 hint, not a quote, so it has no verified column; its top-3 hint is right 79.7% joint / 88.5% conditional.
 
@@ -113,6 +114,8 @@ When Rune is unsure (T_lo ≤ p < T_hi) and GLM finds a verified quote, the item
 | Anti-Assignment | 0 | n/a | no | 0 | n/a |
 
 Val: 67 train contracts, 51 GLM calls, $0.0908. escalated precision < 0.8 -> no_escalation; no escalated items on val -> keep escalation.
+
+**Small samples:** Termination For Convenience: 4 mid-band verified on val (the flag rests on very few items); Renewal Term: 2 mid-band verified on val (the flag rests on very few items); Audit Rights: 0 mid-band verified on val (nothing to measure; escalation left on); Cap On Liability: 0 mid-band verified on val (nothing to measure; escalation left on); Governing Law: 0 mid-band verified on val (nothing to measure; escalation left on); Anti-Assignment: 0 mid-band verified on val (nothing to measure; escalation left on). Treat these flags as provisional.
 
 ### Why Uncapped Liability's F1 looks low
 
@@ -218,17 +221,17 @@ Fit on 295 train contracts, checked on 67 held-out train contracts. Test wasn't 
 | Check | T_gate | T_lo | T_lo uncapped | T_flag | T_hi | Val recall @ T_lo (target) | Val precision @ T_hi | Notes |
 |---|---|---|---|---|---|---|---|---|
 | Uncapped Liability | 0.06 | 0.06 | 0.06 | 0.148 | 0.881 | 0.82 (0.9) | 1.00 |  |
-| IP Ownership Assignment | 0.15 | 0.15 | 0.245 | 0.4073 | 0.983 | 0.91 (0.9) | 0.64 | T_lo capped at 0.15 (uncapped rule gave 0.2451) |
-| Non-Compete | 0.06 | 0.06 | 0.06 | 0.868 | 0.999 | 0.89 (0.9) | 1.00 | precision target never reached on tune; T_hi set to ceiling (mid band escalates everything) |
-| Exclusivity | 0.15 | 0.15 | 0.4687 | 0.905 | 0.986 | 1.00 (0.85) | 0.87 | T_lo capped at 0.15 (uncapped rule gave 0.4688) |
-| Termination For Convenience | 0.15 | 0.15 | 0.9525 | 0.881 | 0.881 | 0.95 (0.85) | 0.74 | T_lo capped at 0.15 (uncapped rule gave 0.9526) |
+| IP Ownership Assignment | 0.15 | 0.15 | 0.245 | 0.4073 | 0.983 | 0.91 (0.9) | 0.64 | T_lo capped at 0.15 (uncapped rule gave 0.245) |
+| Non-Compete | 0.06 | 0.06 | 0.06 | 0.868 | 0.999 | 0.89 (0.9) | 1.00 | precision target never reached on tune; T_hi set to ceiling (before the val-fit no_escalation, the mid band escalated everything) |
+| Exclusivity | 0.15 | 0.15 | 0.4687 | 0.905 | 0.986 | 1.00 (0.85) | 0.87 | T_lo capped at 0.15 (uncapped rule gave 0.4687) |
+| Termination For Convenience | 0.15 | 0.15 | 0.9525 | 0.881 | 0.881 | 0.95 (0.85) | 0.74 | T_lo capped at 0.15 (uncapped rule gave 0.9525) |
 | Renewal Term | 0.15 | 0.15 | 0.9579 | 0.321 | 0.321 | 0.87 (0.85) | 0.79 | T_lo capped at 0.15 (uncapped rule gave 0.9579) |
 | Liquidated Damages | 0.033 | 0.033 | 0.033 | 0.2689 | 0.993 | 1.00 (0.85) | 1.00 |  |
 | Audit Rights | 0.15 | 0.15 | 0.9579 | 0.15 | 0.15 | 0.88 (0.85) | 0.88 | T_lo capped at 0.15 (uncapped rule gave 0.9579); T_lo 0.15 > T_hi 0.026: T_hi raised to T_lo (no mid band) |
 | Cap On Liability | 0.0179 | 0.0179 | 0.0179 | 0.0179 | 0.03 | 0.97 (0.9) | 0.84 |  |
-| Notice Period To Terminate Renewal | 0.15 | 0.15 | 0.9626 | 0.852 | 0.852 | 1.00 (0.85) | 0.75 | T_lo capped at 0.15 (uncapped rule gave 0.9627) |
+| Notice Period To Terminate Renewal | 0.15 | 0.15 | 0.9626 | 0.852 | 0.852 | 1.00 (0.85) | 0.75 | T_lo capped at 0.15 (uncapped rule gave 0.9626) |
 | Governing Law | 0.15 | 0.15 | 0.999 | 0.15 | 0.15 | 1.00 (0.85) | 0.97 | T_lo capped at 0.15 (uncapped rule gave 0.999); T_lo 0.15 > T_hi 0.0001: T_hi raised to T_lo (no mid band) |
-| Anti-Assignment | 0.15 | 0.15 | 0.9875 | 0.15 | 0.15 | 1.00 (0.85) | 0.92 | T_lo capped at 0.15 (uncapped rule gave 0.9876); T_lo 0.15 > T_hi 0.054: T_hi raised to T_lo (no mid band) |
+| Anti-Assignment | 0.15 | 0.15 | 0.9875 | 0.15 | 0.15 | 1.00 (0.85) | 0.92 | T_lo capped at 0.15 (uncapped rule gave 0.9875); T_lo 0.15 > T_hi 0.054: T_hi raised to T_lo (no mid band) |
 
 ## Spend
 
