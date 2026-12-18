@@ -249,7 +249,7 @@ async def preview(fw: FwClient, doc: dict, check, row: dict, wording: str, db: f
     wall = time.monotonic() - t0
     p_before, p_after = pb.get(check.id), pa.get(check.id)
     if p_before is None or p_after is None:
-        raise PreviewUnavailable("Rune did not return a score for this check — try again.")
+        raise PreviewUnavailable("Rune did not return a score for this check: try again.")
 
     t = thresholds_for(check.id)
     v = judge(check.polarity, p_before, p_after, t, db)

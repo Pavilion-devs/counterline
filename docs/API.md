@@ -317,7 +317,7 @@ Response (200):
               "lines": [{"id": "liability", "available": true, "uncapped": true, "fee_total": 102000.0, "text": "Liability uncapped vs a fee of $102,000."}, …],
               "whatifs": [{"id": "claim_250k", "available": true, "title": "A $250,000 claim", "claim": 250000, "exposure": 250000,
                            "basis": "uncapped", "exposure_to_fee": 2.450980392156863,
-                           "text": "With liability uncapped, you could owe the full $250,000 — 2.5× what the contract pays you ($102,000)."}, …]}}
+                           "text": "With liability uncapped, you could owe the full $250,000: 2.5× what the contract pays you ($102,000)."}, …]}}
 ```
 It has the same shape as `numbers.computed`. Bad input returns 400 with a sentence in `detail`, never a 500, e.g. `{"detail": "total_value must be a number greater than 0 and at most 1e+12"}`. No model is called, so it works in replay mode.
 
