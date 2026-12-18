@@ -379,6 +379,7 @@ Response (200), the recorded msdirect example:
 {"check_id": "CUAD_UNCAPPED_LIABILITY", "check_name": "Uncapped Liability", "polarity": "risk",
  "verdict": "worse", "label": "Rune scores this wording as riskier", "direction": "worse",
  "p_before": 0.1645, "p_after": 0.9526, "dp": 0.7881, "band_before": "mid", "band_after": "high",
+ "thresholds": {"t_lo": 0.06, "t_hi": 0.881},
  "board_p": 0.0675, "deadband": 0.1616, "deadband_source": "eval/results/jitter.json",
  "side_effects": [], "side_effect_text": null, "mode": "amend", "section_id": "S004",
  "server_time_s": 0.111, "wall_time_s": 1.834, "cost_usd": 0.000445, "checks_scored": 18, "missing": [],
@@ -395,6 +396,7 @@ Response (200), the recorded msdirect example:
 - **`label`**: show it verbatim. It already says where the score ended up, e.g. "Score fell (0.59 → 0.06) but is still in the review band" or "Rune partly sees this protection (review band)".
 - **`direction`**: `better`, `worse` or `null`. It shows which way a borderline step went.
 - **Show next to the label:** `p_before → p_after` and the band names. A big move inside one band is still `no_change`.
+- **`thresholds`**: `{"t_lo": …, "t_hi": …}`, the band edges for the target check from `app/thresholds.json` — below `t_lo` is the below-threshold band, at or above `t_hi` is the high band, and between them is the review band. `null` when the check has no entry (no per-check entry and no default). The recorded previews carry the same field.
 - **Scores:** `p_before` / `p_after` are the two fresh runs. `board_p` is the stored board score, for reference only.
 - **Side effects:**
   - `side_effects`: other checks that moved to a worse band by ≥ deadband, as `[{id, name, polarity, p_before, p_after, band_before, band_after, dp}]`.
