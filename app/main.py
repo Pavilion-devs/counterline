@@ -84,10 +84,10 @@ async def analyze(file: UploadFile | None = File(default=None), text: str | None
         if prev is None and prev_doc_id in replay.replay_ids():
             # a recorded sample id, not a live doc (review M5d #4)
             raise HTTPException(status_code=409,
-                                detail="Recorded samples can't be diffed against a live upload — "
+                                detail="Recorded samples can't be diffed against a live upload: "
                                        "analyze the contract live first, or open its recorded v2")
         if prev is None:
-            raise HTTPException(status_code=404, detail="v1 is unknown or expired — analyze it again first")
+            raise HTTPException(status_code=404, detail="v1 is unknown or expired: analyze it again first")
         if prev.get("board_rows") is None:
             raise HTTPException(status_code=409, detail="v1 analysis hasn't finished yet")
     if file is not None and file.filename:
@@ -165,12 +165,12 @@ async def stream(doc_id: str):
         return _replay_stream(path) if path is not None else _sse_live_only(replay.NOT_RECORDED)
     doc = STORE.get(doc_id)
     if doc is None:
-        raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
+        raise HTTPException(status_code=404, detail="unknown or expired doc: analyze again")
     prev = None
     if doc.get("prev_doc_id"):
         prev = STORE.get(doc["prev_doc_id"])
         if prev is None:
-            raise HTTPException(status_code=404, detail="v1 expired — analyze v1 again, then upload v2")
+            raise HTTPException(status_code=404, detail="v1 expired: analyze v1 again, then upload v2")
 
     async def gen():
         async with FwClient() as fw:
@@ -265,7 +265,7 @@ async def negotiate_stream(doc_id: str, check_id: str):
         return StreamingResponse(recorded(), headers=SSE_HEADERS)
     doc = STORE.get(doc_id)
     if doc is None:
-        raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
+        raise HTTPException(status_code=404, detail="unknown or expired doc: analyze again")
     check = checks_mod.by_id().get(check_id)
     row = (doc.get("board_rows") or {}).get(check_id)
     if check is None or row is None:
@@ -313,7 +313,7 @@ async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None)
             return JSONResponse(rec)
         return JSONResponse(_live_only(fixloop.LIVE_ONLY_MESSAGE))
     if doc is None:
-        raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
+        raise HTTPException(status_code=404, detail="unknown or expired doc: analyze again")
     check = checks_mod.by_id().get(check_id)
     if check is None:
         raise HTTPException(status_code=404, detail="unknown check")
@@ -327,7 +327,7 @@ async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None)
         wording_raw = ((doc.get("advice") or {}).get(check_id) or {}).get("counter_wording")
         if not wording_raw:
             raise HTTPException(status_code=409,
-                                detail="no counter-wording yet — generate it for this clause first, or send your own wording")
+                                detail="no counter-wording yet: generate it for this clause first, or send your own wording")
     try:
         wording = fixloop.clean_wording(wording_raw)
     except ValueError as e:
@@ -361,10 +361,10 @@ async def redlines(doc_id: str, filename: str | None = None):
                         headers={"Content-Disposition": f'attachment; filename="{redline.safe_filename(filename)}"'})
     doc = STORE.get(doc_id)
     if doc is None:
-        raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
+        raise HTTPException(status_code=404, detail="unknown or expired doc: analyze again")
     entries = redline.entries_from_doc(doc)
     if not entries:
-        raise HTTPException(status_code=409, detail="no counter-wording yet — generate it for a flagged clause first")
+        raise HTTPException(status_code=409, detail="no counter-wording yet: generate it for a flagged clause first")
     name = redline.safe_filename(filename)
     return Response(redline.build_docx(entries),
                     media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",

@@ -302,7 +302,7 @@ def whatif_claim(inp: Inputs, claim: float = CLAIM_AMOUNT) -> dict:
         out["cap"] = cap
     if tv:
         out["exposure_to_fee"] = exposure / tv
-        times = f" — {exposure / tv:.1f}× what the contract pays you ({_usd(tv)})"
+        times = f": {exposure / tv:.1f}× what the contract pays you ({_usd(tv)})"
     else:
         times = ""
     if basis == "uncapped":

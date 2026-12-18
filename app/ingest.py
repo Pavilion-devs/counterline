@@ -47,7 +47,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, list[str]]:
     text = text.strip("﻿").strip()
     if len(text) < MIN_TEXT_CHARS:
         raise IngestError(
-            "couldn't read enough text — this looks like a scanned or image-only document. "
+            "couldn't read enough text: this looks like a scanned or image-only document. "
             "Paste the text or upload a text-based PDF/DOCX."
         )
     if len(text) > MAX_TEXT_CHARS:
@@ -66,7 +66,7 @@ def _extract_pdf(data: bytes) -> str:
         reader = PdfReader(io.BytesIO(data))
         pages = [(page.extract_text() or "") for page in reader.pages]
     except Exception as e:  # noqa: BLE001 - any pdf parse failure is a clean 400
-        raise IngestError(f"couldn't parse this PDF ({type(e).__name__}) — is it text-based?") from None
+        raise IngestError(f"couldn't parse this PDF ({type(e).__name__}): is it text-based?") from None
     return "\n\n".join(pages)
 
 
