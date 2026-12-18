@@ -334,6 +334,7 @@ def test_preview_replay_only_serves_recorded_or_says_live_only(monkeypatch, tmp_
     from app import main
     c = TestClient(main.app)
     # nothing recorded: a clean live-only message, never a raw 404/409
+    monkeypatch.setattr(fixloop, "PREVIEWS_PATH", tmp_path / "none.json")
     r = c.post("/api/preview/tickets/CUAD_UNCAPPED_LIABILITY")
     assert r.status_code == 200
     assert r.json()["available"] is False and r.json()["live_only"] is True

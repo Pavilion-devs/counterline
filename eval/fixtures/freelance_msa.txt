@@ -1,0 +1,17 @@
+MASTER SERVICES AGREEMENT
+
+This Master Services Agreement is entered into as of March 1, 2026 between Northwind Ltd ("Client") and the undersigned designer ("Provider").
+
+1. SERVICES. Provider will design and build a marketing website for Client, with unlimited revisions until Client is satisfied.
+
+2. FEES. Client shall pay Provider a monthly retainer of $8,500. Provider shall invoice monthly and Client shall pay each invoice within ninety (90) days of receipt.
+
+3. TERM AND RENEWAL. The initial term of this Agreement is six (6) months. This Agreement automatically renews for successive twelve (12) month terms unless either party gives written notice of non-renewal at least forty-five (45) days before the end of the then-current term.
+
+4. INTELLECTUAL PROPERTY. All work product shall become the sole property of Client upon delivery, before payment is due.
+
+5. INDEMNITY AND LIABILITY. Provider shall indemnify and hold harmless Client against all claims arising from the services, and Provider's liability under this Section 5 shall be unlimited. Client's total liability shall not exceed the fees paid in the three (3) months preceding the claim.
+
+6. TERMINATION. Client may terminate this Agreement for convenience at any time upon ten (10) days written notice, without any further payment to Provider.
+
+7. GOVERNING LAW. This Agreement is governed by the laws of the State of New York.

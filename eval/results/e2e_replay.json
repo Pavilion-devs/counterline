@@ -1,0 +1,140 @@
+{
+ "mode": "replay",
+ "samples": {
+  "operaltd": {
+   "events": [
+    "meta",
+    "board",
+    "hints",
+    "confirm",
+    "numbers",
+    "done"
+   ],
+   "badge": "RECORDED REPLAY",
+   "buckets": {
+    "ASK_A_LAWYER": 1,
+    "NOT_FLAGGED": 11,
+    "CONFIRMED": 6
+   },
+   "numbers_status": "ok",
+   "whatifs_available": 1,
+   "advice": {
+    "FRN_PAYMENT_TERMS": {
+     "deltas": 87,
+     "has_counter_wording": true
+    }
+   },
+   "previews": {
+    "FRN_PAYMENT_TERMS": {
+     "verdict": "improved",
+     "label": "Rune no longer flags this with your wording",
+     "p_before": 0.9968,
+     "p_after": 0.0
+    }
+   },
+   "not_recorded_probe": "CUAD_UNCAPPED_LIABILITY",
+   "docx_bytes": 2848
+  },
+  "msdirect": {
+   "events": [
+    "meta",
+    "board",
+    "hints",
+    "confirm",
+    "numbers",
+    "done"
+   ],
+   "badge": "RECORDED REPLAY",
+   "buckets": {
+    "ASK_A_LAWYER": 3,
+    "NOT_FLAGGED": 12,
+    "CONFIRMED": 3
+   },
+   "numbers_status": "ok",
+   "whatifs_available": 0,
+   "advice": {
+    "CUAD_UNCAPPED_LIABILITY": {
+     "deltas": 93,
+     "has_counter_wording": true
+    }
+   },
+   "previews": {
+    "CUAD_UNCAPPED_LIABILITY": {
+     "verdict": "worse",
+     "label": "Rune scores this wording as riskier",
+     "p_before": 0.1645,
+     "p_after": 0.9526
+    }
+   },
+   "not_recorded_probe": "CUAD_IP_OWNERSHIP_ASSIGNMENT",
+   "docx_bytes": 2894
+  },
+  "tickets": {
+   "events": [
+    "meta",
+    "board",
+    "hints",
+    "confirm",
+    "numbers",
+    "done"
+   ],
+   "badge": "RECORDED REPLAY",
+   "buckets": {
+    "ASK_A_LAWYER": 4,
+    "NOT_FLAGGED": 7,
+    "CONFIRMED": 7
+   },
+   "numbers_status": "ok",
+   "whatifs_available": 0,
+   "v2": {
+    "id": "tickets_v2",
+    "summary": {
+     "fixed": 2,
+     "newly_added": 0,
+     "unchanged": 16,
+     "bucket_flips": 2,
+     "borderline": 0,
+     "untouched_flips": 0
+    },
+    "changed_vs_v1": [
+     "liability_cap",
+     "notice_days"
+    ]
+   },
+   "advice": {
+    "CUAD_UNCAPPED_LIABILITY": {
+     "deltas": 74,
+     "has_counter_wording": true
+    }
+   },
+   "previews": {
+    "CUAD_UNCAPPED_LIABILITY": {
+     "verdict": "no_change",
+     "label": "Score fell (0.59 \u2192 0.06) but is still in the review band",
+     "p_before": 0.5927,
+     "p_after": 0.0601
+    }
+   },
+   "not_recorded_probe": "CUAD_EXCLUSIVITY",
+   "docx_bytes": 2955
+  }
+ },
+ "probes": {
+  "analyze_own_contract": true,
+  "benchmark": 200,
+  "/api/replay/nope": "live_only",
+  "/api/stream/nope": "live_only",
+  "/api/negotiate/nope/CUAD_UNCAPPED_LIABILITY": "live_only",
+  "/api/negotiate/tickets/NOPE": "live_only",
+  "/api/preview/nope/CUAD_UNCAPPED_LIABILITY": true,
+  "/api/preview/tickets/NOPE": true,
+  "/api/redlines/nope": true
+ },
+ "calls": 42,
+ "status_counts": {
+  "200": 42
+ },
+ "bad": [],
+ "ok": true,
+ "date": "2026-12-18"
+}

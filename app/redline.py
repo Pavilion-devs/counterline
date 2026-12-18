@@ -80,15 +80,18 @@ def _tracked(kind: str, rid: int, text: str, date: str) -> str:
             f'{_run(text, deleted=(kind == "del"))}</w:{kind}>')
 
 
-def build_docx(entries: list[dict], now: datetime | None = None) -> bytes:
+def build_docx(entries: list[dict], now: datetime | None = None, note: str | None = None) -> bytes:
     """entries: [{"check_name", "section", "original" (verified quote or None),
-                  "counter_wording", "rationale", "bucket"}]"""
+                  "counter_wording", "rationale", "bucket"}]
+    `note`: an extra first-page line (the recorded replays say RECORDED REPLAY here)."""
     now = now or datetime.now(timezone.utc)
     date = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     body = [_p(_run("Proposed Redlines", bold=True, size=36)),
             _p(_run(f"Addendum of proposed changes, {now.strftime('%Y-%m-%d')}. Each entry shows the original "
                     "wording struck through and the proposed wording underlined (tracked changes).")),
             _p(_run(DISCLAIMER, italic=True, color="666666"))]
+    if note:
+        body.insert(1, _p(_run(note, bold=True, color="8A5A00")))
     rid = 1
     for i, e in enumerate(entries, 1):
         sec = e.get("section") or "no section located"

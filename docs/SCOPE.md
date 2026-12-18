@@ -26,3 +26,8 @@ This is a screening tool. A flag means "look at this"; NOT_FLAGGED means "below 
 - A band change within the measured run-to-run deadband is labelled **borderline** in either direction, and wording that doesn't help is shown as not helping (`no_change`, `worse`). Labels say where the score ended up: an improvement that only reaches the review band, or a big move that stays inside it, is said as such.
 - **Side effects are checked:** any other check that gets worse with the new wording is named, split by kind: "This wording may add risk: …" / "may weaken protection: …". Each variant is scored once, so a side effect can also be Rune's run-to-run jitter on that check (11 of 255 non-target checks, 4.3%, in the live evidence).
 - In replay mode only recorded previews are served; anything else says "Live mode, local with your key".
+
+## Recorded replays (M5d)
+- Replays are real runs of this code, recorded by `eval/record_replays.py` and served unmodified; every payload says **RECORDED REPLAY**.
+- The three recorded fix-loop previews were **chosen** to show each outcome (improved, no change, and a wording Rune scores as riskier); each records how many attempts it took. They are demos, not statistics: the fix-loop numbers come only from `eval/results/fixloop_live.json`.
+- Without a key, analysing your own contract, custom wording and anything not recorded answer "Live mode, local with your key".

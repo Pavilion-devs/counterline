@@ -14,7 +14,11 @@ Endpoints:
   POST /api/whatif           recompute money + what-ifs from verified numbers + slider overrides
   GET  /api/benchmark         eval/results/test_summary.json (generated, never hand-edited)
   GET  /health                {"ok": true, "live": bool, "replay_only": bool}
-Replay mode: no FIREWORKS_API_KEY, REPLAY_ONLY=1, or the user picks a sample.
+Replay mode: no FIREWORKS_API_KEY, REPLAY_ONLY=1, or the user picks a sample (a sample id is
+never a live doc_id, so the follow-up endpoints serve its recordings even when a key is set).
+In replay mode no endpoint answers with a raw 404/409: anything not recorded gets the
+`live_only` envelope ({"available": false, "live_only": true, "message"}) — as JSON, or as
+one `live_only` SSE event on the streaming endpoints. Full reference: docs/API.md.
 """
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import checks as checks_mod, config, fixloop, money, negotiate, numbers, redline
+from . import checks as checks_mod, config, fixloop, money, negotiate, numbers, redline, replay
 from .fw import FwClient, FwUsage
 from .ingest import MAX_UPLOAD_BYTES, IngestError, extract_text, make_doc
 from .pipeline import analyze_stream
@@ -72,7 +76,7 @@ async def _ingest_upload(upload: UploadFile) -> dict:
 async def analyze(file: UploadFile | None = File(default=None), text: str | None = Form(default=None),
                   prev_doc_id: str | None = Form(default=None)):
     if not config.has_live_key():
-        raise HTTPException(status_code=409, detail="no FIREWORKS_API_KEY configured — use replay mode (the sample buttons)")
+        return JSONResponse(_live_only(replay.ANALYZE_LIVE_ONLY, samples=sorted(replay.sample_ids())))
     prev = None
     if prev_doc_id:
         prev = STORE.get(prev_doc_id)
@@ -107,23 +111,42 @@ def _live_only(message: str, **extra) -> dict:
 
 
 def _sample_ids() -> set[str]:
-    data = json.loads((SAMPLES_DIR / "contracts.json").read_text())
-    return {s["id"] for s in data["samples"]}
+    return replay.sample_ids()
+
+
+def _replay_mode() -> bool:
+    return not config.has_live_key() or config.replay_only()
+
+
+def _is_replay_request(doc_id: str) -> bool:
+    """Replay mode, or a recorded id (sample / v2) that isn't a live doc in the store."""
+    return _replay_mode() or (doc_id in replay.replay_ids() and STORE.get(doc_id) is None)
+
+
+def _sse_live_only(message: str) -> StreamingResponse:
+    async def gen():
+        yield _sse("live_only", _live_only(message))
+    return StreamingResponse(gen(), headers=SSE_HEADERS)
 
 
 @app.get("/api/samples")
 async def samples():
-    data = json.loads((SAMPLES_DIR / "contracts.json").read_text())
-    return [{"id": s["id"], "title": s["title"], "chars": s["chars"]} for s in data["samples"]]
+    """[{id, title, chars, replay}] — `replay` says what is recorded for the sample
+    (v2 diff id, advice / preview check ids, redlines .docx), from samples/replays/manifest.json."""
+    data = replay.contracts()
+    man = (replay.manifest().get("samples") or {})
+    return [{"id": s["id"], "title": s["title"], "chars": s["chars"], "replay": man.get(s["id"])}
+            for s in data["samples"]]
 
 
 @app.get("/api/stream/{doc_id}")
 async def stream(doc_id: str):
+    if _is_replay_request(doc_id):
+        path = _replay_path(doc_id)
+        return _replay_stream(path) if path is not None else _sse_live_only(replay.NOT_RECORDED)
     doc = STORE.get(doc_id)
     if doc is None:
         raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
-    if not config.has_live_key():
-        raise HTTPException(status_code=409, detail="no FIREWORKS_API_KEY configured — use replay mode")
     prev = None
     if doc.get("prev_doc_id"):
         prev = STORE.get(doc["prev_doc_id"])
@@ -144,21 +167,21 @@ async def stream(doc_id: str):
 
 
 def _replay_path(sample_id: str) -> Path | None:
-    """Allowlisted sample ids only, and the path must stay inside REPLAYS_DIR (review #10)."""
-    if sample_id not in _sample_ids():
-        return None
-    path = (REPLAYS_DIR / f"{sample_id}.jsonl").resolve()
-    if path.parent != REPLAYS_DIR.resolve() or not path.exists():
-        return None
-    return path
+    """Allowlisted sample / v2 ids only, and the path must stay inside REPLAYS_DIR (review #10)."""
+    return replay.stream_path(sample_id, REPLAYS_DIR)
 
 
 @app.get("/api/replay/{sample_id}")
-async def replay(sample_id: str):
+async def replay_stream(sample_id: str):
     path = _replay_path(sample_id)
     if path is None:
+        if _replay_mode():
+            return _sse_live_only("This isn't one of the recorded samples.")
         raise HTTPException(status_code=404, detail="unknown sample")
+    return _replay_stream(path)
 
+
+def _replay_stream(path: Path) -> StreamingResponse:
     async def gen():
         # real, unmodified recorded events — streamed as-is
         for line in path.read_text().splitlines():
@@ -209,12 +232,21 @@ async def whatif(req: WhatIfRequest):
 
 @app.get("/api/negotiate/{doc_id}/{check_id}")
 async def negotiate_stream(doc_id: str, check_id: str):
-    """SSE: meta -> delta* -> done. DeepSeek Ultra-fast, plain text, for one flagged row."""
+    """SSE: meta -> delta* -> done. DeepSeek Ultra-fast, plain text, for one flagged row.
+    Replay: the recorded events for "<sample>/<check>", served unmodified."""
+    if _is_replay_request(doc_id):
+        evs = replay.negotiate_events(doc_id, check_id)
+        if evs is None:
+            return _sse_live_only(replay.NOT_RECORDED)
+
+        async def recorded():
+            for ev in evs:
+                yield _sse(ev["event"], ev["data"])
+                await asyncio.sleep(0)
+        return StreamingResponse(recorded(), headers=SSE_HEADERS)
     doc = STORE.get(doc_id)
     if doc is None:
         raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
-    if not config.has_live_key():
-        raise HTTPException(status_code=409, detail="no FIREWORKS_API_KEY configured — use replay mode")
     check = checks_mod.by_id().get(check_id)
     row = (doc.get("board_rows") or {}).get(check_id)
     if check is None or row is None:
@@ -256,7 +288,7 @@ async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None)
     wording_raw = req.wording if req is not None else None
     doc = STORE.get(doc_id)
     # replay mode, or a sample's replay (its id is never a live doc_id) even with a key (review M5c #6)
-    if not config.has_live_key() or config.replay_only() or (doc is None and doc_id in _sample_ids()):
+    if _is_replay_request(doc_id):
         rec = fixloop.recorded_preview(f"{doc_id}/{check_id}") if wording_raw is None else None
         if rec is not None:
             return JSONResponse(rec)
@@ -299,7 +331,15 @@ async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None)
 
 @app.get("/api/redlines/{doc_id}")
 async def redlines(doc_id: str, filename: str | None = None):
-    """Standalone addendum: one tracked change per flagged clause with counter-wording."""
+    """Standalone addendum: one tracked change per flagged clause with counter-wording.
+    Replay: the .docx recorded for the sample (built from its recorded advice)."""
+    if _is_replay_request(doc_id):
+        path = replay.redlines_path(doc_id)
+        if path is None:
+            return JSONResponse(_live_only(replay.NOT_RECORDED))
+        return Response(path.read_bytes(),
+                        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        headers={"Content-Disposition": f'attachment; filename="{redline.safe_filename(filename)}"'})
     doc = STORE.get(doc_id)
     if doc is None:
         raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")

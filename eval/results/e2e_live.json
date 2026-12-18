@@ -1,0 +1,148 @@
+{
+ "mode": "live",
+ "contract": "eval/fixtures/freelance_msa.txt",
+ "steps": {
+  "analyze": {
+   "events": [
+    "meta",
+    "board",
+    "hints",
+    "confirm",
+    "numbers",
+    "done"
+   ],
+   "board_server_s": 0.036,
+   "board_wall_s": 0.601,
+   "total_wall_s": 11.496,
+   "buckets": {
+    "CONFIRMED": 11,
+    "NOT_FLAGGED": 7
+   },
+   "flagged": [
+    "CUAD_CAP_ON_LIABILITY",
+    "CUAD_GOVERNING_LAW",
+    "CUAD_IP_OWNERSHIP_ASSIGNMENT",
+    "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL",
+    "CUAD_RENEWAL_TERM",
+    "CUAD_TERMINATION_FOR_CONVENIENCE",
+    "CUAD_UNCAPPED_LIABILITY",
+    "FRN_INDEMNIFICATION",
+    "FRN_IP_BEFORE_PAYMENT",
+    "FRN_PAYMENT_TERMS",
+    "FRN_UNLIMITED_REVISIONS"
+   ],
+   "numbers_verified": [
+    "fee",
+    "initial_term_months",
+    "liability_cap",
+    "notice_days",
+    "payment_days",
+    "renewal_term_months",
+    "start_date"
+   ],
+   "money_lines": [
+    "Cancel by 2027-07-18 or it renews for 12 months. (Assumes 1 earlier renewal happened.)",
+    "Liability uncapped vs a fee of $51,000. A general cap of $25,500 is also stated, but the confirmed uncapped clause sits outside it.",
+    "Net-90 \u2248 3.0 months of unpaid work outstanding (\u2248 $25,500 at $8,500/month)."
+   ]
+  },
+  "whatif": [
+   "You lose $25,500 of planned income (half of $51,000). Up to $25,500 of finished work may still be unpaid on net-90 terms. No kill fee was confirmed.",
+   "You'd be carrying $51,000 of unpaid work for 180 days (net-90 + 90 days late \u2248 6.0 months).",
+   "Send notice on 2027-07-23 (5 days late) and you're in for another 12 months; the next chance to leave is 2028-07-18. That commits $102,000 of work at the current rate.",
+   "With liability uncapped, you could owe the full $250,000 \u2014 4.9\u00d7 what the contract pays you ($51,000). (The general $25,500 cap doesn't cover the uncapped clause.)",
+   "The client would own the work while $25,500 (the last 90 days of work) is still unpaid, so you'd lose your leverage to collect it."
+  ],
+  "v2_diff": {
+   "text_diff": {
+    "equal": 2,
+    "changed": 1,
+    "added": 0,
+    "removed": 0,
+    "moved_ids": 0
+   },
+   "summary": {
+    "fixed": 2,
+    "newly_added": 0,
+    "unchanged": 16,
+    "bucket_flips": 2,
+    "borderline": 0,
+    "untouched_flips": 0
+   },
+   "flips": [
+    {
+     "id": "CUAD_UNCAPPED_LIABILITY",
+     "bucket_v1": "CONFIRMED",
+     "bucket_v2": "NOT_FLAGGED",
+     "dp": -0.9933,
+     "badge": null,
+     "edit_touched_clause": true
+    },
+    {
+     "id": "FRN_INDEMNIFICATION",
+     "bucket_v1": "CONFIRMED",
+     "bucket_v2": "NOT_FLAGGED",
+     "dp": -0.9916,
+     "badge": null,
+     "edit_touched_clause": true
+    }
+   ],
+   "system2_rerun": [
+    "CUAD_CAP_ON_LIABILITY",
+    "CUAD_IP_OWNERSHIP_ASSIGNMENT",
+    "CUAD_TERMINATION_FOR_CONVENIENCE",
+    "FRN_IP_BEFORE_PAYMENT"
+   ],
+   "system2_reused": [
+    "CUAD_GOVERNING_LAW",
+    "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL",
+    "CUAD_RENEWAL_TERM",
+    "FRN_PAYMENT_TERMS",
+    "FRN_UNLIMITED_REVISIONS"
+   ],
+   "changed_vs_v1": {
+    "liability_cap": {
+     "v1": 3.0,
+     "v2": 12.0,
+     "v1_detail": [
+      "fees_months"
+     ],
+     "v2_detail": [
+      "fees_months"
+     ],
+     "edit_touched_clause": true
+    }
+   }
+  },
+  "negotiate": {
+   "check": "CUAD_UNCAPPED_LIABILITY",
+   "mode": "amend",
+   "deltas": 65,
+   "ttft_content_s": 0.681,
+   "truncated": false,
+   "parts_present": [
+    "explanation",
+    "counter_wording",
+    "email"
+   ]
+  },
+  "preview": {
+   "verdict": "improved",
+   "label": "Lower risk: moved from flagged to the review band",
+   "p_before": 0.9964,
+   "p_after": 0.0675,
+   "band_before": "high",
+   "band_after": "mid",
+   "side_effect_text": null,
+   "server_time_s": 0.075,
+   "wall_time_s": 0.962
+  },
+  "docx_bytes": 2804
+ },
+ "wall_s_total": 22.96,
+ "spend_usd": 0.002542,
+ "calls": 8,
+ "bad": [],
+ "ok": true,
+ "date": "2026-12-18"
+}

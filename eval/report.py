@@ -280,6 +280,15 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
         o = ops[k]
         w(f"| {label} | {o['checks_run']} | {f(o['server_s_median'])} s | {f(o['server_s_p90'])} s | {f(o['wall_s_median'])} s | "
           f"{f(o['wall_s_p90'])} s | {money(o['cost_per_contract_mean'])} |")
+    sp_path = RESULTS / "speed_final.json"
+    if sp_path.exists():
+        sp = json.loads(sp_path.read_text())["summary"]
+        w(f"| Rune Pass 1, **re-measured on the final code** ({sp['date']}, `eval/results/speed_final.json`) | "
+          f"{sp['checks']} | {f(sp['server_s_median'], 3)} s | {f(sp['server_s_p90'], 3)} s | {f(sp['wall_s_median'], 2)} s | "
+          f"{f(sp['wall_s_p90'], 2)} s | {money(sp['cost_usd_mean'])} |")
+    if sp_path.exists():
+        w(f"\n- The re-measured row runs the production pipeline up to the `board` event on the same {sp['contracts']} "
+          "contracts, cold (fresh session per contract), one at a time. Use it for the headline board speed.")
     w("\n- **The cascade ran all 18 product checks** (12 CUAD + 6 freelancer) **plus Pass-2 location hints, while the GLM arms ran only the 12 CUAD "
       "checks.** Its cost and time per contract cover more work than the GLM rows.")
     w("- Server time = Fireworks `fireworks-server-processing-time`, summed over a run's calls. Wall time = measured end to end from Lagos, "

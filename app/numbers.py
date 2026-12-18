@@ -153,7 +153,17 @@ _CONTEXT = {
 }
 
 
+_RENEWAL_WORDS = re.compile(r"\b(renew\w*|non-renewal|extend\w*|extension|automatic\w*)\b", re.I)
+
+
 def context_in_quote(name: str, quote: str) -> bool:
+    """The quote must be ABOUT the field. A renewal notice must talk about renewal; a bare
+    "expiration" only counts when the quote isn't a termination notice. Caught on the
+    tickets replay (M5d): "may terminate this Agreement for any reason upon thirty (30)
+    days' notice … prior to the expiration of sixty (60) days" is a termination-for-
+    convenience notice, not a renewal notice (dropping it is the safe direction)."""
+    if name == "notice_days" and not _RENEWAL_WORDS.search(quote):
+        return bool(re.search(r"\bexpir\w*", quote, re.I)) and not re.search(r"\bterminat\w*", quote, re.I)
     return re.search(_CONTEXT[name], quote, re.I) is not None
 
 

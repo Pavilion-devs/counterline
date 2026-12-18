@@ -56,15 +56,21 @@ def test_replay_streams_real_events_without_key(no_key_client, sid):
     assert len(board["checks"]) == 18
 
 
-def test_replay_unknown_sample_404(no_key_client):
-    assert no_key_client.get("/api/replay/../../.env").status_code == 404
-    assert no_key_client.get("/api/replay/nope").status_code == 404
+def test_replay_unknown_sample_is_a_clean_live_only_event(no_key_client):
+    # M5d: in replay mode nothing answers with a raw 404 — one `live_only` SSE event instead
+    assert no_key_client.get("/api/replay/../../.env").status_code == 404   # normalised to /.env: static, not served
+    r = no_key_client.get("/api/replay/nope")
+    assert r.status_code == 200
+    assert _events(r.text) == [("live_only", {"available": False, "live_only": True,
+                                              "message": "This isn't one of the recorded samples."})]
 
 
-def test_live_analyze_refused_without_key(no_key_client):
+def test_live_analyze_without_key_says_live_only(no_key_client):
     r = no_key_client.post("/api/analyze", data={"text": "x" * 500})
-    assert r.status_code == 409
-    assert "replay" in r.json()["detail"]
+    assert r.status_code == 200
+    body = r.json()
+    assert body["available"] is False and body["live_only"] is True and "doc_id" not in body
+    assert "FIREWORKS_API_KEY" in body["message"] and set(body["samples"]) == {"operaltd", "msdirect", "tickets"}
 
 
 def test_10_oversized_upload_rejected_with_bounded_read(monkeypatch):
@@ -92,10 +98,12 @@ def test_10_replay_only_serves_allowlisted_ids(no_key_client, monkeypatch, tmp_p
     # a real .jsonl that is NOT in samples/contracts.json must not be served
     (tmp_path / "rogue.jsonl").write_text('{"event": "meta", "data": {}}\n')
     monkeypatch.setattr(main, "REPLAYS_DIR", tmp_path)
-    assert no_key_client.get("/api/replay/rogue").status_code == 404
-    assert no_key_client.get("/api/replay/..%2F..%2Fsamples%2Freplays%2Ftickets").status_code == 404
+    for bad in ("rogue", "..%2F..%2Fsamples%2Freplays%2Ftickets"):
+        r = no_key_client.get(f"/api/replay/{bad}")
+        assert "event: meta" not in r.text            # never served (a live_only event, or not routed at all)
+    assert _events(no_key_client.get("/api/replay/rogue").text)[0][0] == "live_only"
     assert main._replay_path("../tickets") is None
-    assert main._replay_path("tickets_v2") is None       # v2 is a sample text, not a replay
+    assert main._replay_path("rogue") is None
 
 
 def test_benchmark_endpoint_serves_generated_json(no_key_client, monkeypatch, tmp_path):

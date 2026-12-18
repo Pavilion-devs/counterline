@@ -1,0 +1,1661 @@
+{
+ "tickets/CUAD_UNCAPPED_LIABILITY": {
+  "recorded_replay": true,
+  "badge": "RECORDED REPLAY",
+  "product": "Counterline",
+  "recorded_on": "2026-12-18",
+  "sample_id": "tickets",
+  "check_id": "CUAD_UNCAPPED_LIABILITY",
+  "events": [
+   {
+    "event": "meta",
+    "data": {
+     "check_id": "CUAD_UNCAPPED_LIABILITY",
+     "model": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
+     "mode": "add",
+     "section": "S007",
+     "recorded_replay": true,
+     "badge": "RECORDED REPLAY",
+     "product": "Counterline",
+     "recorded_on": "2026-12-18",
+     "sample_id": "tickets"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "EX"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "PLANATION: Section 6"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " makes each"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " party responsible"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " for attorneys"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "' fees and"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " losses"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " arising from any breach of"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " its"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " representations or"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " warranties, any claim from"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the sale or license of its goods or services, and any other act, omission or representation \u2014"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " with no cap stated anywhere in the clause. Section 7 only"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " excludes consequential damages, and it expressly carves out claims"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " under section 6, so the uncapped exposure survives. For a"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " freelancer, an IP or services claim under this language"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " could exceed everything the contract is worth,"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " so a lawyer should confirm the scope.\n\nCOUNTER-WORDING: Notwithstanding"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " anything to the contrary in this Agreement, the total"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " aggregate liability of either party arising out"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " of or relating to this Agreement, including without limitation any liability under section 6, whether"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " in contract, tort, or otherwise, shall not"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " exceed the total fees"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " paid or"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " payable by Client"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " to Fre"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "elancer under this"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Agreement, and neither"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " party shall be"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " liable for any"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " claim to"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the extent it"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " arises"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " from the other party's acts"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ","
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " omissions, or representations"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ";"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " this"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " limitation shall not apply"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " to Fre"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "elancer's liability for its"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " own"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " fraud"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " or willful misconduct.\n\nEMAIL"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ": Subject"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ": Contract Section"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " 6 \u2014"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Request"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " for a"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Liability Cap"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "\n\nHi"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " [Client name"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "],\n\nThank you for"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " sending"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " over"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the contract. Before"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " I"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " sign, I'd"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " like to propose"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " one change to section"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " 6. As"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " drafted"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", the indemn"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ity for breaches"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", services claims, and other acts or omissions has"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " no cap, and section 7's exclusion of consequential damages does"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " not apply to section 6 claims. I'd like to add a mutual"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " cap limiting each party's total liability to the fees paid under this agreement"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", with the usual exception for fraud or willful misconduct. This keeps"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the risk proportionate for both of us. Happy"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " to discuss"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "."
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "\n\nBest regards,\n[Your name"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "]"
+    }
+   },
+   {
+    "event": "done",
+    "data": {
+     "parts": {
+      "explanation": "Section 6 makes each party responsible for attorneys' fees and losses arising from any breach of its representations or warranties, any claim from the sale or license of its goods or services, and any other act, omission or representation \u2014 with no cap stated anywhere in the clause. Section 7 only excludes consequential damages, and it expressly carves out claims under section 6, so the uncapped exposure survives. For a freelancer, an IP or services claim under this language could exceed everything the contract is worth, so a lawyer should confirm the scope.",
+      "counter_wording": "Notwithstanding anything to the contrary in this Agreement, the total aggregate liability of either party arising out of or relating to this Agreement, including without limitation any liability under section 6, whether in contract, tort, or otherwise, shall not exceed the total fees paid or payable by Client to Freelancer under this Agreement, and neither party shall be liable for any claim to the extent it arises from the other party's acts, omissions, or representations; this limitation shall not apply to Freelancer's liability for its own fraud or willful misconduct.",
+      "email": "Subject: Contract Section 6 \u2014 Request for a Liability Cap\n\nHi [Client name],\n\nThank you for sending over the contract. Before I sign, I'd like to propose one change to section 6. As drafted, the indemnity for breaches, services claims, and other acts or omissions has no cap, and section 7's exclusion of consequential damages does not apply to section 6 claims. I'd like to add a mutual cap limiting each party's total liability to the fees paid under this agreement, with the usual exception for fraud or willful misconduct. This keeps the risk proportionate for both of us. Happy to discuss.\n\nBest regards,\n[Your name]"
+     },
+     "timing": {
+      "ttft_s": 1.879,
+      "ttft_content_s": 1.879,
+      "finish_reason": "stop",
+      "wall_s": 2.326,
+      "total_s": 2.327,
+      "output_tokens": 370,
+      "tokens_per_s_after_first": 827.7
+     },
+     "truncated": false,
+     "cost_usd": 0.000606
+    }
+   }
+  ]
+ },
+ "operaltd/FRN_PAYMENT_TERMS": {
+  "recorded_replay": true,
+  "badge": "RECORDED REPLAY",
+  "product": "Counterline",
+  "recorded_on": "2026-12-18",
+  "sample_id": "operaltd",
+  "check_id": "FRN_PAYMENT_TERMS",
+  "events": [
+   {
+    "event": "meta",
+    "data": {
+     "check_id": "FRN_PAYMENT_TERMS",
+     "model": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
+     "mode": "amend",
+     "section": "S004",
+     "recorded_replay": true,
+     "badge": "RECORDED REPLAY",
+     "product": "Counterline",
+     "recorded_on": "2026-12-18",
+     "sample_id": "operaltd"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "EX"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "PLANATION: The client"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " gets"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " 45 days after confirming the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " invoice before"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " payment is"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " due, which is "
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "15 days beyond the 30-day standard"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ". That"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " extra"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " time"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " means you are financing"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " work for"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " an"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " additional"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " half-month"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " before"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " any"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " money arrives. The clause"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " also ties"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " clock"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " to \""
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "confirming,\" so"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the payment"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " deadline may"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " not even"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " start until the client"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " acts"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "."
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "\n\nCO"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "UNTER-WORDING: PC"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Financial shall pay within 30 days after"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " date of the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " invoice. Payment"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " shall not"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " be conditioned"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " on PC"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Financial's confirmation or"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " acceptance of the invoice, and any"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " review"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " or approval"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " by"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " PC Financial shall be"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " completed within 5"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " days of the invoice date"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", after"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " which the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " invoice shall"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " be deemed confirmed"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ".\n\nEMAIL"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ": Subject"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ": Request"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ed"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " change to payment"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " terms\n\nHi"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " [Client name"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "],\n\nThank you for the draft agreement. I noticed"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " payment clause sets"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " deadline at 45 days after confirmation"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " of"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the invoice. I would like to"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " propose"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " payment"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " within 30 days of"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the invoice date, with any"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " invoice"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " review completed"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " within 5 days so the clock"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " starts promptly"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ". This keeps the terms"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " in"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " line with standard practice and helps"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " me manage"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " cash"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " flow on"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the project"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ". I am"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " happy to discuss if"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " you have questions"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "."
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "\n\nBest regards,\n[Your name"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "]"
+    }
+   },
+   {
+    "event": "done",
+    "data": {
+     "parts": {
+      "explanation": "The client gets 45 days after confirming the invoice before payment is due, which is 15 days beyond the 30-day standard. That extra time means you are financing the work for an additional half-month before any money arrives. The clause also ties the clock to \"confirming,\" so the payment deadline may not even start until the client acts.",
+      "counter_wording": "PC Financial shall pay within 30 days after the date of the invoice. Payment shall not be conditioned on PC Financial's confirmation or acceptance of the invoice, and any review or approval by PC Financial shall be completed within 5 days of the invoice date, after which the invoice shall be deemed confirmed.",
+      "email": "Subject: Requested change to payment terms\n\nHi [Client name],\n\nThank you for the draft agreement. I noticed the payment clause sets the deadline at 45 days after confirmation of the invoice. I would like to propose payment within 30 days of the invoice date, with any invoice review completed within 5 days so the clock starts promptly. This keeps the terms in line with standard practice and helps me manage cash flow on the project. I am happy to discuss if you have questions.\n\nBest regards,\n[Your name]"
+     },
+     "timing": {
+      "ttft_s": 0.673,
+      "ttft_content_s": 0.673,
+      "finish_reason": "stop",
+      "wall_s": 0.993,
+      "total_s": 0.994,
+      "output_tokens": 251,
+      "tokens_per_s_after_first": 784.4
+     },
+     "truncated": false,
+     "cost_usd": 0.000492
+    }
+   }
+  ]
+ },
+ "msdirect/CUAD_UNCAPPED_LIABILITY": {
+  "recorded_replay": true,
+  "badge": "RECORDED REPLAY",
+  "product": "Counterline",
+  "recorded_on": "2026-12-18",
+  "sample_id": "msdirect",
+  "check_id": "CUAD_UNCAPPED_LIABILITY",
+  "events": [
+   {
+    "event": "meta",
+    "data": {
+     "check_id": "CUAD_UNCAPPED_LIABILITY",
+     "model": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
+     "mode": "amend",
+     "section": "S004",
+     "recorded_replay": true,
+     "badge": "RECORDED REPLAY",
+     "product": "Counterline",
+     "recorded_on": "2026-12-18",
+     "sample_id": "msdirect"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "EX"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "PLANATION: This clause makes"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the Licensee defend"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " and indemnify the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Licensor,"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " but it is"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " cut off mid"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "-sentence and says"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " nothing about a"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " cap on that"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " liability. As written"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", the freel"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ancer's exposure"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " for"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " an"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " indemnity claim"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " could be unlimited"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", which"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " is why"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " a lawyer"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " should confirm the full"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " clause"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " before"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " signing"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ". The missing"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " cap is the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " real"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " risk here"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", not the"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " indemn"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ity itself.\n\nCO"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "UNTER-WORDING: License"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "e will defend at"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " its expense, indemn"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ify and hold harmless Lic"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ensor and its affiliates and"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " its and their respective directors, officers"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", and"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " employees against"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " third"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "-party claims arising out of License"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "e's breach of"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " this Agreement, provided"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " that License"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "e's aggregate"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " liability under"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " this indemn"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ity shall"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " not exceed the total fees paid or"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " payable to"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Licensee under this Agreement, and this"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " cap"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " shall not apply to claims"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " arising"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " from Licensee's will"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ful misconduct"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " or gross negligence.\n\nEMAIL"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ": Hi [Client"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " name],"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " I've"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " reviewed the contract and"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " I"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "'m"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " comfortable"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " with the indemnity in"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " principle"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "."
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " The"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " clause as"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " drafted"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " has"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " no cap on the License"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "e's liability, which"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " leaves"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " my exposure"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " open-ended. I'd like to"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " add a limit"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " so the indemn"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ity is capped at the total fees paid"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " under the agreement"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", with"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " the usual"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " exception for will"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "ful misconduct or gross negligence. Could"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " we"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " make"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " that change?"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Happy"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " to discuss"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "."
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": " Thanks"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": ", [Your name"
+    }
+   },
+   {
+    "event": "delta",
+    "data": {
+     "text": "]"
+    }
+   },
+   {
+    "event": "done",
+    "data": {
+     "parts": {
+      "explanation": "This clause makes the Licensee defend and indemnify the Licensor, but it is cut off mid-sentence and says nothing about a cap on that liability. As written, the freelancer's exposure for an indemnity claim could be unlimited, which is why a lawyer should confirm the full clause before signing. The missing cap is the real risk here, not the indemnity itself.",
+      "counter_wording": "Licensee will defend at its expense, indemnify and hold harmless Licensor and its affiliates and its and their respective directors, officers, and employees against third-party claims arising out of Licensee's breach of this Agreement, provided that Licensee's aggregate liability under this indemnity shall not exceed the total fees paid or payable to Licensee under this Agreement, and this cap shall not apply to claims arising from Licensee's willful misconduct or gross negligence.",
+      "email": "Hi [Client name], I've reviewed the contract and I'm comfortable with the indemnity in principle. The clause as drafted has no cap on the Licensee's liability, which leaves my exposure open-ended. I'd like to add a limit so the indemnity is capped at the total fees paid under the agreement, with the usual exception for willful misconduct or gross negligence. Could we make that change? Happy to discuss. Thanks, [Your name]"
+     },
+     "timing": {
+      "ttft_s": 0.606,
+      "ttft_content_s": 0.606,
+      "finish_reason": "stop",
+      "wall_s": 1.066,
+      "total_s": 1.068,
+      "output_tokens": 275,
+      "tokens_per_s_after_first": 597.8
+     },
+     "truncated": false,
+     "cost_usd": 0.000535
+    }
+   }
+  ]
+ }
+}

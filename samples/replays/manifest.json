@@ -1,0 +1,73 @@
+{
+ "recorded_replay": true,
+ "badge": "RECORDED REPLAY",
+ "product": "Counterline",
+ "recorded_on": "2026-12-18",
+ "samples": {
+  "tickets": {
+   "stream": true,
+   "v2": "tickets_v2",
+   "advice": [
+    "CUAD_UNCAPPED_LIABILITY"
+   ],
+   "previews": [
+    "CUAD_UNCAPPED_LIABILITY"
+   ],
+   "redlines": true
+  },
+  "operaltd": {
+   "stream": true,
+   "v2": null,
+   "advice": [
+    "FRN_PAYMENT_TERMS"
+   ],
+   "previews": [
+    "FRN_PAYMENT_TERMS"
+   ],
+   "redlines": true
+  },
+  "msdirect": {
+   "stream": true,
+   "v2": null,
+   "advice": [
+    "CUAD_UNCAPPED_LIABILITY"
+   ],
+   "previews": [
+    "CUAD_UNCAPPED_LIABILITY"
+   ],
+   "redlines": true
+  }
+ },
+ "v2": {
+  "tickets_v2": {
+   "base": "tickets"
+  }
+ },
+ "targets": [
+  {
+   "sample": "tickets",
+   "check": "CUAD_UNCAPPED_LIABILITY",
+   "wanted": "no_change",
+   "verdict": "no_change",
+   "attempts": 1
+  },
+  {
+   "sample": "operaltd",
+   "check": "FRN_PAYMENT_TERMS",
+   "wanted": "improved",
+   "verdict": "improved",
+   "attempts": 1
+  },
+  {
+   "sample": "msdirect",
+   "check": "CUAD_UNCAPPED_LIABILITY",
+   "wanted": "worse",
+   "verdict": "worse",
+   "attempts": 1,
+   "attempts_all_runs": 4,
+   "note": "3 earlier attempts (a full recording run, since replaced) scored no_change; this run's first attempt scored worse"
+  }
+ ],
+ "spend_usd": 0.014379,
+ "spend_note": "spend_usd covers the two recording runs kept here; a first full run ($0.010943) was replaced after a numbers fix"
+}
