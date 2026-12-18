@@ -6,6 +6,8 @@ Endpoints:
   GET  /api/stream/{doc_id}   SSE: meta -> board -> hints -> confirm -> numbers -> done
                               (v2: meta -> text_diff -> board -> hints -> confirm -> diff -> numbers -> done)
   GET  /api/negotiate/{doc_id}/{check_id}  SSE: DeepSeek explanation, counter-wording, email (streamed)
+  POST /api/preview/{doc_id}/{check_id}    M5c verified fix loop: Rune re-scores the contract with the
+                              counter-wording (or {"wording": "..."}) — JSON verdict; recorded previews in replay mode
   GET  /api/redlines/{doc_id} "Proposed Redlines.docx" from the counter-wording generated so far
   GET  /api/samples           [{id, title, chars}] from samples/contracts.json
   GET  /api/replay/{id}       SSE: recorded, unmodified events from samples/replays/
@@ -27,7 +29,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import checks as checks_mod, config, money, negotiate, numbers, redline
+from . import checks as checks_mod, config, fixloop, money, negotiate, numbers, redline
 from .fw import FwClient, FwUsage
 from .ingest import MAX_UPLOAD_BYTES, IngestError, extract_text, make_doc
 from .pipeline import analyze_stream
@@ -162,6 +164,11 @@ async def replay(sample_id: str):
     return StreamingResponse(gen(), headers=SSE_HEADERS)
 
 
+class PreviewRequest(BaseModel):
+    """M5c: optional user-edited wording. Default: the stored counter-wording."""
+    wording: str | None = None
+
+
 class WhatIfRequest(BaseModel):
     """Recompute money + what-ifs for the sliders. `fields` is the `numbers` event's
     fields (live or replay); only entries with status "verified" are used.
@@ -230,6 +237,55 @@ async def negotiate_stream(doc_id: str, check_id: str):
                             "cost_usd": round(usage.cost(config.DEEPSEEK_MODEL), 6)})
 
     return StreamingResponse(gen(), headers=SSE_HEADERS)
+
+
+@app.post("/api/preview/{doc_id}/{check_id}")
+async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None):
+    """M5c verified fix loop: Rune Pass 1 re-scores the contract with the wording
+    (the stored counter-wording, or `{"wording": "..."}`) against a fresh score of
+    the original. The result is a PREVIEW: "Rune's preview score with this wording.
+    Not legal advice, and not re-checked by GLM." It never changes the board.
+    In replay mode only recorded previews are served; anything else returns a clean
+    live-only message (never a raw 404/409)."""
+    wording_raw = req.wording if req is not None else None
+    if not config.has_live_key() or config.replay_only():
+        rec = fixloop.recorded_preview(f"{doc_id}/{check_id}") if wording_raw is None else None
+        if rec is not None:
+            return JSONResponse(rec)
+        return JSONResponse({"available": False, "live_only": True, "message": fixloop.LIVE_ONLY_MESSAGE})
+    doc = STORE.get(doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
+    check = checks_mod.by_id().get(check_id)
+    if check is None:
+        raise HTTPException(status_code=404, detail="unknown check")
+    if check.polarity == "info":
+        raise HTTPException(status_code=400, detail="info checks have no better or worse direction to preview")
+    row = (doc.get("board_rows") or {}).get(check_id)
+    if row is None:
+        raise HTTPException(status_code=409, detail="the analysis hasn't finished yet")
+    from_advice = wording_raw is None
+    if from_advice:
+        wording_raw = ((doc.get("advice") or {}).get(check_id) or {}).get("counter_wording")
+        if not wording_raw:
+            raise HTTPException(status_code=409,
+                                detail="no counter-wording yet — generate it for this clause first, or send your own wording")
+    try:
+        wording = fixloop.clean_wording(wording_raw)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+    try:
+        async with FwClient() as fw:
+            res = await fixloop.preview(fw, doc, check, row, wording)
+    except fixloop.PreviewUnavailable as e:
+        raise HTTPException(status_code=502, detail=str(e)) from None
+    except Exception as e:  # noqa: BLE001 - sanitized; a preview never 500s
+        raise HTTPException(status_code=502, detail=f"preview failed: {type(e).__name__}: {str(e)[:200]}") from None
+    if from_advice:
+        # remember the preview of the stored wording so the .docx can cite it
+        doc["advice"][check_id]["preview"] = {k: res[k] for k in ("verdict", "label", "p_before", "p_after",
+                                                                  "disclaimer")}
+    return JSONResponse(res)
 
 
 @app.get("/api/redlines/{doc_id}")

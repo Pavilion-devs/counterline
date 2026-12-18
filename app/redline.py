@@ -95,6 +95,13 @@ def build_docx(entries: list[dict], now: datetime | None = None) -> bytes:
         body.append(_p("".join(parts)))
         if e.get("rationale"):
             body.append(_p(_run("Why: ", bold=True) + _run(e["rationale"])))
+        pv = e.get("preview") or {}
+        if pv.get("verdict") == "improved":
+            # only for an improved preview, and with the same honesty label (M5c)
+            body.append(_p(_run(
+                f"Rune preview: p {pv['p_before']} → {pv['p_after']} ({pv['verdict']}). "
+                f"{pv.get('disclaimer') or 'Rune’s preview score with this wording. Not legal advice, and not re-checked by GLM.'}",
+                italic=True, color="555555")))
     sect = ('<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>'
             '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" '
             'w:footer="720" w:gutter="0"/></w:sectPr>')
@@ -150,7 +157,7 @@ def entries_from_doc(doc: dict) -> list[dict]:
         out.append({"check_id": cid, "check_name": row.get("name", cid), "bucket": row.get("bucket"),
                     "section": adv.get("section"), "original": adv.get("original"),
                     "counter_wording": adv["counter_wording"], "rationale": adv.get("explanation"),
-                    "truncated": bool(adv.get("truncated"))})
+                    "truncated": bool(adv.get("truncated")), "preview": adv.get("preview")})
     order = list(rows)
     out.sort(key=lambda e: order.index(e["check_id"]) if e["check_id"] in order else 999)
     return out

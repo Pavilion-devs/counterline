@@ -216,6 +216,39 @@ def build(summary_path: Path = RESULTS / "test_summary.json", tune_path: Path = 
     else:
         w("Not run yet.\n")
 
+    # ---------------- verified fix loop (M5c)
+    fl_path = RESULTS / "fixloop_live.json"
+    if fl_path.exists():
+        fl = json.loads(fl_path.read_text())
+        fsum = fl["summary"]
+        db_txt = f"the {f(j['deadband'], 4)} deadband" if j else "the measured deadband"
+        w("## Verified fix loop (M5c)\n")
+        w(f"When the tool proposes wording (M5b counter-wording, or the user's own edit), the contract is rebuilt **in code** "
+          "with that wording — the exact verified quote replaced (never an approx quote), or the clause appended — and Rune "
+          "Pass 1 re-scores candidate and original **concurrently, with fresh session ids**, so Δp compares like with like. "
+          f"The verdict uses the shipped thresholds and {db_txt}. "
+          "This is a preview: **Rune's preview score with this wording. Not legal advice, and not re-checked by GLM.** "
+          "It never changes the board.\n")
+        w(f"Live evidence (`eval/results/fixloop_live.json`, {fl['date']}): {fsum['n_previewed']} (check, contract) pairs on "
+          f"the three samples, {fsum['risk_n']} risk and {fsum['protective_n']} protective checks, "
+          f"{fsum['weak_wording_n']} with a deliberately empty wording that should not help.\n")
+        w("| Verdict | Count |")
+        w("|---|---|")
+        for v, label in (("improved", "improved (band moves the right way, ≥ deadband)"),
+                         ("borderline", "borderline (right way, but within run-to-run noise)"),
+                         ("no_change", "no change (same band)"),
+                         ("worse", "worse (wrong way, ≥ deadband)")):
+            w(f"| {label} | {fsum['verdict_counts'].get(v, 0)} |")
+        w("")
+        n_worse, n_nc = fsum["verdict_counts"].get("worse", 0), fsum["verdict_counts"].get("no_change", 0)
+        w(f"- The honest cases are in there: {n_worse} wording{'s' if n_worse != 1 else ''} made the score **worse** "
+          f"and {n_nc} did not move the band — wording that doesn't help is shown as not helping.")
+        w(f"- Side effects: {fsum['total_side_effects']} checks on {fsum['side_effect_pairs']} pairs moved to a worse band "
+          "by at least the deadband with the new wording in place (\"This wording may introduce: …\").")
+        w(f"- Two concurrent Pass-1 runs per preview: server time median {f(fsum['server_time_s_median'], 3)} s, "
+          f"wall time median {f(fsum['wall_time_s_median'], 2)} s (max {f(fsum['wall_time_s_max'], 2)} s, from Lagos). "
+          f"Evidence run spend: {money(fsum['spend_usd'])}.\n")
+
     # ---------------- speed + cost
     w(f"## Speed and cost (all {n_all} contracts)\n")
     w("| Arm | Checks | Server time median | Server p90 | Wall time median | Wall p90 | Cost / contract |")

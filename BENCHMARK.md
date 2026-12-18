@@ -165,6 +165,23 @@ Most scores are stable to four decimals, but a few mid-band checks swing widely.
 
 **Deadband for the v1→v2 diff: 0.162** = max(0.10, 2 x pairwise p95 |dp|). Δp smaller than this isn't shown as a change, and a bucket flip within it is badged "borderline (within measured run-to-run jitter)".
 
+## Verified fix loop (M5c)
+
+When the tool proposes wording (M5b counter-wording, or the user's own edit), the contract is rebuilt **in code** with that wording — the exact verified quote replaced (never an approx quote), or the clause appended — and Rune Pass 1 re-scores candidate and original **concurrently, with fresh session ids**, so Δp compares like with like. The verdict uses the shipped thresholds and the 0.1616 deadband. This is a preview: **Rune's preview score with this wording. Not legal advice, and not re-checked by GLM.** It never changes the board.
+
+Live evidence (`eval/results/fixloop_live.json`, 2026-12-18): 17 (check, contract) pairs on the three samples, 10 risk and 7 protective checks, 2 with a deliberately empty wording that should not help.
+
+| Verdict | Count |
+|---|---|
+| improved (band moves the right way, ≥ deadband) | 10 |
+| borderline (right way, but within run-to-run noise) | 1 |
+| no change (same band) | 5 |
+| worse (wrong way, ≥ deadband) | 1 |
+
+- The honest cases are in there: 1 wording made the score **worse** and 5 did not move the band — wording that doesn't help is shown as not helping.
+- Side effects: 11 checks on 9 pairs moved to a worse band by at least the deadband with the new wording in place ("This wording may introduce: …").
+- Two concurrent Pass-1 runs per preview: server time median 0.107 s, wall time median 0.85 s (max 1.30 s, from Lagos). Evidence run spend: $0.0193.
+
 ## Speed and cost (all 92 contracts)
 
 | Arm | Checks | Server time median | Server p90 | Wall time median | Wall p90 | Cost / contract |
