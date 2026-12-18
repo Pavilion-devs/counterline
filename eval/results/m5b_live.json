@@ -1,0 +1,341 @@
+{
+  "date": "2026-12-18",
+  "contract": "samples/tickets.txt -> samples/tickets_v2.txt",
+  "v1_wall_s": 6.833,
+  "v1": {
+    "buckets": {
+      "CUAD_UNCAPPED_LIABILITY": "ASK_A_LAWYER",
+      "CUAD_EXCLUSIVITY": "CONFIRMED",
+      "CUAD_TERMINATION_FOR_CONVENIENCE": "CONFIRMED",
+      "CUAD_RENEWAL_TERM": "CONFIRMED",
+      "CUAD_AUDIT_RIGHTS": "CONFIRMED",
+      "CUAD_CAP_ON_LIABILITY": "ASK_A_LAWYER",
+      "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL": "ASK_A_LAWYER",
+      "CUAD_GOVERNING_LAW": "CONFIRMED",
+      "CUAD_ANTI_ASSIGNMENT": "CONFIRMED",
+      "FRN_PAYMENT_TERMS": "ASK_A_LAWYER",
+      "FRN_KILL_FEE": "CONFIRMED"
+    },
+    "cost_usd": 0.001037,
+    "timings": {
+      "pass1_server_s": 0.044,
+      "pass1_wall_s": 0.563,
+      "total_server_s": 5.392,
+      "total_wall_s": 6.809
+    }
+  },
+  "v2_wall_s": 5.145,
+  "v2": {
+    "event_order": [
+      "meta",
+      "text_diff",
+      "board",
+      "hints",
+      "confirm",
+      "diff",
+      "numbers",
+      "done"
+    ],
+    "same_session_id": true,
+    "text_diff_stats": {
+      "equal": 8,
+      "changed": 1,
+      "added": 0,
+      "removed": 0,
+      "moved_ids": 0
+    },
+    "changed_sections": [
+      [
+        "S007",
+        "S007"
+      ]
+    ],
+    "diff_summary": {
+      "fixed": 2,
+      "newly_added": 0,
+      "unchanged": 16,
+      "bucket_flips": 2,
+      "borderline": 0
+    },
+    "deadband": 0.1616,
+    "system2_rerun": [
+      "CUAD_CAP_ON_LIABILITY",
+      "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL",
+      "FRN_KILL_FEE"
+    ],
+    "system2_reused": [
+      "CUAD_ANTI_ASSIGNMENT",
+      "CUAD_AUDIT_RIGHTS",
+      "CUAD_EXCLUSIVITY",
+      "CUAD_GOVERNING_LAW",
+      "CUAD_RENEWAL_TERM",
+      "CUAD_TERMINATION_FOR_CONVENIENCE",
+      "FRN_PAYMENT_TERMS"
+    ],
+    "checks_that_moved": [
+      {
+        "id": "CUAD_CAP_ON_LIABILITY",
+        "status": "fixed",
+        "bucket_v1": "ASK_A_LAWYER",
+        "bucket_v2": "CONFIRMED",
+        "p_v1": 0.023,
+        "p_v2": 0.9999,
+        "dp": 0.9769,
+        "borderline": false
+      },
+      {
+        "id": "CUAD_UNCAPPED_LIABILITY",
+        "status": "fixed",
+        "bucket_v1": "ASK_A_LAWYER",
+        "bucket_v2": "NOT_FLAGGED",
+        "p_v1": 0.6225,
+        "p_v2": 0.0013,
+        "dp": -0.6212,
+        "borderline": false
+      },
+      {
+        "id": "FRN_KILL_FEE",
+        "status": "unchanged",
+        "bucket_v1": "CONFIRMED",
+        "bucket_v2": "CONFIRMED",
+        "p_v1": 0.7058,
+        "p_v2": 0.5927,
+        "dp": -0.1131,
+        "borderline": false
+      },
+      {
+        "id": "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL",
+        "status": "unchanged",
+        "bucket_v1": "ASK_A_LAWYER",
+        "bucket_v2": "ASK_A_LAWYER",
+        "p_v1": 0.852,
+        "p_v2": 0.7549,
+        "dp": -0.0971,
+        "borderline": false
+      },
+      {
+        "id": "FRN_PAYMENT_TERMS",
+        "status": "unchanged",
+        "bucket_v1": "ASK_A_LAWYER",
+        "bucket_v2": "ASK_A_LAWYER",
+        "p_v1": 0.7058,
+        "p_v2": 0.7982,
+        "dp": 0.0924,
+        "borderline": false
+      }
+    ],
+    "numbers_changed": {
+      "liability_cap": {
+        "v1": null,
+        "v2": 12.0,
+        "v1_detail": null,
+        "v2_detail": [
+          "fees_months"
+        ]
+      },
+      "notice_days": {
+        "v1": 30.0,
+        "v2": null,
+        "v1_detail": [],
+        "v2_detail": null
+      }
+    },
+    "cost_usd": 0.001197,
+    "timings": {
+      "pass1_server_s": 0.036,
+      "pass1_wall_s": 0.631,
+      "total_server_s": 3.71,
+      "total_wall_s": 5.13
+    },
+    "errors": [],
+    "board_pass1_wall_s": 0.627
+  },
+  "deepseek": {
+    "model": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
+    "reasoning_effort": "none",
+    "calls": [
+      {
+        "check": "CUAD_UNCAPPED_LIABILITY",
+        "bucket": "ASK_A_LAWYER",
+        "mode": "add",
+        "deltas": 97,
+        "ttft_s": 0.724,
+        "ttft_content_s": 0.724,
+        "finish_reason": "stop",
+        "wall_s": 1.198,
+        "total_s": 1.199,
+        "output_tokens": 325,
+        "tokens_per_s_after_first": 685.7,
+        "client_wall_s": 1.215,
+        "cost_usd": 0.000644,
+        "parts_present": {
+          "explanation": true,
+          "counter_wording": true,
+          "email": true
+        },
+        "counter_wording_chars": 469
+      },
+      {
+        "check": "CUAD_EXCLUSIVITY",
+        "bucket": "CONFIRMED",
+        "mode": "amend",
+        "deltas": 97,
+        "ttft_s": 0.717,
+        "ttft_content_s": 0.717,
+        "finish_reason": "stop",
+        "wall_s": 1.154,
+        "total_s": 1.155,
+        "output_tokens": 366,
+        "tokens_per_s_after_first": 837.5,
+        "client_wall_s": 1.173,
+        "cost_usd": 0.000679,
+        "parts_present": {
+          "explanation": true,
+          "counter_wording": true,
+          "email": true
+        },
+        "counter_wording_chars": 609
+      },
+      {
+        "check": "CUAD_TERMINATION_FOR_CONVENIENCE",
+        "bucket": "CONFIRMED",
+        "mode": "amend",
+        "deltas": 70,
+        "ttft_s": 0.75,
+        "ttft_content_s": 0.75,
+        "finish_reason": "stop",
+        "wall_s": 1.186,
+        "total_s": 1.187,
+        "output_tokens": 306,
+        "tokens_per_s_after_first": 701.8,
+        "client_wall_s": 1.202,
+        "cost_usd": 0.000509,
+        "parts_present": {
+          "explanation": true,
+          "counter_wording": true,
+          "email": true
+        },
+        "counter_wording_chars": 426
+      },
+      {
+        "check": "CUAD_RENEWAL_TERM",
+        "bucket": "CONFIRMED",
+        "mode": "amend",
+        "deltas": 37,
+        "ttft_s": 0.619,
+        "ttft_content_s": 0.619,
+        "finish_reason": "stop",
+        "wall_s": 1.142,
+        "total_s": 1.143,
+        "output_tokens": 303,
+        "tokens_per_s_after_first": 579.3,
+        "client_wall_s": 1.158,
+        "cost_usd": 0.000504,
+        "parts_present": {
+          "explanation": true,
+          "counter_wording": true,
+          "email": true
+        },
+        "counter_wording_chars": 487
+      },
+      {
+        "check": "CUAD_AUDIT_RIGHTS",
+        "bucket": "CONFIRMED",
+        "mode": "amend",
+        "deltas": 58,
+        "ttft_s": 0.587,
+        "ttft_content_s": 0.587,
+        "finish_reason": "stop",
+        "wall_s": 1.279,
+        "total_s": 1.281,
+        "output_tokens": 339,
+        "tokens_per_s_after_first": 489.9,
+        "client_wall_s": 1.298,
+        "cost_usd": 0.000617,
+        "parts_present": {
+          "explanation": true,
+          "counter_wording": true,
+          "email": true
+        },
+        "counter_wording_chars": 649
+      },
+      {
+        "check": "CUAD_CAP_ON_LIABILITY",
+        "bucket": "ASK_A_LAWYER",
+        "mode": "add",
+        "deltas": 60,
+        "ttft_s": 0.645,
+        "ttft_content_s": 0.645,
+        "finish_reason": "stop",
+        "wall_s": 1.244,
+        "total_s": 1.245,
+        "output_tokens": 294,
+        "tokens_per_s_after_first": 490.8,
+        "client_wall_s": 1.259,
+        "cost_usd": 0.000593,
+        "parts_present": {
+          "explanation": true,
+          "counter_wording": true,
+          "email": true
+        },
+        "counter_wording_chars": 613
+      },
+      {
+        "check": "CUAD_NOTICE_PERIOD_TO_TERMINATE_RENEWAL",
+        "bucket": "ASK_A_LAWYER",
+        "mode": "add",
+        "deltas": 26,
+        "ttft_s": 0.646,
+        "ttft_content_s": 0.646,
+        "finish_reason": "stop",
+        "wall_s": 1.01,
+        "total_s": 1.011,
+        "output_tokens": 257,
+        "tokens_per_s_after_first": 706.0,
+        "client_wall_s": 1.026,
+        "cost_usd": 0.000553,
+        "parts_present": {
+          "explanation": true,
+          "counter_wording": true,
+          "email": true
+        },
+        "counter_wording_chars": 418
+      },
+      {
+        "check": "FRN_PAYMENT_TERMS",
+        "bucket": "ASK_A_LAWYER",
+        "mode": "add",
+        "deltas": 47,
+        "ttft_s": 0.673,
+        "ttft_content_s": 0.673,
+        "finish_reason": "stop",
+        "wall_s": 1.395,
+        "total_s": 1.395,
+        "output_tokens": 292,
+        "tokens_per_s_after_first": 404.4,
+        "client_wall_s": 1.41,
+        "cost_usd": 0.000614,
+        "parts_present": {
+          "explanation": true,
+          "counter_wording": true,
+          "email": true
+        },
+        "counter_wording_chars": 465
+      }
+    ],
+    "ttft_content_s_median": 0.6595,
+    "ttft_content_s_max": 0.75,
+    "tokens_per_s_median": 632.5,
+    "note": "TTFT = request sent -> first visible token, measured from Lagos (wall time, includes network)"
+  },
+  "redlines": {
+    "status": 200,
+    "content_disposition": "attachment; filename=\"Proposed Redlines.docx\"",
+    "bytes": 5048,
+    "opens_with_python_docx": true,
+    "paragraphs": 31,
+    "tracked_deletions": 4,
+    "tracked_insertions": 8
+  },
+  "total_cost_usd": 0.006947
+}

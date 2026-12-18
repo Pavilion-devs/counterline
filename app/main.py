@@ -2,7 +2,11 @@
 
 Endpoints:
   POST /api/analyze           multipart form: `file` (PDF/DOCX/TXT) or `text` -> {doc_id, session_id}
-  GET  /api/stream/{doc_id}   SSE: meta -> board -> hints -> confirm -> done
+                              (+ `prev_doc_id`: a v2 of an analysed v1 -> new doc_id, same session_id)
+  GET  /api/stream/{doc_id}   SSE: meta -> board -> hints -> confirm -> numbers -> done
+                              (v2: meta -> text_diff -> board -> hints -> confirm -> diff -> numbers -> done)
+  GET  /api/negotiate/{doc_id}/{check_id}  SSE: DeepSeek explanation, counter-wording, email (streamed)
+  GET  /api/redlines/{doc_id} "Proposed Redlines.docx" from the counter-wording generated so far
   GET  /api/samples           [{id, title, chars}] from samples/contracts.json
   GET  /api/replay/{id}       SSE: recorded, unmodified events from samples/replays/
   POST /api/whatif           recompute money + what-ifs from verified numbers + slider overrides
@@ -19,12 +23,12 @@ from contextlib import aclosing
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, money, numbers
-from .fw import FwClient
+from . import checks as checks_mod, config, money, negotiate, numbers, redline
+from .fw import FwClient, FwUsage
 from .ingest import MAX_UPLOAD_BYTES, IngestError, extract_text, make_doc
 from .pipeline import analyze_stream
 from .store import STORE
@@ -62,9 +66,17 @@ async def _ingest_upload(upload: UploadFile) -> dict:
 
 
 @app.post("/api/analyze")
-async def analyze(file: UploadFile | None = File(default=None), text: str | None = Form(default=None)):
+async def analyze(file: UploadFile | None = File(default=None), text: str | None = Form(default=None),
+                  prev_doc_id: str | None = Form(default=None)):
     if not config.has_live_key():
         raise HTTPException(status_code=409, detail="no FIREWORKS_API_KEY configured — use replay mode (the sample buttons)")
+    prev = None
+    if prev_doc_id:
+        prev = STORE.get(prev_doc_id)
+        if prev is None:
+            raise HTTPException(status_code=404, detail="v1 is unknown or expired — analyze it again first")
+        if prev.get("board_rows") is None:
+            raise HTTPException(status_code=409, detail="v1 analysis hasn't finished yet")
     if file is not None and file.filename:
         doc = await _ingest_upload(file)
     elif text and text.strip():
@@ -77,8 +89,13 @@ async def analyze(file: UploadFile | None = File(default=None), text: str | None
         doc["warnings"] = warnings
     else:
         raise HTTPException(status_code=400, detail="upload a file or paste contract text")
+    if prev is not None:
+        # M5b: new doc_id (v1 is kept), same session_id (the unchanged prefix stays cached)
+        doc["session_id"] = prev["session_id"]
+        doc["prev_doc_id"] = prev["doc_id"]
     STORE.put(doc)
-    return {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "mode": "live"}
+    return {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "mode": "live",
+            "prev_doc_id": doc.get("prev_doc_id")}
 
 
 def _sample_ids() -> set[str]:
@@ -99,11 +116,16 @@ async def stream(doc_id: str):
         raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
     if not config.has_live_key():
         raise HTTPException(status_code=409, detail="no FIREWORKS_API_KEY configured — use replay mode")
+    prev = None
+    if doc.get("prev_doc_id"):
+        prev = STORE.get(doc["prev_doc_id"])
+        if prev is None:
+            raise HTTPException(status_code=404, detail="v1 expired — analyze v1 again, then upload v2")
 
     async def gen():
         async with FwClient() as fw:
             # aclosing: on client disconnect the pipeline's finally cancels pending calls (review #14)
-            async with aclosing(analyze_stream(fw, doc)) as events:
+            async with aclosing(analyze_stream(fw, doc, prev_doc=prev)) as events:
                 try:
                     async for ev in events:
                         yield _sse(ev["event"], ev["data"])
@@ -160,6 +182,57 @@ async def whatif(req: WhatIfRequest):
             raise HTTPException(status_code=400, detail=f"{k} must be a positive number")
     return JSONResponse({"computed": money.compute_all(inp, date.today()),
                          "overrides": {k: v for k, v in req.overrides.items() if k in ("total_value", "duration_months")}})
+
+
+@app.get("/api/negotiate/{doc_id}/{check_id}")
+async def negotiate_stream(doc_id: str, check_id: str):
+    """SSE: meta -> delta* -> done. DeepSeek Ultra-fast, plain text, for one flagged row."""
+    doc = STORE.get(doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
+    if not config.has_live_key():
+        raise HTTPException(status_code=409, detail="no FIREWORKS_API_KEY configured — use replay mode")
+    check = checks_mod.by_id().get(check_id)
+    row = (doc.get("board_rows") or {}).get(check_id)
+    if check is None or row is None:
+        raise HTTPException(status_code=404, detail="unknown check, or the analysis hasn't finished")
+    if not negotiate.eligible(row):
+        raise HTTPException(status_code=400, detail="only flagged risks (or missing protections) get counter-wording")
+    mode, sid, original = negotiate.source_text(row, doc)
+
+    async def gen():
+        usage, timing, buf = FwUsage(), {}, []
+        yield _sse("meta", {"check_id": check_id, "model": config.DEEPSEEK_MODEL, "mode": mode, "section": sid})
+        try:
+            async with FwClient() as fw:
+                async for text in negotiate.stream_advice(fw, check, row, doc, usage=usage, timing=timing):
+                    buf.append(text)
+                    yield _sse("delta", {"text": text})
+        except Exception as e:  # noqa: BLE001 - sanitized
+            yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
+            return
+        parts = negotiate.parse_parts("".join(buf))
+        doc.setdefault("advice", {})[check_id] = {
+            **parts, "mode": mode, "section": sid, "original": original if mode == "amend" else None}
+        yield _sse("done", {"parts": parts, "timing": timing,
+                            "cost_usd": round(usage.cost(config.DEEPSEEK_MODEL), 6)})
+
+    return StreamingResponse(gen(), headers=SSE_HEADERS)
+
+
+@app.get("/api/redlines/{doc_id}")
+async def redlines(doc_id: str, filename: str | None = None):
+    """Standalone addendum: one tracked change per flagged clause with counter-wording."""
+    doc = STORE.get(doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="unknown or expired doc — analyze again")
+    entries = redline.entries_from_doc(doc)
+    if not entries:
+        raise HTTPException(status_code=409, detail="no counter-wording yet — generate it for a flagged clause first")
+    name = redline.safe_filename(filename)
+    return Response(redline.build_docx(entries),
+                    media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 BENCHMARK_SUMMARY = ROOT / "eval" / "results" / "test_summary.json"

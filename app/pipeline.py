@@ -4,6 +4,8 @@ after the board is out.
 
 `analyze_stream()` yields SSE-shaped events as they become ready:
   meta -> board -> hints -> [system2_error] -> confirm -> numbers -> done   (or `error`)
+With `prev_doc` (M5b, a v2 upload of the same contract):
+  meta -> text_diff -> board -> hints -> confirm -> diff -> numbers -> done
 `analyze()` consumes the same generator and returns one result dict.
 
 Timing semantics (E0, review #1):
@@ -16,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import time
 
-from . import config, numbers, rune, thresholds as th
+from . import config, diff as diffmod, numbers, rune, thresholds as th
 from .bucket import bucket
 from .checks import all_checks
 from .fw import FwClient, FwUsage
@@ -63,10 +65,15 @@ async def _cancel(*tasks) -> None:
                 pass
 
 
-async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: bool = True):
+async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: bool = True,
+                         prev_doc: dict | None = None):
     """Yield {"event": name, "data": {...}} dicts. The board event is yielded as
     soon as Pass 1 returns; nothing about GLM blocks it. If the consumer stops
-    early (client disconnect), pending Fireworks calls are cancelled (review #14)."""
+    early (client disconnect), pending Fireworks calls are cancelled (review #14).
+
+    `prev_doc` (M5b): an analysed v1 of the same contract. Pass 1 always re-runs;
+    System 2 re-verifies only checks whose v1 verdict can't be shown to still hold
+    (diff.plan_system2); the others reuse v1's verdict, re-located in v2's text."""
     checks = list(checks or all_checks())
     session_id = doc["session_id"]
     t0 = time.monotonic()
@@ -78,7 +85,15 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
         "filename_kind": doc.get("filename_kind"),
         "sample": doc.get("sample"),
         "thresholds": th.provenance(),
+        "prev_doc_id": prev_doc["doc_id"] if prev_doc else None,
     }}
+
+    db = diffmod.deadband()["value"]
+    td = None
+    if prev_doc is not None:
+        # code only, instant: the clause-level diff goes out before any model call
+        td = diffmod.text_diff(prev_doc, doc)
+        yield {"event": "text_diff", "data": td}
 
     # ---- Pass 1: detect (noul) — the board ----
     try:
@@ -93,7 +108,12 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
 
     gated = [c for c in checks if p_of(c) is not None and p_of(c) >= th.thresholds_for(c.id).t_gate]
     glm_checks = [c for c in checks if p_of(c) is not None and p_of(c) >= th.thresholds_for(c.id).t_lo]
-    glm_ids = {c.id for c in glm_checks}
+    reused: dict = {}
+    plan_why: dict = {}
+    if prev_doc is not None:
+        glm_checks, reused, plan_why = diffmod.plan_system2(
+            checks, probs, prev_doc.get("board_rows") or {}, doc["sections"], th.thresholds_for, db)
+    glm_ids = {c.id for c in glm_checks} | set(reused)
 
     yield {"event": "board", "data": {
         "checks": [_check_brief(c, p_of(c), c.id in glm_ids) for c in checks],
@@ -127,10 +147,11 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
         else:
             yield {"event": "hints", "data": {"hints": {}}}
 
-        glm_results: dict = {}
+        glm_results: dict = dict(reused)
         if sys2_task:
             try:
-                glm_results, _ = await sys2_task
+                fresh, _ = await sys2_task
+                glm_results.update(fresh)
             except Exception as e:  # noqa: BLE001 - every GLM check becomes verification_failed
                 msg = f"system2: {type(e).__name__}: {str(e)[:200]}"
                 extra_errors.append(msg)
@@ -150,6 +171,10 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
 
     qcs = await asyncio.to_thread(_verify_all)
     rows = {c.id: _row(c, p_of(c), hints, glm_results.get(c.id), qcs.get(c.id)) for c in checks}
+    if prev_doc is not None:
+        for cid, r in rows.items():
+            r["system2"] = ("reused_v1" if cid in reused else "rerun" if cid in plan_why else "not_needed")
+            r["system2_why"] = plan_why.get(cid)
     counts: dict[str, int] = {}
     for r in rows.values():
         counts[r["bucket"]] = counts.get(r["bucket"], 0) + 1
@@ -163,6 +188,14 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
         "cost_usd": round(total_cost, 6),
     }}
 
+    if prev_doc is not None:
+        drows = diffmod.check_diff(checks, prev_doc.get("board_rows") or {}, rows, db, td)
+        yield {"event": "diff", "data": {
+            "prev_doc_id": prev_doc["doc_id"], "checks": drows, "summary": diffmod.summary(drows),
+            "deadband": diffmod.deadband(),
+            "system2_rerun": sorted(c.id for c in glm_checks), "system2_reused": sorted(reused),
+        }}
+
     # ---- M5a: deal numbers -> money and what-ifs (after System 2, so GLM's prompt cache is warm) ----
     doc["board_rows"] = rows
     u4 = FwUsage()
@@ -173,6 +206,8 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
             nums = {"status": "error", "message": f"{type(e).__name__}: {str(e)[:200]}", "fields": {}}
             extra_errors.append(f"numbers: {type(e).__name__}")
         doc["numbers_fields"] = nums.get("fields", {})
+        if prev_doc is not None and prev_doc.get("numbers_fields") is not None:
+            nums["changed_vs_v1"] = numbers_changes(prev_doc["numbers_fields"], doc["numbers_fields"])
         total_cost += u4.cost(config.GLM_MODEL)
         server_total += u4.server_s
         yield {"event": "numbers", "data": {**nums, "timings": {"server_s": round(u4.server_s, 3),
@@ -192,11 +227,27 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
     }}
 
 
-async def analyze(fw: FwClient, doc: dict, checks=None, with_numbers: bool = True) -> dict:
+def numbers_changes(f1: dict, f2: dict) -> dict:
+    """Verified deal numbers that differ between v1 and v2 (value, period or cap kind)."""
+    def key(f):
+        f = f or {}
+        return (f.get("value"), f.get("period"), f.get("kind")) if f.get("status") == "verified" else None
+    out = {}
+    for name in numbers.FIELDS:
+        a, b = key(f1.get(name)), key(f2.get(name))
+        if a != b:
+            out[name] = {"v1": None if a is None else (f1.get(name) or {}).get("value"),
+                         "v2": None if b is None else (f2.get(name) or {}).get("value"),
+                         "v1_detail": a and [x for x in a[1:] if x], "v2_detail": b and [x for x in b[1:] if x]}
+    return out
+
+
+async def analyze(fw: FwClient, doc: dict, checks=None, with_numbers: bool = True,
+                  prev_doc: dict | None = None) -> dict:
     """Non-streaming convenience: consume analyze_stream into one dict.
     Errors are accumulated (+=), never overwritten (review #1)."""
     result: dict = {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "errors": []}
-    async for ev in analyze_stream(fw, doc, checks, with_numbers=with_numbers):
+    async for ev in analyze_stream(fw, doc, checks, with_numbers=with_numbers, prev_doc=prev_doc):
         name, data = ev["event"], ev["data"]
         if name == "board":
             result["pass1"] = data
@@ -207,6 +258,10 @@ async def analyze(fw: FwClient, doc: dict, checks=None, with_numbers: bool = Tru
             result["bucket_counts"] = data["bucket_counts"]
         elif name == "numbers":
             result["numbers"] = data
+        elif name == "text_diff":
+            result["text_diff"] = data
+        elif name == "diff":
+            result["diff"] = data
         elif name == "done":
             result["timings"] = data["timings"]
             result["cost_usd"] = data["cost_usd"]

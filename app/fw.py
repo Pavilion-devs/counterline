@@ -132,5 +132,65 @@ class FwClient:
         raise FwError(None, last_detail)  # unreachable
 
 
+    async def stream_chat(self, payload: dict, headers: dict | None = None, retries: int = 2,
+                          usage: FwUsage | None = None, timing: dict | None = None):
+        """Stream /chat/completions (SSE). Yields ("content" | "reasoning", text) deltas.
+
+        `timing` (caller-owned dict) gets: ttft_s (first token of any kind), ttft_content_s
+        (first visible content token), wall_s, finish_reason. Retries 429/5xx only before
+        the first byte; once text has been sent to the user a failure is raised as-is.
+        """
+        usage = usage if usage is not None else FwUsage()
+        timing = timing if timing is not None else {}
+        data = json.dumps({**payload, "stream": True, "stream_options": {"include_usage": True}}).encode()
+        for attempt in range(retries + 1):
+            t0 = time.time()
+            try:
+                async with self._client.stream("POST", "/chat/completions", content=data,
+                                               headers=headers or {}) as r:
+                    if r.status_code != 200:
+                        detail = (await r.aread()).decode("utf-8", "replace")[:500]
+                        if r.status_code in (429, 500, 502, 503, 504) and attempt < retries:
+                            await asyncio.sleep(_backoff(attempt))
+                            continue
+                        usage.errors.append(f"{r.status_code}")
+                        raise FwError(r.status_code, detail)
+                    st = r.headers.get("fireworks-server-processing-time")
+                    final_usage: dict = {}
+                    async for line in r.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        chunk = line[5:].strip()
+                        if chunk == "[DONE]":
+                            break
+                        try:
+                            ev = json.loads(chunk)
+                        except ValueError:
+                            continue
+                        if ev.get("usage"):
+                            final_usage = ev["usage"]
+                        for ch in ev.get("choices") or []:
+                            delta = ch.get("delta") or {}
+                            if ch.get("finish_reason"):
+                                timing["finish_reason"] = ch["finish_reason"]
+                            for kind, key in (("reasoning", "reasoning_content"), ("content", "content")):
+                                text = delta.get(key)
+                                if text:
+                                    now = time.time() - t0
+                                    timing.setdefault("ttft_s", round(now, 3))
+                                    if kind == "content":
+                                        timing.setdefault("ttft_content_s", round(now, 3))
+                                    yield kind, text
+                    timing["wall_s"] = round(time.time() - t0, 3)
+                    usage.add_response(final_usage, float(st) if st else None, time.time() - t0)
+                    return
+            except httpx.HTTPError as e:
+                if attempt < retries and "ttft_s" not in timing:
+                    await asyncio.sleep(_backoff(attempt))
+                    continue
+                usage.errors.append(f"network:{type(e).__name__}")
+                raise FwError(None, type(e).__name__) from None
+
+
 def _backoff(attempt: int) -> float:
     return 2.0 * (attempt + 1)
