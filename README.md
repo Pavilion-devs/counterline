@@ -1,14 +1,29 @@
 # Counterline
 
-A contract stress-tester for freelancers and small studios. Drop in a client contract and, in under half a second, you get a board of 18 checks: what's risky, what protects you, and what's just information. Then each flag has to prove itself: an exact quote that code finds in the contract, the right section, and the money at risk worked out in plain code. When the evidence isn't strong enough, it says **Ask a lawyer** instead of guessing.
+A contract stress-tester for freelancers and small studios. Drop in a client contract and, in about a second, you get a board of 18 checks: what's risky, what protects you, and what's just information. Then each flag has to prove itself: an exact quote that code finds in the contract, the right section, and the money at risk worked out in plain code. When the evidence isn't strong enough, it says **Ask a lawyer** instead of guessing.
 
 **Rune finds it fast, GLM quotes it, code checks it, and anything unproven goes to "ask a lawyer".**
 
+![Opening a sample contract: the risk board fills in, then the Exclusivity clause is highlighted with its quote verified in section S002](docs/counterline.gif)
+
+*A recorded replay of a real run, the same one you get in the [2-minute judge path](JUDGE.md).*
+
 Not legal advice. It's a screening tool: a flag means "look at this", and "not flagged" means "below our review threshold", not "absent".
+
+## Who it's for, and the time it saves
+
+You're a freelancer or a small studio. A client sends a contract, wants it signed this week, and you don't have a lawyer on call. Either you read every page looking for the clause that hurts you, or you sign and hope.
+
+| For the median contract in our benchmark | Time |
+|---|---|
+| Reading its 3,535 words once, at 238 words a minute | about 15 minutes (estimate) |
+| Counterline: 18 checks, each flag backed by a quote checked against the contract | 4.3 seconds (measured) |
+
+The contract length and the 4.3 s are medians over the 92 benchmark contracts; 238 words a minute is a typical adult reading speed. The 4.3 s doesn't include the deal numbers, so a full review in the app takes longer: 9 to 19 seconds in the recorded samples. You still read the clauses it flags. What you skip is hunting for them.
 
 ## What it does
 
-- **Risk board in 0.425 s.** Fireworks Rune scores all 18 checks in one pass (median wall time over the 92 benchmark contracts; 0.0715 s of server time). The board appears while the slower steps are still running.
+- **Risk board in 0.425 s.** Fireworks Rune scores all 18 checks in one pass (median wall time over the 92 benchmark contracts; 0.0715 s of server time). The board appears while the slower steps are still running. The benchmark reuses one connection; a single review in the app also opens a new one, so expect about 1 to 2 s from far away. The header shows the wall time and Rune's own server time side by side.
 - **Quotes you can trust.** GLM 5.3 Flash quotes the clause and names its section. Code then searches the contract for that exact text. A quote that isn't found is never shown as real; a quote found in a different section gets its citation corrected.
 - **Money at risk, no model arithmetic.** Fees, caps, payment terms and renewal dates are kept only when a verified quote contains them. The dollar figures and what-if sliders are plain functions.
 - **Counter-wording, checked.** DeepSeek V4.1 Flash Ultra-fast streams suggested wording. Rune then re-scores the whole contract with that wording in place and tells you whether it helped, did nothing, or made it worse, and whether any other check got worse.
@@ -38,7 +53,7 @@ Then open http://localhost:8000. Replay mode serves three real contracts with re
 flowchart LR
     A[Contract: PDF, DOCX or text] --> B[Ingest and sections<br/>code]
     B --> C[System 1: Rune<br/>18 checks in one call]
-    C -->|board in under 0.5 s| D[Risk board]
+    C -->|board first| D[Risk board]
     C --> E[System 2: GLM 5.3 Flash<br/>quote and section]
     E --> F[Quote verifier<br/>code]
     F --> G[Confirmed / Ask a lawyer / Not flagged<br/>code]
@@ -60,6 +75,26 @@ The server streams events (`meta`, `board`, `hints`, `confirm`, `numbers`, `done
 | Counter-wording | `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast` | Starts writing in 0.66 s and streams at a median 632 tokens/s, so the suggestion arrives while you read. |
 | Everything else | Python | Quote verification, buckets, money, dates, what-ifs, the v1/v2 diff and the `.docx` are deterministic code. |
 
+### Model settings
+
+| Call | Endpoint | Settings |
+|---|---|---|
+| Rune, all 18 checks | `/systemone` | Contract text as `state`, the 18 checks as `questions`. No sampling settings. |
+| GLM, quotes and sections | `/chat/completions` | `temperature` 0, `reasoning_effort` low, `response_format` JSON, `max_tokens` 8192 |
+| GLM, deal numbers | `/chat/completions` | Same as above |
+| DeepSeek, counter-wording | `/chat/completions`, streamed | `temperature` 0.3, `reasoning_effort` none, `max_tokens` 900 |
+
+Every call for one contract sends the same `x-session-affinity` header, so the contract text stays cached between steps. The thresholds that turn Rune's scores into buckets are in [`app/thresholds.json`](app/thresholds.json).
+
+### When something fails
+
+- **GLM errors or can't be read:** an unreadable reply is retried once with a larger token limit. If it still fails, the checks that needed it become **Ask a lawyer**, and Rune's board stands.
+- **A quote isn't in the contract:** it's never shown as a quote. The check goes to **Ask a lawyer**.
+- **Fireworks is busy:** rate limits and server errors are retried with a growing delay.
+- **The quote check is slow:** after 20 seconds the app says so and keeps the board on screen.
+- **The connection drops:** the board stays, and the app names the steps that didn't finish.
+- **The deal numbers fail:** the risk board and the quotes are unaffected.
+
 ## Benchmark
 
 Measured on the CUAD test set: 92 real contracts with lawyer-supervised labels, 12 checks. Thresholds and the escalation rule were fitted on CUAD train and validation only, before the test set was used. Every number below is generated from saved JSON by `eval/report.py`; the full write-up, failures included, is [BENCHMARK.md](BENCHMARK.md).
@@ -77,6 +112,28 @@ Measured on the CUAD test set: 92 real contracts with lawyer-supervised labels, 
 | Cost | About **$1** for the whole benchmark run, about $0.002 per contract. |
 
 Wall times are measured end to end from Lagos, Nigeria. Server time is Fireworks' own processing time.
+
+### Reproduce it
+
+**Without a key, for free.** The raw model outputs are in the repo. These commands download CUAD, recompute every metric from those outputs and rewrite [BENCHMARK.md](BENCHMARK.md). `git diff` should come back empty.
+
+```bash
+bash scripts/get_data.sh
+.venv/bin/python -m eval.run --summarize
+.venv/bin/python -m eval.report
+git diff --stat
+```
+
+**With a key, from scratch.** `eval.run` skips contracts it already has results for, so move the saved ones away first. This calls the models on all 92 contracts and costs about $0.75. Scores shift slightly between runs.
+
+```bash
+mkdir -p eval/results/local
+mv eval/results/test_raw.jsonl eval/results/test_band_patch.jsonl eval/results/local/
+.venv/bin/python -m eval.run
+.venv/bin/python -m eval.report
+```
+
+Last run with Python 3.12.3, fastapi 0.168.2, uvicorn 0.58.0, httpx 0.29.0, python-docx 1.2.0 and pypdf 7.4.1.
 
 ## Limits
 
