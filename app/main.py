@@ -9,11 +9,11 @@ Endpoints:
   POST /api/preview/{doc_id}/{check_id}    M5c verified fix loop: Rune re-scores the contract with the
                               counter-wording (or {"wording": "..."}) — JSON verdict; recorded previews in replay mode
   GET  /api/redlines/{doc_id} "Proposed Redlines.docx" from the counter-wording generated so far
-  GET  /api/samples           [{id, title, chars}] from samples/contracts.json
+  GET  /api/samples           [{id, title, display_title, blurb, chars, replay}] — replay: what's recorded
   GET  /api/replay/{id}       SSE: recorded, unmodified events from samples/replays/
   POST /api/whatif           recompute money + what-ifs from verified numbers + slider overrides
   GET  /api/benchmark         eval/results/test_summary.json (generated, never hand-edited)
-  GET  /health                {"ok": true, "live": bool, "replay_only": bool}
+  GET  /health                {"ok": true, "live": bool, "replay_only": bool, "product", "description"}
 Replay mode: no FIREWORKS_API_KEY, REPLAY_ONLY=1, or the user picks a sample (a sample id is
 never a live doc_id, so the follow-up endpoints serve its recordings even when a key is set).
 In replay mode no endpoint answers with a raw 404/409: anything not recorded gets the
@@ -80,6 +80,11 @@ async def analyze(file: UploadFile | None = File(default=None), text: str | None
     prev = None
     if prev_doc_id:
         prev = STORE.get(prev_doc_id)
+        if prev is None and prev_doc_id in replay.replay_ids():
+            # a recorded sample id, not a live doc (review M5d #4)
+            raise HTTPException(status_code=409,
+                                detail="Recorded samples can't be diffed against a live upload — "
+                                       "analyze the contract live first, or open its recorded v2")
         if prev is None:
             raise HTTPException(status_code=404, detail="v1 is unknown or expired — analyze it again first")
         if prev.get("board_rows") is None:
@@ -114,6 +119,29 @@ def _sample_ids() -> set[str]:
     return replay.sample_ids()
 
 
+def _describe(text: str) -> dict:
+    """display_title and blurb for a sample, derived from the contract's OWN text
+    (the parties and the agreement type), never from the CUAD file name (DESIGN B9-2)."""
+    return replay.describe(text)
+
+
+@app.get("/api/samples")
+async def samples():
+    """[{id, title, display_title, blurb, chars, replay}] — `replay` says what is recorded
+    for the sample (v2 diff id, advice / preview check ids, redlines .docx), from
+    samples/replays/manifest.json. display_title / blurb come from the contract text."""
+    data = replay.contracts()
+    man = (replay.manifest().get("samples") or {})
+    out = []
+    for samp in data["samples"]:
+        path = SAMPLES_DIR / f"{samp['id']}.txt"
+        desc = _describe(path.read_text()) if path.exists() else {}
+        out.append({"id": samp["id"], "title": samp["title"],
+                    "display_title": desc.get("display_title") or samp["title"],
+                    "blurb": desc.get("blurb"), "chars": samp["chars"], "replay": man.get(samp["id"])})
+    return out
+
+
 def _replay_mode() -> bool:
     return not config.has_live_key() or config.replay_only()
 
@@ -127,16 +155,6 @@ def _sse_live_only(message: str) -> StreamingResponse:
     async def gen():
         yield _sse("live_only", _live_only(message))
     return StreamingResponse(gen(), headers=SSE_HEADERS)
-
-
-@app.get("/api/samples")
-async def samples():
-    """[{id, title, chars, replay}] — `replay` says what is recorded for the sample
-    (v2 diff id, advice / preview check ids, redlines .docx), from samples/replays/manifest.json."""
-    data = replay.contracts()
-    man = (replay.manifest().get("samples") or {})
-    return [{"id": s["id"], "title": s["title"], "chars": s["chars"], "replay": man.get(s["id"])}
-            for s in data["samples"]]
 
 
 @app.get("/api/stream/{doc_id}")
@@ -353,15 +371,30 @@ async def redlines(doc_id: str, filename: str | None = None):
 
 
 BENCHMARK_SUMMARY = ROOT / "eval" / "results" / "test_summary.json"
+SPEED_FINAL = ROOT / "eval" / "results" / "speed_final.json"
+FIXLOOP_LIVE = ROOT / "eval" / "results" / "fixloop_live.json"
+
+
+def _optional_summary(path: Path) -> dict | None:
+    """The `summary` object of an eval results file, or None when absent/unreadable."""
+    try:
+        return json.loads(path.read_text()).get("summary")
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 @app.get("/api/benchmark")
 async def benchmark():
-    """The generated benchmark summary (eval/results/test_summary.json) for the Benchmark tab.
-    Served as-is: every number comes from the eval run, none typed by hand."""
+    """The generated benchmark summary for the Benchmark tab: eval/results/test_summary.json
+    as-is, plus two optional keys (review M5d #1): `speed_final` (the re-measured board
+    speed) and `fixloop` (the verified-fix-loop evidence). Every number comes from an eval
+    run, none typed by hand."""
     if not BENCHMARK_SUMMARY.exists():
         raise HTTPException(status_code=404, detail="benchmark not generated yet (run eval.run)")
-    return JSONResponse(json.loads(BENCHMARK_SUMMARY.read_text()))
+    data = json.loads(BENCHMARK_SUMMARY.read_text())
+    data["speed_final"] = _optional_summary(SPEED_FINAL)
+    data["fixloop"] = _optional_summary(FIXLOOP_LIVE)
+    return JSONResponse(data)
 
 
 def _sse(event: str, data: dict) -> str:

@@ -191,9 +191,9 @@ Live evidence (`eval/results/fixloop_live.json`, 2026-12-18): 17 (check, contrac
 | GLM 5.3 Flash (low effort) | 12 | 4.82 s | 10.91 s | 5.20 s | 11.29 s | $0.0016 |
 | GLM 5.3 Flash (thinking) | 12 | 25.15 s | 80.46 s | 25.82 s | 95.19 s | $0.0043 |
 | Cascade (Pass 1 + Pass 2 + GLM) | 18 | 3.04 s | 6.74 s | 4.26 s | 7.92 s | $0.0021 |
-| Rune Pass 1, **re-measured on the final code** (2026-12-18, `eval/results/speed_final.json`) | 18 | 0.071 s | 0.165 s | 0.42 s | 0.79 s | $0.0004 |
+| Rune Pass 1, **re-measured on the final code** (2026-12-18, `eval/results/speed_final.json`) | 18 | 0.0715 s | 0.165 s | 0.425 s | 0.79 s | $0.0004 |
 
-- The re-measured row runs the production pipeline up to the `board` event on the same 92 contracts, cold (fresh session per contract), one at a time. Use it for the headline board speed.
+- The re-measured row runs the production pipeline up to the `board` event on the same 92 contracts: a fresh session per contract (Rune's KV cache cold), one at a time over one reused HTTPS connection (TLS warm after the first row), input sectionised before the clock starts. Median time to the board event, including the local work before it: 0.426 s. Medians are rounded half-up, never toward faster. Use this row for the headline board speed.
 
 - **The cascade ran all 18 product checks** (12 CUAD + 6 freelancer) **plus Pass-2 location hints, while the GLM arms ran only the 12 CUAD checks.** Its cost and time per contract cover more work than the GLM rows.
 - Server time = Fireworks `fireworks-server-processing-time`, summed over a run's calls. Wall time = measured end to end from Lagos, Nigeria; the cascade's Pass 2 and GLM overlap.

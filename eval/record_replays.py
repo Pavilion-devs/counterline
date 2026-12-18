@@ -109,6 +109,9 @@ def main() -> int:
             data = {}
         return {k: v for k, v in data.items() if not k.startswith(f"{only}/")} if only else {}
     negotiate_rec, preview_rec = load("negotiate.json"), load("previews.json")
+    old_previews = (json.loads((REPLAYS / "previews.json").read_text())
+                    if only and (REPLAYS / "previews.json").exists() else {})
+    winning_entries: dict[str, list] = {}
     old_manifest = json.loads((REPLAYS / "manifest.json").read_text()) if only else {}
     results = [t for t in old_manifest.get("targets", []) if t.get("sample") != only]
     for sample, checks, want in targets:
@@ -132,7 +135,10 @@ def main() -> int:
                 continue
             pv = r.json()
             spend += pv["cost_usd"]
-            got = (attempt, nevs, pv)
+            # snapshot NOW: a later attempt overwrites STORE's advice, and the .docx must
+            # carry the wording that actually won (review M5d #6)
+            from app import redline as _redline
+            got = (attempt, nevs, pv, _redline.entries_from_doc(STORE.get(did)))
             print(f"{sample}/{cid} attempt {attempt}: {pv['verdict']} {pv['p_before']} -> {pv['p_after']} "
                   f"({pv['label']})", flush=True)
             if pv["verdict"] == want:
@@ -140,15 +146,21 @@ def main() -> int:
         if got is None:
             results.append({"sample": sample, "check": cid, "wanted": want, "skipped": "failed"})
             continue
-        attempt, nevs, pv = got
+        attempt, nevs, pv, win_entries = got
         nevs[0]["data"].update({**stamp, "sample_id": sample})
         key = f"{sample}/{cid}"
         negotiate_rec[key] = {**stamp, "sample_id": sample, "check_id": cid, "events": nevs}
+        # attempts_all_runs: total attempts across every recording run kept for this target
+        # (a re-record can replace a run whose attempts are worth remembering, review M5d #7)
+        old = old_previews.get(key) or {}
+        all_runs = (old.get("attempts_all_runs") or old.get("attempts") or 0) + attempt if old else attempt
         preview_rec[key] = {**pv, **stamp, "sample_id": sample, "attempts": attempt, "wanted": want,
+                            **({"attempts_all_runs": all_runs} if all_runs > attempt else {}),
                             "note": "a recorded demo of one real run, not evidence; statistics: "
                                     "eval/results/fixloop_live.json"}
         results.append({"sample": sample, "check": cid, "wanted": want, "verdict": pv["verdict"],
-                        "attempts": attempt})
+                        "attempts": attempt, **({"attempts_all_runs": all_runs} if all_runs > attempt else {})})
+        winning_entries[sample] = win_entries
 
     (REPLAYS / "negotiate.json").write_text(json.dumps(negotiate_rec, indent=1) + "\n")
     (REPLAYS / "previews.json").write_text(json.dumps(preview_rec, indent=1) + "\n")
@@ -157,8 +169,7 @@ def main() -> int:
     manifest = {**stamp, "samples": dict(old_manifest.get("samples") or {}),
                 "v2": {k: {"base": v} for k, v in V2.items()}, "targets": results}
     for s in samples:
-        doc = STORE.get(doc_ids[s])
-        entries = redline.entries_from_doc(doc)
+        entries = winning_entries.get(s) or redline.entries_from_doc(STORE.get(doc_ids[s]))
         has_docx = bool(entries)
         if has_docx:
             note = (f"{replay.BADGE}: built by {config.PRODUCT_NAME} from a recorded sample run "
@@ -172,6 +183,8 @@ def main() -> int:
             "redlines": has_docx,
         }
     manifest["spend_usd"] = round(spend + (old_manifest.get("spend_usd") or 0), 6)   # all recording runs kept
+    if only and old_manifest.get("spend_note"):
+        manifest["spend_note"] = old_manifest["spend_note"]     # kept across merges (review M5d #7)
     (REPLAYS / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     print(json.dumps(manifest, indent=1))
     return 0
