@@ -57,9 +57,9 @@ function render(wrap, b) {
     kpi("Best detector", m.rune ? f2(m.rune.macro_f1) : "–",
       `Rune alone, detection F1. GLM 5.3 Flash alone: ${range(glmF1, f2)}.`),
     kpi("When it says Confirmed", m.cascade_val ? pct(m.cascade_val.macro_precision) : "–",
-      m.cascade_val ? `Precision, at recall ${f2(m.cascade_val.macro_recall)}. GLM 5.3 Flash alone: ${range(glmP, pct)}. The rest goes to Ask a lawyer.` : ""),
+      m.cascade_val ? `Precision, at recall ${f2(m.cascade_val.macro_recall)}. GLM 5.3 Flash alone: ${range(glmP, pct)}. Most of the rest goes to Ask a lawyer.` : ""),
     kpi("Cost", ops.cascade ? `$${ops.cascade.cost_per_contract_mean}` : "–",
-      `Per contract for the full review. About $${(b.spend_usd && b.spend_usd.total || 0).toFixed(2)} for the whole benchmark.`),
+      `Per contract for the full review. About $${(b.spend_usd && b.spend_usd.total || 0).toFixed(2)} for the main benchmark run.`),
   ));
 
   /* detection */
@@ -70,9 +70,9 @@ function render(wrap, b) {
     .sort((a, c) => c.v - a.v);
   kids.push(h("div", { class: "bench-grid" },
     chartCard("Detection F1", `Higher is better. Macro average over the 12 CUAD checks, on the ${n} contracts every arm answered.`,
-      bars(f1Rows, { max: 1, hi: "rune", fmt: f2 })),
+      bars(f1Rows, { max: 1, hi: "rune", fmt: f2, valW: "3rem" })),
     chartCard("Precision of a flag", "How often a flag is right. Recall beside it: how many real clauses were flagged.",
-      bars(pRows, { max: 1, hi: "cascade_val", fmt: f2 })),
+      bars(pRows, { max: 1, hi: "cascade_val", fmt: f2, valW: "7.5rem" })),
   ));
 
   /* speed + fix loop */
@@ -82,7 +82,7 @@ function render(wrap, b) {
   if (ops.glm_low) tRows.push({ key: "glm_low", label: "GLM 5.3 Flash low effort, 12 checks", v: ops.glm_low.wall_s_median, tipText: `GLM low effort: ${ops.glm_low.wall_s_median} s wall (median)` });
   if (ops.glm_think) tRows.push({ key: "glm_think", label: "GLM 5.3 Flash thinking, 12 checks", v: ops.glm_think.wall_s_median, tipText: `GLM thinking: ${ops.glm_think.wall_s_median} s wall (median)` });
   const second = [chartCard("Time to an answer", "Median wall time per contract, measured from Lagos. The GLM arms ran only the 12 CUAD checks.",
-    bars(tRows, { max: Math.max(...tRows.map((r) => r.v), 1), hi: "board", fmt: secs }))];
+    bars(tRows, { max: Math.max(...tRows.map((r) => r.v), 1), hi: "board", fmt: secs, valW: "3.75rem" }))];
   second.push(fix ? fixCard(fix) : chartCard("Fix loop", "", h("p", { class: "muted" }, "The fix-loop results aren't in the API yet.")));
   kids.push(h("div", { class: "bench-grid" }, ...second));
 
@@ -90,9 +90,21 @@ function render(wrap, b) {
   kids.push(h("div", { class: "bench-grid" }, locationCard(m.glm_low, ops.glm_low), calibrationCard(b.calibration)));
   kids.push(armsTable(m, ops, speed));
   kids.push(perCheckCard(m));
-  kids.push(h("p", { class: "small muted" }, `Detection, precision and recall use the ${n} contracts where every arm returned a readable answer. Speed and cost use all ${b.contracts_benchmarked}.`));
+  kids.push(h("p", { class: "small muted" }, coverage(b, n)));
 
   wrap.replaceChildren(...kids);
+}
+
+// which contracts each figure covers, from the API's own counts
+function coverage(b, n) {
+  const N = b.contracts_benchmarked;
+  const short = Object.entries(b.ops || {})
+    .filter(([, o]) => typeof o.contracts_answered_http_ok === "number" && o.contracts_answered_http_ok < N)
+    .map(([k, o]) => `${o.contracts_answered_http_ok} for ${ARM[k] || k} (${N - o.contracts_answered_http_ok} failed ${N - o.contracts_answered_http_ok === 1 ? "call" : "calls"})`);
+  const skipped = Array.isArray(b.skipped_over_120k_chars) ? b.skipped_over_120k_chars.length : 0;
+  return `Detection, precision and recall use the ${n} contracts where every arm returned a readable answer. ` +
+    `Speed and cost use every contract an arm answered: all ${N}${short.length ? `, except ${short.join(" and ")}` : ""}. ` +
+    (skipped ? `${skipped} test contracts over 120,000 characters were left out of the ${N}.` : "");
 }
 
 function kpi(label, value, sub) {
@@ -103,15 +115,20 @@ function chartCard(title, caption, body) {
   return h("section", { class: "card chart-card" }, h("h2", null, title), caption ? h("p", { class: "small muted" }, caption) : null, body);
 }
 
-function bars(rows, { max, hi, fmt }) {
-  return h("ul", { class: "hbars" }, ...rows.map((r) => {
+// Every bar is a share of the same rail; the value sits in a fixed column beside
+// it, so a long label can never squeeze one bar shorter than another.
+function bars(rows, { max, hi, fmt, valW = "4rem" }) {
+  const list = h("ul", { class: "hbars" }, ...rows.map((r) => {
     const w = Math.max(0.6, (r.v / max) * 100);
     return h("li", { class: "hbar" + (r.key === hi ? " is-hi" : "") },
       h("span", { class: "hbar-label" }, r.label),
       h("span", { class: "hbar-track" },
-        h("span", { class: "hbar-fill", style: { width: `${w}%` }, dataset: { tip: r.tipText || "" }, onPointerenter: showTip, onPointerleave: hideTip, onPointermove: moveTip }),
+        h("span", { class: "hbar-rail" },
+          h("span", { class: "hbar-fill", style: { width: `${w}%` }, dataset: { tip: r.tipText || "" }, onPointerenter: showTip, onPointerleave: hideTip, onPointermove: moveTip })),
         h("span", { class: "hbar-value num" }, fmt(r.v), r.note ? h("small", null, ` ${r.note}`) : null)));
   }));
+  list.style.setProperty("--val-w", valW);
+  return list;
 }
 
 function fixCard(f) {
@@ -129,9 +146,9 @@ function fixCard(f) {
       h("span", { class: "num" }, String(ds[p.k])))));
   const legend = h("ul", { class: "legend" }, ...parts.map((p) => h("li", null, h("span", { class: `sw ${p.cls}` }), p.label)));
   const weakN = Object.values(weak).reduce((s, x) => s + x, 0);
-  return chartCard("Fix loop", `Rune re-scored ${total} live DeepSeek counter-wordings in place.`,
+  return chartCard("Fix loop", `Rune re-scored the contract with each of ${total} live DeepSeek counter-wordings put in.`,
     h("div", { class: "fixsum" }, seg, legend,
-      weakN ? h("p", { class: "small" }, `${weakN} deliberately weak wordings: ${weak.no_change || 0} no change, as they should.`) : null,
+      weakN ? h("p", { class: "small" }, `${weakN} deliberately weak wordings: ${weak.no_change || 0} no change, as expected.`) : null,
       typeof f.side_effect_rate === "number" ? h("p", { class: "small" }, `Side effects: ${f.total_side_effects} flags out of ${f.non_target_checks} other-check scores (${(f.side_effect_rate * 100).toFixed(1)}%). These can include Rune's run-to-run noise.`) : null,
       typeof f.wall_time_s_median === "number" ? h("p", { class: "small" }, `Median wall time ${f.wall_time_s_median} s per preview.`) : null,
       h("p", { class: "small muted" }, "Rune scores how the wording reads, not its legal effect, so a better score is a preview, not a guarantee.")));
@@ -147,8 +164,8 @@ function locationCard(arm, op) {
   ];
   const wrong = op && typeof op.citation_corrected_rate === "number" ? pct(op.citation_corrected_rate) : null;
   return chartCard("Quoting the right section",
-    `${wrong ? `GLM 5.3 Flash alone cites the wrong section on ${wrong} of its quotes. ` : ""}Code finds every quote in the contract and corrects the section. Measured on the ${loc.n_arm_true_positive} clauses it found correctly.`,
-    bars(rows, { max: 1, hi: "verified", fmt: pct }));
+    `${wrong ? `GLM 5.3 Flash (low effort) cites the wrong section on ${wrong} of its quotes. ` : ""}Code finds every quote in the contract and corrects the section. Measured on the ${loc.n_arm_true_positive} clauses it found correctly.`,
+    bars(rows, { max: 1, hi: "verified", fmt: pct, valW: "3rem" }));
 }
 
 function calibrationCard(cal) {
@@ -174,8 +191,14 @@ function calibrationCard(cal) {
     c.dataset.tip = `Predicted ${bin.mean_p.toFixed(2)}, really there ${Math.round(bin.frac_pos * 100)}% of the time (${bin.n} scores)`;
     c.addEventListener("pointerenter", showTip); c.addEventListener("pointerleave", hideTip); c.addEventListener("pointermove", moveTip);
   }
-  const ece = typeof raw.ece_quantile10 === "number" ? raw.ece_quantile10 : raw.ece_fixed10;
-  return chartCard("Calibration", `Expected calibration error ${f2(ece)}. Dots under the dashed line mean Rune is overconfident there; hollow dots hold fewer than 10 scores.`,
+  // the headline ECE uses equal-count bins; the dots are equal-width bins, so both numbers are named
+  const q = raw.ece_quantile10, fx = raw.ece_fixed10;
+  const eceText = typeof q === "number"
+    ? `Expected calibration error ${f2(q)} over 10 equal-count bins${typeof fx === "number" ? ` (${f2(fx)} over the 10 equal-width bins plotted here)` : ""}.`
+    : typeof fx === "number" ? `Expected calibration error ${f2(fx)}.` : "";
+  const mid = cal["mid_band_0.5_0.9"];
+  const midText = mid && mid.n ? ` Between 0.5 and 0.9 Rune is overconfident: its ${mid.n} scores there average ${f2(mid.mean_p)}, and the clause was really there ${pct(mid.frac_positive)} of the time.` : "";
+  return chartCard("Calibration", `${eceText}${midText} Dots under the dashed line mean overconfident; hollow dots hold fewer than 10 scores.`,
     h("div", { class: "calib-wrap" }, svg, h("p", { class: "small muted" }, "Horizontal: Rune's score. Vertical: how often the clause was really there.")));
 }
 
@@ -195,7 +218,9 @@ function armsTable(m, ops, speed) {
 function perCheckCard(m) {
   const rune = m.rune && m.rune.per_check, ship = m.cascade_val && m.cascade_val.per_check;
   if (!rune || !ship) return null;
-  const name = (id) => id.replace(/^CUAD_|^FRN_/, "").toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const name = (id) => id.replace(/^CUAD_|^FRN_/, "").toLowerCase().replace(/_/g, " ")
+    .replace(/\bip\b/, "IP").replace(/^non compete/, "non-compete").replace(/^anti assignment/, "anti-assignment")
+    .replace(/^./, (c) => c.toUpperCase());
   const rows = Object.keys(rune).map((id) => h("tr", null, h("th", { scope: "row" }, name(id)),
     h("td", null, f2(rune[id].f1)), h("td", null, f2(ship[id] && ship[id].precision)), h("td", null, f2(ship[id] && ship[id].recall))));
   const det = h("details", { class: "card chart-card" },
@@ -215,5 +240,13 @@ function showTip(e) {
   tip.hidden = false;
   moveTip(e);
 }
-function moveTip(e) { if (tip && !tip.hidden) { tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY + 14}px`; } }
+// follows the pointer, flipping to the other side near the window's right or bottom edge
+function moveTip(e) {
+  if (!tip || tip.hidden) return;
+  const w = tip.offsetWidth, ht = tip.offsetHeight;
+  const x = e.clientX + 12 + w > window.innerWidth - 8 ? e.clientX - 12 - w : e.clientX + 12;
+  const y = e.clientY + 14 + ht > window.innerHeight - 8 ? e.clientY - 10 - ht : e.clientY + 14;
+  tip.style.left = `${Math.max(8, x)}px`;
+  tip.style.top = `${Math.max(8, y)}px`;
+}
 function hideTip() { if (tip) tip.hidden = true; }

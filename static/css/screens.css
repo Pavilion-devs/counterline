@@ -18,7 +18,7 @@
   min-height: 236px; padding: var(--s-5);
   border-radius: var(--r-row);
   background: var(--upload);
-  outline: 2px dashed var(--upload-dash); outline-offset: -2px;
+  outline: 2px dashed var(--upload-edge); outline-offset: -2px;
   transition: background-color var(--t-fast) var(--ease), outline-color var(--t-fast) var(--ease);
 }
 .dropzone.is-drag { background: var(--icon-chip); outline-color: var(--focus); }
@@ -31,7 +31,7 @@
 .paste-field textarea {
   width: 100%; min-height: 160px; resize: vertical;
   padding: var(--s-3) var(--s-4);
-  border: 1.5px solid var(--line); border-radius: var(--r-inner);
+  border: 1.5px solid var(--field-line); border-radius: var(--r-inner);
   font-family: var(--font-doc); font-size: var(--fs-sm); line-height: 1.6;
   background: var(--card);
 }
@@ -240,6 +240,7 @@ mark.hl-info.is-selected { background: var(--info-fill); }
 .insp-actions { display: flex; flex-direction: column; gap: var(--s-2); }
 
 .scrim { display: none; }
+.doc-foot .details-btn { display: none; }
 
 /* 1280-class screens: the inspector becomes a slide-over */
 @media (max-width: 1399px) {
@@ -254,6 +255,18 @@ mark.hl-info.is-selected { background: var(--info-fill); }
   }
   .review-grid.is-inspecting .inspector { transform: none; visibility: visible; transition: transform var(--t-med) var(--ease), visibility 0s; }
   .insp-close { display: inline-grid; }
+}
+@media (max-width: 1399px) and (min-width: 861px) {
+  /* a click on the dimmed board or contract closes the slide-over */
+  .scrim {
+    display: block; position: absolute; inset: 0; z-index: 15;
+    border-radius: var(--r-card); background: var(--scrim);
+    opacity: 0; visibility: hidden;
+    transition: opacity var(--t-med) var(--ease), visibility 0s linear var(--t-med);
+  }
+  .review-grid.is-inspecting .scrim { opacity: 1; visibility: visible; transition: opacity var(--t-med) var(--ease), visibility 0s; }
+  .doc-foot { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+  .doc-foot .details-btn { display: inline-flex; }
 }
 
 /* phones: one pane at a time */
@@ -342,7 +355,7 @@ mark.hl-info.is-selected { background: var(--info-fill); }
 textarea.wording {
   width: 100%; resize: vertical; min-height: 140px;
   padding: var(--s-3) var(--s-4);
-  border: 1.5px solid var(--line); border-radius: var(--r-inner);
+  border: 1.5px solid var(--field-line); border-radius: var(--r-inner);
   font-family: var(--font-doc); font-size: 14px; line-height: 1.6;
   background: var(--ok-tint);
 }
@@ -369,7 +382,7 @@ textarea.wording:focus-visible { outline: 3px solid var(--focus); outline-offset
 .fixbar-track { position: relative; height: 10px; border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
 .fixbar-noise {
   position: absolute; top: 0; bottom: 0; border-radius: var(--r-pill);
-  background: repeating-linear-gradient(135deg, rgb(91 102 112 / 0.28) 0 3px, transparent 3px 6px);
+  background: repeating-linear-gradient(135deg, var(--noise-stripe) 0 3px, transparent 3px 6px);
 }
 .fixbar-move { position: absolute; top: 3px; height: 4px; background: var(--ink); border-radius: var(--r-pill); }
 .fixbar-dot { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%); border: 2.5px solid var(--card); box-shadow: 0 0 0 1px var(--ink-muted); }
@@ -433,7 +446,7 @@ textarea.wording:focus-visible { outline: 3px solid var(--focus); outline-offset
 .clause-tools { display: flex; justify-content: flex-end; align-items: center; gap: var(--s-2); margin-bottom: 2px; }
 .clause-edit {
   width: 100%; resize: vertical; padding: var(--s-3);
-  border: 1.5px solid var(--upload-dash); border-radius: var(--r-inner);
+  border: 1.5px solid var(--field-line); border-radius: var(--r-inner);
   font-family: var(--font-doc); font-size: var(--doc-size, 15px); line-height: 1.7; background: var(--ok-tint);
 }
 @media (max-width: 1100px) { .compare-grid { grid-template-columns: 1fr; } }
@@ -460,8 +473,10 @@ textarea.wording:focus-visible { outline: 3px solid var(--focus); outline-offset
 .hbar { display: flex; flex-direction: column; gap: 4px; }
 .hbar-label { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-muted); }
 .hbar.is-hi .hbar-label { color: var(--ink); }
-.hbar-track { display: flex; align-items: center; gap: var(--s-2); }
-.hbar-fill { height: 20px; border-radius: 0 4px 4px 0; background: var(--chart-context); cursor: default; }
+/* the rail is the same width in every row; the value has its own fixed column */
+.hbar-track { display: grid; grid-template-columns: minmax(0, 1fr) var(--val-w, 4rem); align-items: center; gap: var(--s-2); }
+.hbar-rail { min-width: 0; }
+.hbar-fill { display: block; height: 20px; border-radius: 0 4px 4px 0; background: var(--chart-context); cursor: default; }
 .hbar.is-hi .hbar-fill { background: var(--chart-hi); }
 .hbar-value { font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
 .hbar-value small { font-weight: 500; color: var(--ink-muted); font-size: var(--fs-xs); }
@@ -479,7 +494,7 @@ textarea.wording:focus-visible { outline: 3px solid var(--focus); outline-offset
 .calib { width: 100%; max-width: 420px; height: auto; }
 .calib .grid { stroke: var(--line); stroke-width: 1; }
 .calib .ref { stroke: var(--ink-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
-.calib .ax { font-size: 11px; fill: var(--ink-muted); font-family: var(--font-ui); }
+.calib .ax { font-size: 13px; fill: var(--ink-muted); font-family: var(--font-ui); }
 .calib .dot { fill: var(--chart-hi); stroke: var(--card); stroke-width: 2; }
 .calib .dot.thin { fill: var(--card); stroke: var(--chart-hi); stroke-width: 2; }
 .table-wrap { overflow-x: auto; }
@@ -500,14 +515,15 @@ details.chart-card[open] > summary h2::after { content: " −"; }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bench-grid { grid-template-columns: 1fr; } }
 @media (max-width: 860px) { .kpis { grid-template-columns: 1fr; } .kpi-value { font-size: var(--fs-3xl); } }
 
-/* short laptop screens (e.g. 1280×720): keep the contract pane tall enough to read */
-@media (max-height: 760px) and (min-width: 861px) {
+/* short laptop screens (1280×800, 1280×720): one header row keeps the contract pane tall enough to read */
+@media (max-height: 820px) and (min-width: 861px) {
   .review-head { flex-wrap: nowrap; }
   .review-title { flex: 1; min-width: 0; }
   .review-title h1 { font-size: var(--fs-xl); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .review-title p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .review-head > .progress { flex: none; flex-wrap: nowrap; }
+}
+/* the money cards keep both lines (the amounts live there); only their padding shrinks */
+@media (max-height: 760px) and (min-width: 861px) {
   .mcard { padding: 6px var(--s-4) var(--s-2); }
-  .mcard-text { -webkit-line-clamp: 1; }
-  .mcard-body { min-height: calc(1.4 * var(--fs-sm)); }
 }

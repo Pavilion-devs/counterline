@@ -40,9 +40,11 @@ export function fmtS(x, digits = 2) {
   if (typeof x !== "number" || !isFinite(x)) return "–";
   return x.toFixed(digits) + " s";
 }
+/** Round half-up (toFixed rounds 0.425 down to 0.42, which would flatter a timing). */
+export function roundUp(x, d) { const k = 10 ** d; return (Math.round(x * k + 1e-9) / k).toFixed(d); }
 export function fmtWall(x) {
   if (typeof x !== "number" || !isFinite(x)) return "–";
-  return (x < 10 ? x.toFixed(2) : x.toFixed(1)) + " s";
+  return (x < 10 ? roundUp(x, 2) : roundUp(x, 1)) + " s";
 }
 export function fmtUsd(x) {
   if (typeof x !== "number" || !isFinite(x)) return "–";

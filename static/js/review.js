@@ -5,7 +5,7 @@ import { store, subscribe } from "./state.js";
 import { h, icon, $$, fmtP, fmtWall, BAND_NAME, reducedMotion } from "./dom.js";
 import {
   startReplay, isSampleId, selectCheck, boardGroups, flaggedIds, pillFor, tintFor,
-  quoteStatus, REASON, retry, isConcern,
+  quoteStatus, REASON, retry, isConcern, pendingText,
 } from "./run.js";
 import * as Inspector from "./inspector.js";
 import * as Money from "./money.js";
@@ -37,6 +37,7 @@ export function mount(view, param) {
 }
 
 export function unmount() {
+  if (ui && ui.phoneMq) ui.phoneMq.removeEventListener("change", ui.paneRoles);
   if (unsub) unsub();
   unsub = null;
   ui = null;
@@ -49,7 +50,7 @@ function emptyState(unknown) {
     icon(unknown ? "clock-counter-clockwise" : "file-text", "duotone"),
     h("h2", null, unknown ? "This analysis isn't open any more" : "Nothing open yet"),
     h("p", null, unknown
-      ? "Live analyses are kept on the server for 30 minutes and aren't saved in the browser. Analyse the contract again, or open a recorded sample."
+      ? "Live analyses are kept on the server for 30 minutes and aren't saved in the browser. Analyze the contract again, or open a recorded sample."
       : "Open a recorded sample or upload a contract to see its risk board."),
     h("a", { class: "btn btn-dark", href: "#/start" }, "Go to Start"),
   );
@@ -58,7 +59,7 @@ function emptyState(unknown) {
 /* ================= build ================= */
 
 function build(view) {
-  const u = { rows: new Map(), groups: new Map(), sectionsRev: -1, marksKey: "", selKey: "", runUid: null, expanded: null, zoom: 2, orderKey: "" };
+  const u = { rows: new Map(), groups: new Map(), sectionsRev: -1, marksKey: "", selKey: "", runUid: null, expanded: null, autoRev: -1, zoom: 2, orderKey: "", headKey: "", bannerKey: "" };
 
   u.title = h("h1");
   u.sub = h("p");
@@ -66,13 +67,23 @@ function build(view) {
   u.banner = h("div", { class: "run-banner", "aria-live": "polite" });
   u.money = h("div", { class: "money-slot" });
 
-  const segBtn = (pane, label) => h("button", { type: "button", role: "tab", "aria-selected": pane === "board" ? "true" : "false", dataset: { pane }, onClick: () => setPane(pane) }, label);
+  const PANE_ID = { board: "pane-board", doc: "pane-doc", details: "inspector" };
+  const segBtn = (pane, label) => h("button", { type: "button", role: "tab", id: `tab-${pane}`, "aria-controls": PANE_ID[pane], "aria-selected": pane === "board" ? "true" : "false", tabindex: pane === "board" ? "0" : "-1", dataset: { pane }, onClick: () => setPane(pane) }, label);
   u.seg = h("div", { class: "segmented", role: "tablist", "aria-label": "Show" }, segBtn("board", "Risks"), segBtn("doc", "Contract"), segBtn("details", "Details"));
+  u.seg.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const order = ["board", "doc", "details"];
+    const i = order.indexOf(ui.grid.dataset.pane);
+    const next = order[(i + (e.key === "ArrowRight" ? 1 : -1) + order.length) % order.length];
+    e.preventDefault();
+    setPane(next);
+    ui.seg.querySelector(`[data-pane="${next}"]`).focus();
+  });
 
   // board
   u.counts = h("p", { class: "board-counts" });
   u.boardScroll = h("div", { class: "board-scroll" });
-  u.board = h("section", { class: "card board-card", "aria-labelledby": "board-h" },
+  u.board = h("section", { class: "card board-card", id: "pane-board", "aria-labelledby": "board-h" },
     h("header", { class: "card-head" }, h("h2", { id: "board-h" }, "Risk board")),
     u.counts, u.boardScroll);
 
@@ -87,21 +98,35 @@ function build(view) {
   u.makeV2 = h("a", { class: "btn btn-quiet btn-sm", href: "#/start", hidden: true }, icon("pencil-simple-line"), "Edit a clause, run v2");
   u.footSel = h("div", { class: "sel" });
   u.draftBtn = h("button", { class: "btn btn-primary draft-btn", type: "button", onClick: onDraft }, icon("pencil-simple-line"), "Draft counter-wording");
+  // at 861 to 1399px the details are a slide-over: this opens it without drafting anything
+  u.detailsBtn = h("button", { class: "btn btn-quiet details-btn", type: "button", "aria-controls": "inspector", onClick: () => openInspector() }, icon("info"), "Details");
   u.prevBtn = h("button", { class: "icon-btn on-card", type: "button", "aria-label": "Previous flagged check (k)", onClick: () => step(-1) }, icon("caret-left"));
   u.nextBtn = h("button", { class: "icon-btn on-card", type: "button", "aria-label": "Next flagged check (j)", onClick: () => step(1) }, icon("caret-right"));
   u.stepCount = h("span", { class: "count" });
-  u.doc = h("section", { class: "card doc-card", "aria-labelledby": "doc-h" },
+  u.doc = h("section", { class: "card doc-card", id: "pane-doc", "aria-labelledby": "doc-h" },
     h("header", { class: "card-head" },
       h("div", null, h("h2", { id: "doc-h" }, "Contract"), u.docName),
       h("div", { class: "doc-tools" }, u.makeV2, zoomOut, u.zoomValue, zoomIn)),
     u.docScroll,
-    h("footer", { class: "doc-foot" }, u.footSel, u.draftBtn, h("div", { class: "steps" }, u.prevBtn, u.stepCount, u.nextBtn)),
+    h("footer", { class: "doc-foot" }, u.footSel, u.detailsBtn, u.draftBtn, h("div", { class: "steps" }, u.prevBtn, u.stepCount, u.nextBtn)),
   );
 
   // details
   u.insp = h("aside", { class: "card inspector", id: "inspector", "aria-label": "Details", tabindex: "-1" });
 
-  u.grid = h("div", { class: "review-grid", dataset: { pane: "board" } }, u.board, u.doc, u.insp);
+  u.scrim = h("div", { class: "scrim", "aria-hidden": "true", onClick: () => closeInspector() });
+  u.grid = h("div", { class: "review-grid", dataset: { pane: "board" } }, u.board, u.doc, u.scrim, u.insp);
+  // the three cards are tab panels only while the phone tabs are showing
+  u.phoneMq = window.matchMedia("(max-width: 860px)");
+  u.paneRoles = () => {
+    const phone = u.phoneMq.matches;
+    for (const [el, tab, own] of [[u.board, "tab-board", "board-h"], [u.doc, "tab-doc", "doc-h"], [u.insp, "tab-details", null]]) {
+      if (phone) { el.setAttribute("role", "tabpanel"); el.setAttribute("aria-labelledby", tab); }
+      else { el.removeAttribute("role"); if (own) el.setAttribute("aria-labelledby", own); else el.removeAttribute("aria-labelledby"); }
+    }
+  };
+  u.phoneMq.addEventListener("change", u.paneRoles);
+  u.paneRoles();
 
   const head = h("div", { class: "review-head" }, h("div", { class: "review-title" }, u.title, u.sub), u.progress);
   view.append(h("div", { class: "review" }, head, u.banner, u.money, u.seg, u.grid));
@@ -134,7 +159,11 @@ function resetFor(run) {
   ui.marksKey = "";
   ui.selKey = "";
   ui.orderKey = "";
-  ui.expanded = null;
+  ui.headKey = "";
+  ui.bannerKey = "";
+  ui.autoRev = -1;
+  // coming back to a run (from Compare, say) keeps its selected check open
+  ui.expanded = run.selected || null;
   closeInspector(true);
 }
 
@@ -152,10 +181,16 @@ function renderHead(run) {
   ui.makeV2.href = `#/compare/${encodeURIComponent(run.id)}`;
 
   const st = run.stage;
+  const tm = run.timings;
+  // rebuilt only when a step changes, so nothing else on the page loses focus
+  const headKey = [run.uid, st.board, st.confirm, st.numbers, tm.board_wall, tm.confirm_wall, tm.numbers_wall].join("|");
+  if (headKey === ui.headKey) return;
+  ui.headKey = headKey;
   const stepItem = (label, state, t) => {
     const ic = state === "done" ? icon("check-circle", "fill") : state === "failed" ? icon("warning-circle", "fill") : icon("circle-dashed");
-    return h("li", { class: state === "done" ? "is-done" : state === "failed" ? "is-done is-failed" : "" },
-      ic, label, state === "done" && typeof t === "number" ? h("span", { class: "t" }, fmtWall(t)) : null,
+    const timed = state === "done" && typeof t === "number";
+    return h("li", { class: state === "done" ? "is-done" : state === "failed" ? "is-done is-failed" : "", title: timed ? `${label}: ${fmtWall(t)} wall time` : null },
+      ic, label, timed ? h("span", { class: "t" }, fmtWall(t)) : null,
       state === "failed" ? h("span", { class: "t" }, "partial") : null);
   };
   ui.progress.replaceChildren(
@@ -166,6 +201,10 @@ function renderHead(run) {
 }
 
 function renderBanner(run) {
+  const v1 = run.v1Sample || run.prevDocParam || run.prevId;
+  const key = [run.uid, run.fatal, run.liveOnly, run.system2Error, (run.warnings || []).join("\n"), run.isV2, v1].join("|");
+  if (key === ui.bannerKey) return;
+  ui.bannerKey = key;
   const notes = [];
   if (run.fatal) {
     notes.push(h("div", { class: "note note-risk" }, icon("warning-circle"),
@@ -179,8 +218,7 @@ function renderBanner(run) {
       h("p", null, "The quote check couldn't run, so the checks that needed it are marked Ask a lawyer. Rune's scores still stand.")));
   }
   for (const w of run.warnings || []) notes.push(h("div", { class: "note" }, icon("info"), h("p", null, String(w))));
-  if (run.isV2 && !run.fatal) {
-    const v1 = run.v1Sample || run.prevDocParam || run.prevId;
+  if (run.isV2 && !run.fatal && v1) {
     notes.push(h("div", { class: "note" }, icon("git-diff"),
       h("p", null, "This is v2, the edited version. ", h("a", { href: `#/compare/${encodeURIComponent(v1)}` }, "See what changed from v1"))));
   }
@@ -205,13 +243,16 @@ function renderBoard(run) {
     if (miss) parts.push(`${miss} ${miss === 1 ? "protection" : "protections"} not found`);
     ui.counts.textContent = `${all.length} checks: ${parts.join(", ")}.`;
   } else {
-    ui.counts.textContent = `Rune scored ${all.length} checks. Checking quotes…`;
+    ui.counts.textContent = run.stage.done
+      ? `Rune scored ${all.length} checks. The quote check didn't finish.`
+      : `Rune scored ${all.length} checks. Checking quotes…`;
   }
 
   const groups = boardGroups(run);
   const orderKey = groups.map((g) => g.key + ":" + g.shown.map((c) => c.id).join(",") + "/" + g.hidden.map((c) => c.id).join(",")).join(";");
   const reorder = orderKey !== ui.orderKey;
   const before = reorder && ui.orderKey && !reducedMotion() ? snapshot() : null;
+  const active = reorder && ui.boardScroll.contains(document.activeElement) ? document.activeElement : null;
 
   for (const g of groups) {
     let ge = ui.groups.get(g.key);
@@ -222,16 +263,22 @@ function renderBoard(run) {
       } });
       ge.wrap = h("div", { class: "board-group" }, h("h3", null, g.title), ge.list, ge.toggle, ge.hiddenList);
       ui.groups.set(g.key, ge);
-      ui.boardScroll.append(ge.wrap);
     }
-    for (const c of g.shown) ge.list.append(rowEl(run, c));
-    for (const c of g.hidden) ge.hiddenList.append(rowEl(run, c));
-    ge.count = g.hidden.length;
+    // rows update in place on every pass; they move only when the order changes
+    // (append() re-inserts a node, which would drop keyboard focus)
+    const shown = g.shown.map((c) => rowEl(run, c));
+    const hidden = g.hidden.map((c) => rowEl(run, c));
+    if (reorder) { ge.list.append(...shown); ge.hiddenList.append(...hidden); }
+    if (ge.count !== g.hidden.length) { ge.count = g.hidden.length; paintToggle(ge); }
     ge.toggle.hidden = !g.hidden.length;
-    paintToggle(ge);
   }
-  // keep groups in a fixed order
-  for (const key of ["risk", "protective", "info"]) { const ge = ui.groups.get(key); if (ge) ui.boardScroll.append(ge.wrap); }
+  if (reorder) {
+    // keep groups in a fixed order
+    const want = ["risk", "protective", "info"].map((k) => ui.groups.get(k)).filter(Boolean).map((g) => g.wrap);
+    if (want.some((w, i) => ui.boardScroll.children[i] !== w)) ui.boardScroll.append(...want);
+    // a row that moved while focused gets its focus back
+    if (active && active.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
+  }
 
   if (reorder) { ui.orderKey = orderKey; if (before) flip(before); }
 }
@@ -253,7 +300,7 @@ function rowEl(run, c) {
     r = { li, head, body, key: "" };
     ui.rows.set(c.id, r);
   }
-  const key = [c.bucket, c.verifying, c.p, c.band, c.quote_status, c.reason, c.true_section, run.confirmed].join("|");
+  const key = [c.bucket, c.verifying, c.p, c.band, c.quote_status, c.reason, c.true_section, c.cited_section, c.hint && c.hint[0], run.confirmed, run.stage.done].join("|");
   if (r.key !== key) {
     r.key = key;
     const pill = pillFor(c);
@@ -273,7 +320,7 @@ function rowBody(run, c) {
   const out = [];
   const line = (ic, text, cls) => h("p", { class: "line" + (cls ? " " + cls : "") }, ic, h("span", null, text));
   if (!c.bucket) {
-    out.push(line(icon("circle-dashed"), c.verifying ? "Checking the quote…" : "Waiting for the quote check.", "muted"));
+    out.push(line(icon("circle-dashed"), pendingText(run, c), "muted"));
   } else {
     const qs = quoteStatus(c);
     if (qs) out.push(h("p", { class: `line qstatus ${qs.cls}` }, icon(qs.icon, qs.cls === "ok" ? "fill" : "regular"), h("span", null, qs.text)));
@@ -414,7 +461,8 @@ function applySelection(run) {
   if (key === ui.selKey) return;
   const first = !ui.selKey.startsWith(`${run.uid}|`);
   ui.selKey = key;
-  if (run.selectReason === "auto" && ui.expanded == null) ui.expanded = cid;
+  // an automatic pick opens its row once; after that, the person's own open/close wins
+  if (run.selectReason === "auto" && ui.autoRev !== run.selRev) { ui.autoRev = run.selRev; ui.expanded = cid; }
 
   for (const [id, r] of ui.rows) {
     const sel = id === cid;
@@ -453,12 +501,15 @@ function applySelection(run) {
       if (cl) {
         cl.sec.classList.add("is-hinted");
         if (!c.true_section) cl.body.prepend(h("p", { class: "hint-note" }, icon("crosshair-simple"), "Rune's best guess for where this is"));
+        else if (c.quote_status === "approx") cl.body.prepend(h("p", { class: "hint-note" }, icon("approximate-equals"), "Approximate match in this section, not word for word"));
         ui.target = cl.sec;
       }
     }
   }
   const reason = run.selectReason;
   if (reason === "row" || reason === "step" || reason === "auto" || first) scrollToSelection(run, reason !== "auto");
+  // arriving from elsewhere (Compare's "See it in v2"), the board shows the selected row too
+  if (first && cid && ui.rows.get(cid)) ui.rows.get(cid).li.scrollIntoView({ block: "nearest" });
 }
 
 function scrollToSelection(run, flash) {
@@ -481,6 +532,7 @@ function renderFoot(run) {
     ui.footSel.replaceChildren(ic, h("span", null, c.name));
   } else ui.footSel.replaceChildren();
 
+  ui.detailsBtn.disabled = !c;
   const can = !!c && isConcern(c) && run.stage.done && !run.fatal;
   ui.draftBtn.disabled = !can;
   ui.draftBtn.title = !c ? "" : !isConcern(c) ? "Counter-wording is for flagged risks and missing protections." : !run.stage.done ? "Available when the analysis finishes." : "";
@@ -496,9 +548,12 @@ function step(dir) {
   const flagged = flaggedIds(run);
   if (!flagged.length) return;
   const i = flagged.indexOf(run.selected);
-  const next = flagged[(i + dir + flagged.length) % flagged.length];
+  const n = flagged.length;
+  const next = flagged[i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n];
   ui.expanded = next;
   selectCheck(next, "step");
+  const r = ui && ui.rows.get(next);
+  if (r) r.li.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
 }
 
 function onDraft() {
@@ -529,7 +584,10 @@ function closeInspector(silent) {
 
 function setPane(pane) {
   ui.grid.dataset.pane = pane;
-  for (const b of ui.seg.querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.pane === pane));
+  for (const b of ui.seg.querySelectorAll("button")) {
+    b.setAttribute("aria-selected", String(b.dataset.pane === pane));
+    b.tabIndex = b.dataset.pane === pane ? 0 : -1;
+  }
   if (pane === "doc") requestAnimationFrame(() => scrollToSelection(store.run, false));
 }
 
@@ -545,10 +603,11 @@ function applyZoom(u) {
 
 function onKey(e) {
   if (!ui) return;
+  // Esc closes the slide-over even while typing in it; the wording is kept
+  if (e.key === "Escape" && ui.grid.classList.contains("is-inspecting")) { closeInspector(); return; }
   const t = e.target;
   if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "Escape") { closeInspector(); return; }
   if (e.key === "j") { e.preventDefault(); step(1); }
   else if (e.key === "k") { e.preventDefault(); step(-1); }
 }

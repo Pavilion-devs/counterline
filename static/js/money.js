@@ -43,7 +43,7 @@ const toSlider = (v) => Math.round(((Math.log10(v) - V_MIN) / (V_MAX - V_MIN)) *
 export function render(slot, run) {
   // the strip is drawn as soon as a run starts and keeps its size, so nothing below it jumps when numbers land
   if (!run || run.fatal || run.liveOnly) { slot.replaceChildren(); slot._uid = null; return; }
-  const m = (run.money ||= { open: false, rev: 0, total: null, months: null, computed: null, error: "" });
+  const m = (run.money ||= { open: false, rev: 0, req: 0, total: null, months: null, computed: null, error: "" });
   if (slot._uid !== run.uid) { slot._uid = run.uid; slot._refs = skeleton(slot, run, m); slot._key = ""; }
   const key = [run.stage.numbers, m.open, m.rev].join("|");
   if (slot._key === key) return;
@@ -74,7 +74,7 @@ function skeleton(slot, run, m) {
 
 function fill(r, run, m) {
   const n = run.numbers;
-  const computed = m.computed || (n && n.computed);
+  const computed = m.computed || (n && n.computed) || {};
   for (const id of ["renewal", "liability", "payment"]) {
     const line = computed && (computed.lines || []).find((l) => l.id === id);
     const kids = [];
@@ -83,7 +83,7 @@ function fill(r, run, m) {
     else if (line.available) kids.push(h("p", { class: "mcard-text", title: line.text || "" }, line.text || ""));
     else kids.push(h("p", { class: "mcard-text muted" }, needs(line.missing)));
     r.cards[id].body.replaceChildren(...kids);
-    r.cards[id].flag.replaceChildren(...(line && line.note ? [h("span", { class: "tag tag-ask", title: line.note }, icon("scales"), "Lawyer review")] : []));
+    r.cards[id].flag.replaceChildren(...(line && line.note ? [h("span", { class: "tag tag-ask", title: line.note }, icon("scales"), "Ask a lawyer")] : []));
   }
   r.toggle.disabled = !n;
   r.toggle.setAttribute("aria-expanded", String(m.open));
@@ -92,7 +92,7 @@ function fill(r, run, m) {
   r.notes.replaceChildren();
   if (n && n.status !== "ok") {
     r.notes.append(h("div", { class: "note note-ask" }, icon("warning"), h("p", null,
-      n.status === "error" ? `The deal numbers couldn't be read${n.message ? ": " + n.message : "."}` : "The deal numbers couldn't be read from this contract. The flags still stand.")));
+      n.status === "error" ? "The deal numbers couldn't be read this time. The flags still stand." : "The deal numbers couldn't be read from this contract. The flags still stand.")));
   }
 
   r.panel.hidden = !(m.open && n);
@@ -116,7 +116,9 @@ function fill(r, run, m) {
     return h("li", { class: "muted" }, icon("question"), h("span", null, `${label}: found but not verified, because ${DROP_REASON[f.reason] || f.reason || "it couldn't be checked"}.`));
   });
   r.fields.replaceChildren(...(rows.length ? [h("h3", null, "Deal numbers"), h("ul", { class: "flist" }, ...rows)] : []));
-  r.scope.replaceChildren(...(n.scope || []).map((s) => h("li", null, s)));
+  // the lawyer notes on the strip's tags are hover-only there, so they're written out here too
+  const notes = (computed.lines || []).filter((l) => l.note).map((l) => h("li", null, `${LINE_TITLE[l.id] || l.id}: ${l.note}`));
+  r.scope.replaceChildren(...notes, ...(n.scope || []).map((s) => h("li", null, s)));
 }
 
 function buildSliders(r, run, m, n, computed) {
@@ -126,15 +128,22 @@ function buildSliders(r, run, m, n, computed) {
   const dInit = m.months != null ? m.months : (term || 12);
   const vOut = h("output", { class: "num", for: "wi-value" }, m.total != null ? "$" + fmtInt(m.total) : "Not set");
   const dOut = h("output", { class: "num", for: "wi-months" }, m.months != null ? `${m.months} months` : "Not set");
-  const vIn = h("input", { type: "range", min: "0", max: "1000", step: "1", value: String(toSlider(vInit)), id: "wi-value", "aria-describedby": "wi-assume" });
-  const dIn = h("input", { type: "range", min: "1", max: "60", step: "1", value: String(dInit), id: "wi-months", "aria-describedby": "wi-assume" });
+  // defaults the sliders start from and return to
+  const vBase = (n.computed && n.computed.total_value) || 50000;
+  const dBase = term || 12;
+  const vIn = h("input", { type: "range", min: "0", max: "1000", step: "1", value: String(toSlider(vInit)), id: "wi-value", "aria-describedby": "wi-assume", "aria-valuetext": "$" + fmtInt(toValue(toSlider(vInit))) });
+  const dIn = h("input", { type: "range", min: "1", max: "60", step: "1", value: String(dInit), id: "wi-months", "aria-describedby": "wi-assume", "aria-valuetext": `${dInit} months` });
   let timer = null;
   const later = () => { clearTimeout(timer); timer = setTimeout(() => recompute(run, m, n), 300); };
-  vIn.addEventListener("input", () => { m.total = toValue(+vIn.value); vIn.setAttribute("aria-valuetext", "$" + fmtInt(m.total)); vOut.textContent = "$" + fmtInt(m.total); later(); });
-  dIn.addEventListener("input", () => { m.months = +dIn.value; dOut.textContent = `${m.months} months`; later(); });
   const error = h("p", { class: "field-error", role: "alert" });
+  vIn.addEventListener("input", () => { m.total = toValue(+vIn.value); vIn.setAttribute("aria-valuetext", "$" + fmtInt(m.total)); vOut.textContent = "$" + fmtInt(m.total); clear.hidden = false; later(); });
+  dIn.addEventListener("input", () => { m.months = +dIn.value; dIn.setAttribute("aria-valuetext", `${m.months} months`); dOut.textContent = `${m.months} months`; clear.hidden = false; later(); });
   const clear = h("button", { class: "link-btn", type: "button", onClick: () => {
+    clearTimeout(timer);
+    m.req++; // an answer still on its way is for the old assumptions
     m.total = null; m.months = null; m.computed = null; m.error = "";
+    vIn.value = String(toSlider(vBase)); vIn.setAttribute("aria-valuetext", "$" + fmtInt(toValue(+vIn.value)));
+    dIn.value = String(dBase); dIn.setAttribute("aria-valuetext", `${dBase} months`);
     vOut.textContent = "Not set"; dOut.textContent = "Not set";
     m.rev++; emit("money");
   } }, "Clear my assumptions");
@@ -152,7 +161,7 @@ function fieldValue(k, f) {
   if (k === "payment_days") return `net ${v} days`;
   if (k === "notice_days") return `${v} days`;
   if (k.endsWith("_months")) return `${v} months`;
-  if (k === "liability_cap") return f.kind === "amount" ? `$${fmtInt(v)}` : f.kind === "fees_months" ? `${v} months of fees` : `${v}× the fees`;
+  if (k === "liability_cap") return f.kind === "fees_months" ? `${v} months of fees` : f.kind === "fees_multiple" ? `${v}× the fees` : f.kind === "amount" || f.kind == null ? `$${fmtInt(v)}` : String(v);
   return String(v);
 }
 
@@ -161,10 +170,12 @@ async function recompute(run, m, n) {
   const overrides = {};
   if (m.total != null) overrides.total_value = m.total;
   if (m.months != null) overrides.duration_months = m.months;
+  const req = ++m.req;
   if (m.total == null && m.months == null) { m.computed = null; m.rev++; emit("money"); return; }
   const res = await api.postWhatif({ fields: n.fields || {}, confirmed_checks: ids("CONFIRMED"), ask_lawyer_checks: ids("ASK_A_LAWYER"), overrides });
+  if (req !== m.req) return; // a later drag or a clear has replaced this request
   if (res.ok && res.body && res.body.computed) { m.computed = res.body.computed; m.error = ""; }
-  else m.error = (res.body && res.body.detail) || "Couldn't recompute. Try again.";
+  else m.error = api.errText(res.body, "Couldn't recompute. Try again.");
   m.rev++;
   emit("money");
 }

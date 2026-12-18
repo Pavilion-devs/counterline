@@ -8,6 +8,8 @@ import * as Compare from "./compare.js";
 import * as Benchmark from "./benchmark.js";
 import * as How from "./howto.js";
 
+let route = "start";
+
 function updateChrome() {
   const run = store.run;
 
@@ -18,11 +20,12 @@ function updateChrome() {
   chip.replaceChildren(replay ? "Recorded replay" : "Live");
   chip.title = replay
     ? "Recorded runs of the real pipeline. They work without an API key."
-    : "Live: your contract is analysed now.";
+    : "Live: your contract is analyzed now.";
 
   const ro = $("#readout");
   ro.replaceChildren();
-  if (run && run.stage.board === "done" && !run.fatal) {
+  // the readout belongs to the contract on screen, so Start, Benchmark and How it works don't show it
+  if (run && run.stage.board === "done" && !run.fatal && (route === "review" || route === "compare")) {
     const item = (label, value, unit, tip) => h("div", { class: "readout-item", title: tip },
       h("span", { class: "readout-label" }, label),
       h("span", { class: "readout-value" }, value, unit ? h("small", null, unit) : null));
@@ -37,13 +40,16 @@ function updateChrome() {
   for (const a of $$(".nav-item[data-needs-run]")) {
     const off = !run;
     a.setAttribute("aria-disabled", off ? "true" : "false");
-    a.title = off ? "Open a contract first" : "";
+    a.title = off ? "Open a contract first" : navLabel(a);
     if (run) a.href = a.dataset.route === "review" ? `#/review/${encodeURIComponent(run.id)}` : `#/compare/${encodeURIComponent(compareId(run))}`;
   }
 }
 
+const navLabel = (a) => (a.querySelector(".nav-label") || {}).textContent || "";
+
+// Compare is keyed by v1: for a v2 run (replay or live) that's the run it was compared with
 function compareId(run) {
-  if (run.kind === "replay" && run.isV2 && run.v1Sample) return run.v1Sample;
+  if (run.isV2) return run.v1Sample || run.prevDocParam || run.prevId || run.id;
   return run.id;
 }
 
@@ -64,7 +70,8 @@ async function boot() {
   for (const a of $$(".nav-item[data-needs-run]")) {
     a.addEventListener("click", (e) => { if (a.getAttribute("aria-disabled") === "true") e.preventDefault(); });
   }
-  document.addEventListener("route", (e) => setNav(e.detail.name));
+  for (const a of $$(".nav-item")) a.title = navLabel(a);
+  document.addEventListener("route", (e) => { route = e.detail.name; setNav(route); updateChrome(); });
   subscribe(updateChrome);
 
   const [hr, sr] = await Promise.all([api.getHealth(), api.getSamples()]);
@@ -74,7 +81,7 @@ async function boot() {
   store.serverDown = !hr.ok;
 
   const product = (store.health && store.health.product) || "";
-  if (product) document.title = `${product}: ${store.health.description || ""}`;
+  if (product) document.title = store.health.description ? `${product}: ${store.health.description}` : product;
   $("#product-name").textContent = product;
   for (const el of $$("[data-product]")) el.textContent = product || "This tool";
 

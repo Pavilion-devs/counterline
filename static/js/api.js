@@ -29,8 +29,23 @@ export function postWhatif(body) {
 
 export function postPreview(docId, checkId, wording) {
   const opts = { method: "POST", headers: { "Content-Type": "application/json" } };
-  if (wording != null) opts.body = JSON.stringify({ wording });
+  opts.body = JSON.stringify(wording != null ? { wording } : {});
   return json(`/api/preview/${enc(docId)}/${enc(checkId)}`, opts);
+}
+
+/**
+ * A message fit to show a person. FastAPI 422s send `detail` as a list, and
+ * live failures can carry raw exception names or HTTP codes: those become the
+ * fallback sentence. Plain 400/404/409/413 sentences pass through.
+ */
+export function errText(body, fallback) {
+  const d = body && (body.detail ?? body.message);
+  if (typeof d !== "string" || !d.trim()) return fallback;
+  if (/\w*(Error|Exception|Timeout)\b|fireworks \d{3}|Traceback|preview failed/i.test(d)) return fallback;
+  // the server's short notes (a clause, a dash, a clause) read as sentences here
+  let t = d.trim().replace(/\s+\u2014\s+/g, ". ").replace(/\.\s+([a-z])/g, (m, c) => ". " + c.toUpperCase());
+  if (!/^v\d/.test(t)) t = t.charAt(0).toUpperCase() + t.slice(1);
+  return /[.!?)]$/.test(t) ? t : t + ".";
 }
 
 /** True when a JSON answer is the replay "not recorded" envelope. */
@@ -70,9 +85,11 @@ export async function downloadRedlines(docId) {
   const ct = r.headers.get("content-type") || "";
   if (ct.includes("application/json")) {
     let b = {}; try { b = await r.json(); } catch {}
-    return { ok: false, message: b.message || b.detail || "No redlines yet." };
+    return { ok: false, message: errText(b, "No redlines yet.") };
   }
-  if (!r.ok) return { ok: false, message: "Couldn't build the redlines." };
+  if (!r.ok || !ct.includes("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) {
+    return { ok: false, message: "Couldn't build the redlines. Try again." };
+  }
   const blob = await r.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

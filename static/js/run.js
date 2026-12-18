@@ -3,9 +3,10 @@
 
 import { store, emit } from "./state.js";
 import * as api from "./api.js";
-import { fmtP } from "./dom.js";
+import { fmtP, reducedMotion } from "./dom.js";
 
 let stream = null;
+let stopPump = null;
 let uid = 0;
 
 /* ---------------- samples ---------------- */
@@ -41,6 +42,10 @@ export function sampleTitle(s) {
 
 function newRun(fields) {
   if (stream) { stream.close(); stream = null; }
+  if (stopPump) { stopPump(); stopPump = null; }
+  // counter-wording streams belong to the run that opened them
+  const old = store.run;
+  if (old && old.streams) { for (const s of old.streams) s.close(); old.streams.clear(); }
   const run = {
     uid: ++uid,
     id: null,            // the id in the URL (sample id or live doc_id)
@@ -61,6 +66,7 @@ function newRun(fields) {
     meta: null, isV2: false, prevId: null, recordedOn: null,
     advice: {},     // check id -> negotiate state
     previews: {},   // check id -> fix-loop state
+    streams: new Set(), // open negotiate streams, closed when another run starts
     ...fields,
   };
   store.run = run;
@@ -75,7 +81,7 @@ function connect(run, url) {
   let timer = null;
   // Recordings arrive all at once; a short stagger lets the board land before
   // the quotes, the way a live run does. It never changes a recorded number.
-  const stagger = run.kind === "replay" ? 240 : 0;
+  const stagger = run.kind === "replay" && !reducedMotion() ? 240 : 0;
 
   const apply = (name, d) => {
     if (store.run !== run) return;
@@ -98,6 +104,7 @@ function connect(run, url) {
   const handlers = { onDrop: () => { if (!run.stage.done && !run.fatal && !run.liveOnly) push("drop")({}); } };
   for (const name of Object.keys(HANDLERS)) if (name !== "drop") handlers[name] = push(name);
   stream = api.sse(url, handlers);
+  stopPump = () => { clearTimeout(timer); timer = null; queue.length = 0; };
 }
 
 const HANDLERS = {
@@ -131,7 +138,7 @@ const HANDLERS = {
     for (const c of d.checks || []) run.checks[c.id] = { ...c, bucket: null, reason: null };
     run.ids = (d.checks || []).map((c) => c.id);
     for (const [cid, hint] of Object.entries(run.hints)) if (run.checks[cid]) run.checks[cid].hint = hint;
-    autoSelect(run);
+    autoSelect(run, true);
   },
   hints(run, d) {
     run.hints = d.hints || {};
@@ -163,13 +170,14 @@ const HANDLERS = {
     const t = d.timings || {};
     run.timings.total_wall = t.total_wall_s;
     run.timings.total_server = t.total_server_s;
-    if (typeof t.pass1_wall_s === "number") run.timings.board_wall = t.pass1_wall_s;
+    // keep the board's own timing so the readout doesn't tick after the fact
+    if (typeof run.timings.board_wall !== "number" && typeof t.pass1_wall_s === "number") run.timings.board_wall = t.pass1_wall_s;
     if (typeof d.cost_usd === "number") run.cost = d.cost_usd;
     run.errors = d.errors || [];
     if (run.stage.numbers === "pending") run.stage.numbers = "failed";
   },
   error(run, d) {
-    run.fatal = d.message || "The analysis stopped before the board was built.";
+    run.fatal = api.errText(d, "The analysis stopped before it finished. Try again.");
     run.stage.done = true;
   },
   live_only(run, d) {
@@ -177,8 +185,13 @@ const HANDLERS = {
     run.stage.done = true;
   },
   drop(run) {
-    run.fatal = "The connection dropped before the analysis finished.";
     run.stage.done = true;
+    if (run.stage.board !== "done") { run.fatal = "The connection dropped before the analysis finished."; return; }
+    // the board already stands: keep it, and say which steps didn't finish
+    const missed = [];
+    if (run.stage.confirm === "pending") { run.stage.confirm = "failed"; missed.push("the quote check"); }
+    if (run.stage.numbers === "pending") { run.stage.numbers = "failed"; missed.push("the deal numbers"); }
+    run.warnings = [...(run.warnings || []), `The connection dropped before ${missed.join(" and ") || "the end of the run"}. Rune's board still stands; reload the page to run it again.`];
   },
 };
 
@@ -188,6 +201,7 @@ export function startReplay(sampleId) {
   const isV2 = !sampleById(sampleId) && !!base;
   const run = newRun({
     id: sampleId, kind: "replay", sampleId, followId: sampleId,
+    isV2, v1Sample: isV2 ? base.id : null,
     title: isV2 ? t.title + ", edited v2" : t.title,
     subtitle: t.sub,
   });
@@ -196,7 +210,8 @@ export function startReplay(sampleId) {
 }
 
 export function startLive(docId, { title, subtitle, prevId } = {}) {
-  const run = newRun({ id: docId, kind: "live", followId: docId, docId, title: title || "Your contract", subtitle: subtitle || "", prevId: prevId || null });
+  // isV2 is known now, not only when the stream's first event lands, so Compare can route to it at once
+  const run = newRun({ id: docId, kind: "live", followId: docId, docId, title: title || "Your contract", subtitle: subtitle || "", prevId: prevId || null, isV2: !!prevId });
   connect(run, api.streamUrl(docId));
   return run;
 }
@@ -294,6 +309,12 @@ export function quoteStatus(c) {
     case "not_found": return { cls: "bad", icon: "x-circle", text: "Not in the contract", chip: null };
     default: return null;
   }
+}
+
+/** What a scored check without a bucket is waiting for. */
+export function pendingText(run, c) {
+  if (run.stage.done) return "The quote check didn't finish for this run.";
+  return c.verifying ? "Checking the quote…" : "Scored by Rune. Finishing the review…";
 }
 
 export const REASON = {

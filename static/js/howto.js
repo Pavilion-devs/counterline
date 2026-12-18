@@ -8,7 +8,7 @@ export function mount(view) {
 
   view.append(h("div", { class: "page-wrap" },
     h("h1", null, "How it works"),
-    h("p", { class: "lede" }, `${product} reads a contract the way a careful colleague would: it flags what to raise, shows you exactly where it is, and never shows a quote it couldn't find in the contract.`),
+    h("p", { class: "lede" }, `${product} reads a contract the way a careful colleague would: it flags what to raise, shows you exactly where it is, and never presents a quote as real unless code found it in the contract.`),
     h("div", { class: "flow" },
       step("t-blue", "lightning", "Rune scans", "Fireworks Rune scores 18 checks on the whole contract at once, and points to the sections most likely to hold each one."),
       step("t-teal", "quotes", "GLM quotes", "For the checks worth a closer look, GLM finds the clause and quotes it word for word."),
@@ -33,7 +33,7 @@ export function mount(view) {
         h("li", null, "Not legal advice. It helps you prepare questions; a lawyer decides."),
         h("li", null, "Six freelancer checks aren't covered by the benchmark, and are tagged that way."),
         h("li", null, "Money figures use only numbers verified in the contract, in US dollars."),
-        h("li", null, "Recorded samples are replays of real runs. Analysing your own contract needs live mode with your Fireworks API key."),
+        h("li", null, "Recorded samples are replays of real runs. Analyzing your own contract needs live mode with your Fireworks API key."),
       ),
     ),
   ));

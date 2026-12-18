@@ -2,10 +2,10 @@
 // counter-wording (DeepSeek, streamed) and the fix loop (Rune re-scores the
 // contract with that wording). Model text is only ever set as text.
 
-import { emit } from "./state.js";
+import { store, emit } from "./state.js";
 import * as api from "./api.js";
 import { h, icon, fmtP, fmtWall, BAND_NAME, toast } from "./dom.js";
-import { pillFor, quoteStatus, tintFor, REASON, isConcern, sampleById, v2Base } from "./run.js";
+import { pillFor, quoteStatus, tintFor, REASON, isConcern, sampleById, pendingText } from "./run.js";
 
 const liveBox = { el: null, id: null };
 
@@ -24,10 +24,19 @@ export function render(el, run, ctx) {
   el.dataset.key = key;
   el.dataset.cid = String(cid);
   el.dataset.uid = String(run.uid);
+  // the panel is rebuilt below; remember which control had focus so it can have it back
+  const had = el.contains(document.activeElement) ? document.activeElement : null;
+  const fid = sameCheck && had ? had.dataset.f || "panel" : null;
+  const refocus = () => {
+    if (!fid) return;
+    const t = fid !== "panel" && el.querySelector(`[data-f="${fid}"]`);
+    (t || el).focus({ preventScroll: true });
+  };
 
-  const close = h("button", { class: "icon-btn on-card insp-close", type: "button", "aria-label": "Close details", onClick: () => ctx.onClose() }, icon("x"));
+  const close = h("button", { class: "icon-btn on-card insp-close", type: "button", "aria-label": "Close details", dataset: { f: "close" }, onClick: () => ctx.onClose() }, icon("x"));
   if (!c) {
     el.replaceChildren(close, h("div", { class: "insp-empty" }, h("div", null, icon("cursor-click"), h("p", null, "Select a check to see the quote, why it matters and what to ask for."))));
+    refocus();
     return;
   }
   const scroll = h("div", { class: "insp-scroll" });
@@ -41,20 +50,21 @@ export function render(el, run, ctx) {
         c.benchmarked === false ? h("span", { class: "tag", title: "This check isn't covered by the benchmark" }, "Not benchmarked") : null)),
     close);
   if (c.why_it_matters) scroll.append(section("Why it matters", h("p", null, c.why_it_matters)));
-  scroll.append(section("What was found", ...found(c)));
+  scroll.append(section("What was found", ...found(run, c)));
   if (isConcern(c)) scroll.append(negotiate(run, c, a, p));
   el.replaceChildren(top, scroll);
   if (keep) scroll.scrollTop = keep;
+  refocus();
 }
 
 function section(title, ...kids) {
   return h("section", { class: "insp-sec" }, h("h3", null, title), ...kids);
 }
 
-function found(c) {
+function found(run, c) {
   const out = [];
   if (!c.bucket) {
-    out.push(h("p", { class: "muted" }, c.verifying ? "Checking the quote…" : "Waiting for the quote check."));
+    out.push(h("p", { class: "muted" }, pendingText(run, c)));
     return out;
   }
   const qs = quoteStatus(c);
@@ -80,14 +90,14 @@ function found(c) {
 
 function negotiate(run, c, a, p) {
   const wrap = section("Counter-wording");
-  if (!run.stage.done) {
-    wrap.append(h("p", { class: "muted" }, "Available when the analysis finishes."));
+  if (!run.stage.done || run.fatal) {
+    wrap.append(h("p", { class: "muted" }, run.fatal ? "Not available: the analysis didn't finish." : "Available when the analysis finishes."));
     return wrap;
   }
   if (!a) {
     wrap.append(
       h("p", null, "Draft replacement wording, a plain explanation and a short email to send back."),
-      h("button", { class: "btn btn-primary insp-draft", type: "button", onClick: () => draft(run, c.id) }, icon("pencil-simple-line"), "Draft counter-wording"),
+      h("button", { class: "btn btn-primary insp-draft", type: "button", dataset: { f: "draft" }, onClick: () => draft(run, c.id) }, icon("pencil-simple-line"), "Draft counter-wording"),
     );
     return wrap;
   }
@@ -104,7 +114,7 @@ function negotiate(run, c, a, p) {
   }
   if (a.status === "error") {
     wrap.append(h("div", { class: "note note-risk" }, icon("warning-circle"),
-      h("div", null, h("p", null, a.message || "The draft failed."), h("button", { class: "link-btn", type: "button", onClick: () => { delete run.advice[c.id]; draft(run, c.id); } }, "Try again"))));
+      h("div", null, h("p", null, a.message || "The draft failed."), h("button", { class: "link-btn", type: "button", dataset: { f: "retry" }, onClick: () => { delete run.advice[c.id]; draft(run, c.id); } }, "Try again"))));
     return wrap;
   }
 
@@ -115,24 +125,32 @@ function negotiate(run, c, a, p) {
   if (a.truncated) wrap.append(h("div", { class: "note note-ask" }, icon("warning"), h("p", null, "Cut short. Check before use.")));
   if (parts.explanation) wrap.append(h("p", null, parts.explanation));
 
-  const ta = h("textarea", { class: "wording", id: `wording-${c.id}`, rows: "6", spellcheck: "true", maxlength: "4000" });
+  const ta = h("textarea", { class: "wording", id: `wording-${c.id}`, rows: "6", spellcheck: "true", maxlength: "4000", dataset: { f: "wording" } });
   ta.value = a.wording || "";
-  ta.addEventListener("input", () => { a.wording = ta.value; });
+  // a result scored for other wording says so as soon as the text changes
+  const stale = h("p", { class: "small muted" }, "You've changed the wording since this test. Test it again to score the new version.");
+  const isStale = () => !!(p && p.status === "done" && typeof p.wording === "string" && ta.value.trim() !== p.wording);
+  stale.hidden = !isStale();
+  ta.addEventListener("input", () => { a.wording = ta.value; stale.hidden = !isStale(); });
   const modeText = meta.mode === "amend"
     ? `Replaces the quoted clause${meta.section ? " in " + meta.section : ""}.`
     : `A clause to add${meta.section ? " to " + meta.section : ""}.`;
   wrap.append(h("div", { class: "field" },
     h("label", { for: `wording-${c.id}` }, "Proposed wording"),
-    h("p", { class: "field-hint" }, modeText, " Edit it, then test it."),
+    h("p", { class: "field-hint" }, modeText, run.kind === "replay"
+      ? " The recorded replay tests this wording as drafted; testing your own edits needs live mode."
+      : " Edit it, then test it."),
     ta));
 
+  // aria-disabled, not disabled, while scoring: a disabled button would lose keyboard focus
+  const busy = !!(p && p.status === "loading");
   const actions = h("div", { class: "insp-actions" },
-    h("button", { class: "btn btn-dark", type: "button", disabled: p && p.status === "loading", onClick: () => testWording(run, c.id) },
-      icon("arrows-clockwise"), p && p.status === "loading" ? "Rune is scoring…" : "Test wording with Rune"));
-  const sample = sampleById(run.followId) || v2Base(run.followId);
-  const redlinesOk = run.kind === "live" || !!(sample && sampleById(run.followId) && sample.replay && sample.replay.redlines);
+    h("button", { class: "btn btn-dark", type: "button", "aria-disabled": busy ? "true" : null, dataset: { f: "test" }, onClick: () => { if (!busy) testWording(run, c.id); } },
+      icon("arrows-clockwise"), busy ? "Rune is scoring…" : "Test wording with Rune"));
+  const sample = sampleById(run.followId);
+  const redlinesOk = run.kind === "live" || !!(sample && sample.replay && sample.replay.redlines);
   if (redlinesOk) {
-    actions.append(h("button", { class: "btn btn-quiet", type: "button", onClick: async (e) => {
+    actions.append(h("button", { class: "btn btn-quiet", type: "button", dataset: { f: "redlines" }, onClick: async (e) => {
       const b = e.currentTarget; b.disabled = true;
       const r = await api.downloadRedlines(run.followId);
       b.disabled = false;
@@ -140,21 +158,21 @@ function negotiate(run, c, a, p) {
     } }, icon("download-simple"), "Download redlines (.docx)"));
   }
   wrap.append(actions);
-  if (p) wrap.append(fixResult(c, p));
+  if (p) wrap.append(stale, fixResult(c, p));
 
   if (parts.email) {
     const mail = h("div", { class: "mail" });
     mail.textContent = parts.email;
     wrap.append(h("div", { class: "field" },
       h("div", { class: "field-row" }, h("span", { class: "field-label" }, "Email to the client"),
-        h("button", { class: "btn btn-ghost btn-sm", type: "button", onClick: () => copy(parts.email) }, icon("copy"), "Copy email")),
+        h("button", { class: "btn btn-ghost btn-sm", type: "button", dataset: { f: "copy" }, onClick: () => copy(parts.email) }, icon("copy"), "Copy email")),
       mail));
   }
   const timing = [];
-  if (typeof t.ttft_content_s === "number") timing.push(`first words in ${fmtWall(t.ttft_content_s)}`);
-  if (typeof t.wall_s === "number") timing.push(`done in ${fmtWall(t.wall_s)}`);
+  if (typeof t.ttft_content_s === "number") timing.push(`first words after ${fmtWall(t.ttft_content_s)}`);
+  if (typeof t.wall_s === "number") timing.push(`done after ${fmtWall(t.wall_s)}`);
   wrap.append(h("p", { class: "small muted" },
-    `Drafted by DeepSeek${timing.length ? ": " + timing.join(", ") : ""}.`,
+    `Drafted by DeepSeek${timing.length ? ": " + timing.join(", ") + " (wall time)" : ""}.`,
     meta.recorded_replay ? " Recorded replay." : "",
     " An AI draft for discussion, not legal advice."));
   return wrap;
@@ -174,7 +192,8 @@ export function draft(run, cid) {
   run.advice[cid] = a;
   emit("advice");
   const id = `${run.uid}|${cid}`;
-  const bump = () => { a.rev++; emit("advice"); };
+  const bump = () => { if (store.run === run) { a.rev++; emit("advice"); } };
+  const end = () => { s.close(); run.streams.delete(s); };
   const s = api.sse(api.negotiateUrl(run.followId, cid), {
     meta: (d) => { a.meta = d; },
     delta: (d) => {
@@ -185,7 +204,7 @@ export function draft(run, cid) {
       }
     },
     done: (d) => {
-      s.close();
+      end();
       a.status = "done";
       a.parts = (d && d.parts) || {};
       a.timing = (d && d.timing) || {};
@@ -194,10 +213,11 @@ export function draft(run, cid) {
       a.stored = a.wording;
       bump();
     },
-    error: (d) => { a.status = "error"; a.message = (d && d.message) || "The draft failed."; bump(); },
-    live_only: (d) => { s.close(); a.status = "live_only"; a.message = d && d.message; bump(); },
-    onDrop: () => { if (a.status === "streaming") { a.status = "error"; a.message = "The connection dropped before the draft finished."; bump(); } },
+    error: (d) => { run.streams.delete(s); a.status = "error"; a.message = api.errText(d, "The draft failed. Try again."); bump(); },
+    live_only: (d) => { end(); a.status = "live_only"; a.message = d && d.message; bump(); },
+    onDrop: () => { run.streams.delete(s); if (a.status === "streaming") { a.status = "error"; a.message = "The connection dropped before the draft finished."; bump(); } },
   });
+  run.streams.add(s);
 }
 
 /* ================= fix loop ================= */
@@ -208,13 +228,15 @@ async function testWording(run, cid) {
   if (!wording) { toast("Add some wording first."); return; }
   const custom = wording !== ((a && a.stored) || "").trim();
   const prev = run.previews[cid];
-  const p = { status: "loading", rev: (prev ? prev.rev : 0) + 1 };
+  const p = { status: "loading", rev: (prev ? prev.rev : 0) + 1, wording };
   run.previews[cid] = p;
   emit("preview");
   const res = await api.postPreview(run.followId, cid, custom ? wording : null);
+  // a newer test (or another contract) has taken over: this answer is stale
+  if (run.previews[cid] !== p || store.run !== run) return;
   if (res.ok && api.isLiveOnly(res.body)) { p.status = "live_only"; p.message = res.body.message; }
   else if (res.ok && res.body && res.body.verdict) { p.status = "done"; p.result = res.body; }
-  else { p.status = "error"; p.message = (res.body && (res.body.detail || res.body.message)) || "Rune couldn't score this wording. Try again."; }
+  else { p.status = "error"; p.message = api.errText(res.body, "Rune couldn't score this wording. Try again."); }
   p.rev++;
   emit("preview");
 }
@@ -234,8 +256,7 @@ function fixResult(c, p) {
     bar(r),
     h("p", { class: "fix-nums num" },
       `${fmtP(r.p_before)} → ${fmtP(r.p_after)}, ${BAND_NAME[r.band_before] || r.band_before} → ${BAND_NAME[r.band_after] || r.band_after}`),
-    h("p", { class: "small muted" }, `Rune's score from 0 to 1. ${lowerBetter ? "Lower is better for a risk." : "Higher is better for a protection."} The shaded zone is Rune's measured run-to-run noise.`,
-      ths(r) ? ` The two ticks are this check's thresholds: below ${fmtP(r.thresholds.t_lo)} is below threshold, ${fmtP(r.thresholds.t_lo)} to ${fmtP(r.thresholds.t_hi)} is the review band, and ${fmtP(r.thresholds.t_hi)} or more is the high band.` : ""),
+    h("p", { class: "small muted" }, `Rune's score from 0 to 1. ${lowerBetter ? "Lower is better for a risk." : "Higher is better for a protection."} The shaded zone is Rune's measured run-to-run noise.`, thText(r)),
     freshNote(c, r),
     risks.length ? h("div", { class: "fx" }, h("span", { class: "small" }, "May add risk:"), ...risks.map((s) => h("span", { class: "tag tag-dashed" }, s.name))) : null,
     prots.length ? h("div", { class: "fx" }, h("span", { class: "small" }, "May weaken protection:"), ...prots.map((s) => h("span", { class: "tag tag-dashed" }, s.name))) : null,
@@ -243,7 +264,7 @@ function fixResult(c, p) {
     h("p", { class: "fix-disclaimer" }, r.disclaimer || "Rune's preview score with this wording. Not legal advice."),
     h("p", { class: "small muted" },
       `Wall time ${fmtWall(r.wall_time_s)}${r.cached ? ", already scored, so no new call" : ""}.`,
-      r.recorded_replay && r.note ? ` Recorded replay: ${r.note}.` : ""),
+      r.recorded_replay ? (r.note ? ` Recorded replay: ${String(r.note).replace(/\.+$/, "")}.` : " Recorded replay.") : ""),
   );
 }
 
@@ -259,19 +280,29 @@ function freshNote(c, r) {
 
 // the check's band thresholds, when the API sends them (null for checks without any)
 const ths = (r) => r.thresholds && typeof r.thresholds.t_lo === "number" && typeof r.thresholds.t_hi === "number";
+// some checks have no review band (t_lo == t_hi): one tick, one threshold
+const tickList = (r) => (!ths(r) ? [] : r.thresholds.t_lo === r.thresholds.t_hi ? [r.thresholds.t_lo] : [r.thresholds.t_lo, r.thresholds.t_hi]);
+function thText(r) {
+  const t = tickList(r);
+  if (t.length === 1) return ` The tick is this check's threshold: below ${fmtP(t[0])} is below threshold, and ${fmtP(t[0])} or more is the high band.`;
+  if (t.length === 2) return ` The two ticks are this check's thresholds: below ${fmtP(t[0])} is below threshold, ${fmtP(t[0])} to ${fmtP(t[1])} is the review band, and ${fmtP(t[1])} or more is the high band.`;
+  return "";
+}
 
 function bar(r) {
   const pct = (x) => `${(Math.max(0, Math.min(1, x)) * 100).toFixed(2)}%`;
   const db = typeof r.deadband === "number" ? r.deadband : 0;
   const lo = Math.max(0, r.p_before - db), hi = Math.min(1, r.p_before + db);
   const a = Math.min(r.p_before, r.p_after), b = Math.max(r.p_before, r.p_after);
-  return h("div", { class: "fixbar", role: "img", "aria-label": `Rune score moved from ${fmtP(r.p_before)} to ${fmtP(r.p_after)}${ths(r) ? `; thresholds at ${fmtP(r.thresholds.t_lo)} and ${fmtP(r.thresholds.t_hi)}` : ""}` },
+  const ticks = tickList(r);
+  const tickLabel = ticks.length === 1 ? `; threshold at ${fmtP(ticks[0])}` : ticks.length === 2 ? `; thresholds at ${fmtP(ticks[0])} and ${fmtP(ticks[1])}` : "";
+  return h("div", { class: "fixbar", role: "img", "aria-label": `Rune score moved from ${fmtP(r.p_before)} to ${fmtP(r.p_after)}${tickLabel}` },
     h("div", { class: "fixbar-track" },
       h("span", { class: "fixbar-noise", style: { left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` } }),
       h("span", { class: "fixbar-move", style: { left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` } }),
-      ...(ths(r) ? [r.thresholds.t_lo, r.thresholds.t_hi].map((t) => h("span", { class: "fixbar-tick", style: { left: pct(t) } })) : []),
+      ...ticks.map((t) => h("span", { class: "fixbar-tick", style: { left: pct(t) } })),
       h("span", { class: "fixbar-dot is-before", style: { left: pct(r.p_before) } }),
       h("span", { class: "fixbar-dot is-after", style: { left: pct(r.p_after) } })),
-    h("div", { class: "fixbar-scale" }, h("span", null, "0"), h("span", { class: "fixbar-key" }, h("i", { class: "k-before" }), "before", h("i", { class: "k-after" }), "after", ...(ths(r) ? [h("i", { class: "k-tick" }), "threshold"] : [])), h("span", null, "1")),
+    h("div", { class: "fixbar-scale" }, h("span", null, "0"), h("span", { class: "fixbar-key" }, h("i", { class: "k-before" }), "before", h("i", { class: "k-after" }), "after", ...(ticks.length ? [h("i", { class: "k-tick" }), "threshold"] : [])), h("span", null, "1")),
   );
 }

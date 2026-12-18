@@ -17,8 +17,10 @@ function tileIcon(s) {
 }
 
 let local = { file: null, text: "", pasteOpen: false };
+let visit = 0; // bumped on unmount, so a reply that lands after the person left is ignored
 
 export function mount(view) {
+  const me = ++visit;
   const product = (store.health && store.health.product) || "This tool";
   const live = store.live;
 
@@ -68,9 +70,10 @@ export function mount(view) {
   const fileRow = h("div", { class: "file-row", hidden: true });
   const analyze = h("button", { class: "btn btn-primary btn-block", type: "button" }, "Analyze contract");
   const liveNote = live ? null : h("p", { class: "note" }, icon("info"),
-    "Analysing your own contract needs live mode: run it locally with your Fireworks API key. The recorded samples above work without one.");
+    "Analyzing your own contract needs live mode: run it locally with your Fireworks API key. The recorded samples above work without one.");
 
-  const dz = h("div", { class: "dropzone", tabindex: "0", role: "button", "aria-label": "Choose a contract file, or drop one here" },
+  // a drop target for the mouse; its two buttons are the keyboard controls
+  const dz = h("div", { class: "dropzone" },
     h("span", { class: "dz-icon" }, icon("file-arrow-up", "duotone")),
     h("p", { class: "dz-title" }, "Drop a contract here"),
     h("p", { class: "dz-sub" }, "PDF, DOCX or TXT, up to 10 MB"),
@@ -102,7 +105,7 @@ export function mount(view) {
         h("span", { class: "file-icon" }, icon("file-text", "duotone")),
         h("span", { class: "file-name" }, local.file.name),
         h("span", { class: "file-size" }, `${(local.file.size / 1024).toFixed(local.file.size < 10240 ? 1 : 0)} KB`),
-        h("button", { class: "icon-btn on-card", type: "button", "aria-label": "Remove file", onClick: () => { local.file = null; local.fileText = null; refresh(); } }, icon("x")),
+        h("button", { class: "icon-btn on-card", type: "button", "aria-label": "Remove file", onClick: () => { local.file = null; local.fileText = null; fileInput.value = ""; refresh(); } }, icon("x")),
       );
     } else if (local.text.trim()) {
       previewName.textContent = "Pasted text";
@@ -125,19 +128,21 @@ export function mount(view) {
     if (f.size > MAX_BYTES) { setError("That file is over 10 MB. Try a smaller file, or paste the text."); return; }
     local.file = f; local.fileText = null; local.text = ""; textarea.value = "";
     togglePaste(false);
-    if (ext === "txt") f.text().then((t) => { if (local.file === f) { local.fileText = t; refresh(); } });
+    if (ext === "txt") {
+      f.text().then((t) => { if (local.file === f) { local.fileText = t; refresh(); } })
+        .catch(() => { if (local.file === f) setError("That file couldn't be read. Try again, or paste the text."); });
+    }
     refresh();
   }
 
   function togglePaste(open) {
     local.pasteOpen = open;
     paste.hidden = !open;
-    if (open) { local.file = null; local.fileText = null; refresh(); textarea.focus(); }
+    if (open) { local.file = null; local.fileText = null; fileInput.value = ""; refresh(); textarea.focus(); }
   }
 
   fileInput.addEventListener("change", () => takeFile(fileInput.files && fileInput.files[0]));
-  dz.addEventListener("click", () => fileInput.click());
-  dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+  dz.addEventListener("click", (e) => { if (!e.target.closest("button")) fileInput.click(); });
   for (const ev of ["dragenter", "dragover"]) dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("is-drag"); });
   for (const ev of ["dragleave", "drop"]) dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("is-drag"); });
   dz.addEventListener("drop", (e) => takeFile(e.dataTransfer.files && e.dataTransfer.files[0]));
@@ -147,16 +152,17 @@ export function mount(view) {
     setError("");
     analyze.disabled = true;
     analyze.replaceChildren("Starting…");
+    const title = local.file ? local.file.name : "Pasted contract";
     const res = await api.postAnalyze(local.file ? { file: local.file } : { text: local.text });
+    if (me !== visit) return;
     analyze.replaceChildren("Analyze contract");
     if (res.ok && res.body && res.body.doc_id) {
-      const title = local.file ? local.file.name : "Pasted contract";
       startLive(res.body.doc_id, { title });
       go(`#/review/${encodeURIComponent(res.body.doc_id)}`);
       return;
     }
     if (res.body && api.isLiveOnly(res.body)) setError(res.body.message);
-    else setError((res.body && res.body.detail) || "The analysis couldn't start. Try again.");
+    else setError(api.errText(res.body, "The analysis couldn't start. Try again."));
     refresh();
   });
 
@@ -175,4 +181,4 @@ export function mount(view) {
   refresh();
 }
 
-export function unmount() {}
+export function unmount() { visit++; }

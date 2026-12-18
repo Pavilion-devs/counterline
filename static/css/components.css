@@ -44,7 +44,7 @@
 .readout-item { display: flex; flex-direction: column; line-height: 1.2; text-align: right; }
 .readout-label { font-size: var(--fs-xs); color: var(--ink-muted); }
 .readout-value { font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.readout-value small { font-weight: 500; color: var(--ink-muted); font-size: var(--fs-xs); margin-left: 2px; }
+.readout-value small { font-weight: 500; color: var(--ink-muted); font-size: var(--fs-xs); margin-left: 4px; }
 
 .mode-chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -84,7 +84,7 @@
 .btn-ghost:hover:not(:disabled) { background: var(--row-open); }
 .btn-block { width: 100%; }
 .btn-sm { min-height: 36px; padding: 0 var(--s-4); font-size: var(--fs-sm); }
-.btn:disabled { cursor: not-allowed; background: var(--muted-fill); color: var(--ink-muted); box-shadow: none; }
+.btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; background: var(--muted-fill); color: var(--ink-muted); box-shadow: none; }
 
 .icon-btn {
   width: 40px; height: 40px; flex: none;
@@ -235,7 +235,7 @@
 }
 @media (max-width: 480px) {
   /* too narrow for the label: the active item is the black pill with the lime icon; the label stays for screen readers */
-  .nav-item[aria-current="page"] { padding-right: 4px; }
+  .nav-item[aria-current="page"] { padding-right: 4px; gap: 0; }
   .nav-item[aria-current="page"] .nav-label { max-width: 0; }
   .brand-name { font-size: var(--fs-lg); }
   .mode-chip { height: 28px; font-size: var(--fs-xs); }

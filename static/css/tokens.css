@@ -10,7 +10,8 @@
   --preview: #EDEFF1;
   --row-hover: #F6F8FB;
   --row-open: #F3F5F9;
-  --line: #DCE4EE;
+  --line: #DCE4EE;          /* decorative dividers only */
+  --field-line: #7A8796;    /* text-field borders: 3.66:1 on card (WCAG 1.4.11) */
 
   /* text */
   --ink: #1E1F21;          /* 16.49:1 on card, 14.32:1 on panel */
@@ -25,7 +26,8 @@
   --icon-chip: #CDE1FC;
   --icon-chip-hover: #B9D4FA;
   --upload: #DFE8F3;
-  --upload-dash: #8AA7C8;
+  --upload-dash: #8AA7C8;   /* decorative marks */
+  --upload-edge: #6585AD;   /* the dropzone's dashed edge: 3.08:1 on upload */
   --focus: #1F5FBF;
 
   /* status: pill fill / pill text / highlighter tint */
@@ -52,7 +54,7 @@
   /* type: one UI family plus one document serif */
   --font-ui: "Satoshi", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-doc: "Literata", Georgia, "Times New Roman", serif;
-  --fs-xs: 0.75rem;
+  --fs-xs: 0.8125rem;      /* 13px: nothing smaller at 720p */
   --fs-sm: 0.875rem;
   --fs-md: 1rem;
   --fs-lg: 1.125rem;
@@ -70,6 +72,9 @@
   --r-card: 24px;
   --r-row: 16px;
   --r-inner: 12px;
+
+  --scrim: rgb(36 70 111 / 0.16);
+  --noise-stripe: rgb(91 102 112 / 0.28);
 
   --shadow-card: 0 1px 2px rgb(30 31 33 / 0.04), 0 6px 20px rgb(36 70 111 / 0.06);
   --shadow-pop: 0 16px 48px rgb(36 70 111 / 0.20);
