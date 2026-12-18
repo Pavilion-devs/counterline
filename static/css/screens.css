@@ -380,6 +380,8 @@ textarea.wording:focus-visible { outline: 3px solid var(--focus); outline-offset
 .fixbar-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 6px; }
 .fixbar-key .k-before { box-shadow: inset 0 0 0 2px var(--ink-muted); }
 .fixbar-key .k-after { background: var(--ink); }
+.fixbar-tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink-muted); }
+.fixbar-key .k-tick { width: 2px; height: 12px; border-radius: 1px; background: var(--ink-muted); }
 
 /* the draft button lives in the details card when it's on screen */
 @media (min-width: 1400px) { .doc-foot .draft-btn { display: none; } .doc-foot { grid-template-columns: minmax(0, 1fr) auto; } }

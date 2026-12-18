@@ -234,7 +234,8 @@ function fixResult(c, p) {
     bar(r),
     h("p", { class: "fix-nums num" },
       `${fmtP(r.p_before)} → ${fmtP(r.p_after)}, ${BAND_NAME[r.band_before] || r.band_before} → ${BAND_NAME[r.band_after] || r.band_after}`),
-    h("p", { class: "small muted" }, `Rune's score from 0 to 1. ${lowerBetter ? "Lower is better for a risk." : "Higher is better for a protection."} The shaded zone is Rune's measured run-to-run noise.`),
+    h("p", { class: "small muted" }, `Rune's score from 0 to 1. ${lowerBetter ? "Lower is better for a risk." : "Higher is better for a protection."} The shaded zone is Rune's measured run-to-run noise.`,
+      ths(r) ? ` The two ticks are this check's thresholds: below ${fmtP(r.thresholds.t_lo)} is below threshold, ${fmtP(r.thresholds.t_lo)} to ${fmtP(r.thresholds.t_hi)} is the review band, and ${fmtP(r.thresholds.t_hi)} or more is the high band.` : ""),
     freshNote(c, r),
     risks.length ? h("div", { class: "fx" }, h("span", { class: "small" }, "May add risk:"), ...risks.map((s) => h("span", { class: "tag tag-dashed" }, s.name))) : null,
     prots.length ? h("div", { class: "fx" }, h("span", { class: "small" }, "May weaken protection:"), ...prots.map((s) => h("span", { class: "tag tag-dashed" }, s.name))) : null,
@@ -256,17 +257,21 @@ function freshNote(c, r) {
     db && gap <= db ? " The gap is within Rune's run-to-run noise." : "");
 }
 
+// the check's band thresholds, when the API sends them (null for checks without any)
+const ths = (r) => r.thresholds && typeof r.thresholds.t_lo === "number" && typeof r.thresholds.t_hi === "number";
+
 function bar(r) {
   const pct = (x) => `${(Math.max(0, Math.min(1, x)) * 100).toFixed(2)}%`;
   const db = typeof r.deadband === "number" ? r.deadband : 0;
   const lo = Math.max(0, r.p_before - db), hi = Math.min(1, r.p_before + db);
   const a = Math.min(r.p_before, r.p_after), b = Math.max(r.p_before, r.p_after);
-  return h("div", { class: "fixbar", role: "img", "aria-label": `Rune score moved from ${fmtP(r.p_before)} to ${fmtP(r.p_after)}` },
+  return h("div", { class: "fixbar", role: "img", "aria-label": `Rune score moved from ${fmtP(r.p_before)} to ${fmtP(r.p_after)}${ths(r) ? `; thresholds at ${fmtP(r.thresholds.t_lo)} and ${fmtP(r.thresholds.t_hi)}` : ""}` },
     h("div", { class: "fixbar-track" },
       h("span", { class: "fixbar-noise", style: { left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` } }),
       h("span", { class: "fixbar-move", style: { left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` } }),
+      ...(ths(r) ? [r.thresholds.t_lo, r.thresholds.t_hi].map((t) => h("span", { class: "fixbar-tick", style: { left: pct(t) } })) : []),
       h("span", { class: "fixbar-dot is-before", style: { left: pct(r.p_before) } }),
       h("span", { class: "fixbar-dot is-after", style: { left: pct(r.p_after) } })),
-    h("div", { class: "fixbar-scale" }, h("span", null, "0"), h("span", { class: "fixbar-key" }, h("i", { class: "k-before" }), "before", h("i", { class: "k-after" }), "after"), h("span", null, "1")),
+    h("div", { class: "fixbar-scale" }, h("span", null, "0"), h("span", { class: "fixbar-key" }, h("i", { class: "k-before" }), "before", h("i", { class: "k-after" }), "after", ...(ths(r) ? [h("i", { class: "k-tick" }), "threshold"] : [])), h("span", null, "1")),
   );
 }
