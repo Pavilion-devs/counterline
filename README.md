@@ -34,6 +34,8 @@ The contract length and the 4.3 s are medians over the 92 benchmark contracts; 2
 
 The 2-minute path for judges is in [JUDGE.md](JUDGE.md). It runs in replay mode, with no API key.
 
+Once the app is running, open **/docs** for the full setup guide, the architecture, and how Fireworks and Nexus were used.
+
 Run it locally (Python 3.12):
 
 ```bash
@@ -49,20 +51,9 @@ Then open http://localhost:8000. Replay mode serves three real contracts with re
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Contract: PDF, DOCX or text] --> B[Ingest and sections<br/>code]
-    B --> C[System 1: Rune<br/>18 checks in one call]
-    C -->|board first| D[Risk board]
-    C --> E[System 2: GLM 5.3 Flash<br/>quote and section]
-    E --> F[Quote verifier<br/>code]
-    F --> G[Confirmed / Ask a lawyer / Not flagged<br/>code]
-    E --> H[Deal numbers<br/>verified quotes only]
-    H --> I[Money and what-ifs<br/>code]
-    G --> J[DeepSeek V4.1 Flash Ultra-fast<br/>counter-wording]
-    J --> K[Fix loop: Rune re-scores<br/>the contract with the wording]
-    K --> L[Proposed Redlines.docx]
-```
+![Counterline architecture: scan with Rune, quote with GLM, verify in code, decide, then draft, test, redline and compare](docs/architecture.png)
+
+The diagram is a real Excalidraw file: open [`static/docs/architecture.excalidraw`](static/docs/architecture.excalidraw) at excalidraw.com to edit it.
 
 The server streams events (`meta`, `board`, `hints`, `confirm`, `numbers`, `done`) over SSE, so each part of the screen fills in as soon as its step finishes. The full API is in [docs/API.md](docs/API.md).
 

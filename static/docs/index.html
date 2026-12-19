@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#B3D2F4">
+<title>Counterline docs: set it up, how it works, Fireworks and Nexus</title>
+<meta name="description" content="Run Counterline in 2 minutes without an API key, use it on your own contract, and see the architecture and how it uses Fireworks and Nexus.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/screens.css">
+<link rel="stylesheet" href="/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#docs">Skip to content</a>
+<div class="sky" aria-hidden="true"></div>
+<div class="frame">
+  <div class="panel">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Home">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <circle cx="16" cy="16" r="16" fill="#1E1F21"/>
+          <rect x="8" y="10.5" width="16" height="2.6" rx="1.3" fill="#FFFFFF"/>
+          <rect x="8" y="15.5" width="11" height="2.6" rx="1.3" fill="#FFFFFF" opacity=".55"/>
+          <rect x="12" y="20.5" width="12" height="2.6" rx="1.3" fill="#D2EE25"/>
+        </svg>
+        <span class="brand-name">Counterline</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a class="nav-item" href="/#/start" title="Start"><span class="nav-icon"><i class="ph ph-upload-simple" aria-hidden="true"></i></span><span class="nav-label">Start</span></a>
+        <a class="nav-item" href="/#/benchmark" title="Benchmark"><span class="nav-icon"><i class="ph ph-chart-bar" aria-hidden="true"></i></span><span class="nav-label">Benchmark</span></a>
+        <a class="nav-item" href="/#/how" title="How it works"><span class="nav-icon"><i class="ph ph-question" aria-hidden="true"></i></span><span class="nav-label">How it works</span></a>
+        <a class="nav-item" href="/docs/" title="Docs" aria-current="page"><span class="nav-icon"><i class="ph ph-book-open" aria-hidden="true"></i></span><span class="nav-label">Docs</span></a>
+      </nav>
+      <div class="topbar-right"><a class="btn btn-quiet btn-sm" href="https://github.com/Pavilion-devs/counterline">View on GitHub</a></div>
+    </header>
+
+    <main class="docs" id="docs" tabindex="-1">
+      <div class="docs-head">
+        <h1>Set up Counterline and see how it works</h1>
+        <p>Counterline reads a client contract, flags what could hurt you, and proves each flag with a quote. Run it without a key first, then try it on your own contract.</p>
+      </div>
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title">On this page</h2>
+        <ul>
+          <li><a href="#run">Run it in 2 minutes</a></li>
+          <li><a href="#live">Use your own contract</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#fireworks">How it uses Fireworks</a></li>
+          <li><a href="#nexus">How Nexus was used</a></li>
+          <li><a href="#failures">When something fails</a></li>
+          <li><a href="#benchmark">Check the numbers yourself</a></li>
+          <li><a href="#api">Call the API</a></li>
+          <li><a href="#host">Host it</a></li>
+          <li><a href="#privacy">Privacy and limits</a></li>
+        </ul>
+      </nav>
+      <div class="docs-body">
+<section class="card doc-sec" id="run">
+<h2>Run it in 2 minutes</h2>
+<p>No API key needed. This starts Counterline in replay mode: real runs on real contracts, recorded and played back, always labelled <strong>Recorded replay</strong>. You need git and Python 3.12. The commands are for macOS and Linux.</p>
+<div class="code"><pre tabindex="0"><code>git clone https://github.com/Pavilion-devs/counterline.git
+cd counterline
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+REPLAY_ONLY=1 .venv/bin/uvicorn app.main:app --port 8000 --workers 1</code></pre></div>
+<p>Open <a href="http://localhost:8000">http://localhost:8000</a> and pick <strong>Tickets.com sponsorship agreement</strong>. The <a href="https://github.com/Pavilion-devs/counterline/blob/main/JUDGE.md">2-minute path</a> lists what to click and what to look for.</p>
+</section>
+
+<section class="card doc-sec" id="live">
+<h2>Use your own contract</h2>
+<p>Live mode reads your contract with your own Fireworks key.</p>
+<ol>
+<li>Create an API key at <a href="https://app.fireworks.ai">app.fireworks.ai</a>.</li>
+<li>Copy the example settings file, then paste your key after <code>FIREWORKS_API_KEY=</code> in <code>.env</code>.</li>
+<li>Start the server without <code>REPLAY_ONLY</code>.</li>
+<li>Drop in a PDF or DOCX, or paste the text.</li>
+</ol>
+<div class="code"><pre tabindex="0"><code>cp .env.example .env
+# open .env and paste your key, then:
+.venv/bin/uvicorn app.main:app --port 8000 --workers 1</code></pre></div>
+<p>A review costs about <strong>$0.002</strong> (the benchmark average). Reloading a live review runs it again, and is charged again. Files can be up to 10 MB and 250,000 characters. Scanned PDFs with no text in them are refused.</p>
+<h3>Settings</h3>
+<table class="doc-table"><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><th scope="row"><code>FIREWORKS_API_KEY</code></th><td>Turns on live mode. It stays on the server and is never sent to the browser or written to a log.</td></tr>
+<tr><th scope="row"><code>REPLAY_ONLY=1</code></th><td>Forces replay mode even when there is a key. Use it for a public demo, so visitors don't spend your credit.</td></tr>
+<tr><th scope="row"><code>--workers 1</code></th><td>Keep it at 1. Open contracts live in the memory of one process.</td></tr>
+</tbody></table>
+</section>
+
+<section class="card doc-sec" id="architecture">
+<h2>Architecture</h2>
+<p>Read it from top to bottom. A fast model flags, a second model quotes, and plain code checks every quote before you see it. Then the app helps you push back.</p>
+<figure class="doc-fig">
+<a class="zoom" href="/docs/architecture.svg" target="_blank" rel="noopener"><img src="/docs/architecture.svg" width="1870" height="1550" alt="Counterline architecture. A contract is split into sections. Rune scans it with 18 checks, GLM quotes the clauses, code verifies each quote, and code decides: Confirmed, Ask a lawyer, or Below review threshold. Then DeepSeek drafts wording, Rune tests it, code builds a redline, and v1 is compared with v2."></a>
+<figcaption class="doc-links"><a class="btn btn-quiet btn-sm" href="/docs/architecture.svg" target="_blank" rel="noopener">Open full size</a><a class="btn btn-quiet btn-sm" href="/docs/architecture.excalidraw" download>Download the Excalidraw file</a></figcaption>
+</figure>
+<h3>What happens to one contract</h3>
+<ol>
+<li><strong>Scan.</strong> Rune scores all 18 checks in one call, and the risk board appears. Nothing slow has run yet.</li>
+<li><strong>Quote.</strong> GLM looks only at the checks Rune scored high enough to review. It quotes the clause and names its section.</li>
+<li><strong>Verify.</strong> Code searches the contract for that quote. If it's in a different section, the citation is corrected. If it isn't there, it's never shown as a quote.</li>
+<li><strong>Decide.</strong> Each check ends as Confirmed, Ask a lawyer, or Below review threshold, with the reason.</li>
+<li><strong>Draft.</strong> DeepSeek writes replacement wording, a plain explanation and an email to the client.</li>
+<li><strong>Test.</strong> Rune scores the whole contract again with that wording in place. You see whether it helped, did nothing or made things worse.</li>
+<li><strong>Redline.</strong> Code builds a Word document that strikes the original clause and inserts yours.</li>
+<li><strong>Compare.</strong> When the client sends version 2, you see what was fixed and what's new.</li>
+</ol>
+</section>
+
+<section class="card doc-sec" id="fireworks">
+<h2>How it uses Fireworks</h2>
+<p>All three models run on Fireworks serverless inference. Each one has a different job.</p>
+<table class="doc-table models"><thead><tr><th scope="col">Model</th><th scope="col">Job</th><th scope="col">Settings</th></tr></thead><tbody>
+<tr><th scope="row">Rune<br><code class="mid">accounts/fireworks/models/<wbr>rune</code></th><td>Scores 18 yes-or-no questions about the contract in one call. Median server time: 0.07 s. It also scores the contract again when you test new wording.</td><td><code>/systemone</code>. The contract goes in <code>state</code>, the checks in <code>questions</code>.</td></tr>
+<tr><th scope="row">GLM 5.3 Flash<br><code class="mid">accounts/fireworks/models/<wbr>glm-5p3-flash</code></th><td>Quotes the clause behind each flag, and pulls out fees, caps and dates.</td><td><code>/chat/completions</code>, temperature 0, low reasoning effort, JSON reply, 8,192 max tokens.</td></tr>
+<tr><th scope="row">DeepSeek V4.1 Flash Ultra-fast<br><code class="mid">accounts/fireworks/routers/<wbr>deepseek-v4p1-flash-1214-ultrafast</code></th><td>Writes the counter-wording, live on screen. First words in 0.66 s, then about 632 tokens a second (medians).</td><td><code>/chat/completions</code>, streamed, temperature 0.3, reasoning off, 900 max tokens.</td></tr>
+</tbody></table>
+<p>Every call for one contract carries the same <code>x-session-affinity</code> header, so the contract text stays cached between steps instead of being read again from scratch.</p>
+<h3>The Rune call</h3>
+<p>This is the request that fills the board, cut down to one section and one check. Rune answers each question with a probability, and <a href="https://github.com/Pavilion-devs/counterline/blob/main/app/thresholds.json">tuned thresholds</a> turn that number into a decision.</p>
+<div class="code"><pre tabindex="0"><code>POST https://api.fireworks.ai/inference/v1/systemone
+x-session-affinity: &lt;one id per contract&gt;
+
+{
+  "model": "accounts/fireworks/models/rune",
+  "state": {
+    "contract_sections": [{"id": "S001", "text": "1. Form of Sponsorship. ..."}]
+  },
+  "questions": {
+    "CUAD_EXCLUSIVITY": {
+      "type": "noul",
+      "instructions": "Does this contract contain a clause about \"Exclusivity\"? ..."
+    }
+  }
+}</code></pre></div>
+</section>
+
+<section class="card doc-sec" id="nexus">
+<h2>How Nexus was used</h2>
+<p>Fireworks inference <em>runs</em> Counterline. Fireworks Nexus helped <em>build</em> it. They use separate keys, and you don't need Nexus to run the app.</p>
+<p>The engine, the benchmark and the test suite were written with Claude Code connected to <strong>Nexus Auto</strong>, on the open + closed model option. Nexus Auto picks a model for each step, so the same build moved between open models (GLM 5.3, GLM 5.3 Flash, DeepSeek V4.1 Flash) and closed ones (Claude Opus 5.5, Claude Sonnet 5).</p>
+<h3>Set up the same thing</h3>
+<p>Nexus needs Node 22 or later.</p>
+<div class="code"><pre tabindex="0"><code>curl -fsSL https://nexus.fireworks.ai/install.sh | bash
+nexus login
+nexus claude</code></pre></div>
+<p>Start a new Claude Code session and choose <strong>Nexus Auto</strong> as the model. To use open models only, run <code>nexus auto --providers fireworks</code>.</p>
+</section>
+
+<section class="card doc-sec" id="failures">
+<h2>When something fails</h2>
+<ul>
+<li><strong>A model errors or sends back something unreadable.</strong> An unreadable reply is retried once with a larger limit. If that fails too, those checks become Ask a lawyer, and the risk board stands.</li>
+<li><strong>A quote isn't in the contract.</strong> It's never shown as a quote, and the check goes to Ask a lawyer.</li>
+<li><strong>Fireworks is busy.</strong> Rate limits and server errors are retried, waiting longer each time.</li>
+<li><strong>The quote check is slow.</strong> After 20 seconds the app says so. The board stays on screen.</li>
+<li><strong>The connection drops.</strong> Finished steps stay, and the app names the ones that didn't finish.</li>
+</ul>
+</section>
+
+<section class="card doc-sec" id="benchmark">
+<h2>Check the numbers yourself</h2>
+<p>Counterline was tested on 92 real contracts from CUAD, a public set labelled under lawyer supervision. Every setting was tuned on separate training contracts, never on these 92.</p>
+<table class="doc-table"><thead><tr><th scope="col">Result</th><th scope="col">Value</th></tr></thead><tbody>
+<tr><th scope="row">When it says Confirmed, it's right</th><td>86% of the time, against 68 to 69% for GLM alone</td></tr>
+<tr><th scope="row">Real clauses it flags</th><td>93.5%, counting both Confirmed and Ask a lawyer</td></tr>
+<tr><th scope="row">Time to the risk board</th><td>0.425 s median, measured from Lagos, with 0.07 s of it on Fireworks' servers</td></tr>
+<tr><th scope="row">Cost</th><td>About $0.002 per contract</td></tr>
+</tbody></table>
+<p>The raw model outputs are in the repo, so you can recompute everything for free, without a key. If the numbers match, <code>git diff</code> prints nothing.</p>
+<div class="code"><pre tabindex="0"><code>bash scripts/get_data.sh
+.venv/bin/python -m eval.run --summarize
+.venv/bin/python -m eval.report
+git diff --stat</code></pre></div>
+<p>See the <a href="/#/benchmark">charts</a>, or read <a href="https://github.com/Pavilion-devs/counterline/blob/main/BENCHMARK.md">the full report</a>, including where it fails. The six freelancer checks have no public labels, so they aren't benchmarked, and the app marks them that way.</p>
+</section>
+
+<section class="card doc-sec" id="api">
+<h2>Call the API</h2>
+<p>The app is a small HTTP API that sends results as they're ready. With the server running, this plays back a recorded review, no key needed:</p>
+<div class="code"><pre tabindex="0"><code>curl -N http://localhost:8000/api/replay/tickets</code></pre></div>
+<p>In live mode, upload a file, then open its stream with the <code>doc_id</code> you get back:</p>
+<div class="code"><pre tabindex="0"><code>curl -F "file=@contract.pdf" http://localhost:8000/api/analyze
+curl -N http://localhost:8000/api/stream/DOC_ID</code></pre></div>
+<table class="doc-table"><thead><tr><th scope="col">Event</th><th scope="col">What it carries</th></tr></thead><tbody>
+<tr><th scope="row"><code>meta</code></th><td>The contract's sections and any warnings</td></tr>
+<tr><th scope="row"><code>board</code></th><td>Rune's score for all 18 checks</td></tr>
+<tr><th scope="row"><code>hints</code></th><td>Rune's best guess at where each clause is</td></tr>
+<tr><th scope="row"><code>confirm</code></th><td>The final decision per check, with the quote and whether it was verified</td></tr>
+<tr><th scope="row"><code>numbers</code></th><td>Fees, caps and dates with verified quotes, and the money worked out from them</td></tr>
+<tr><th scope="row"><code>done</code></th><td>Total time, cost and any errors</td></tr>
+</tbody></table>
+<p>Every endpoint and field is in the <a href="https://github.com/Pavilion-devs/counterline/blob/main/docs/API.md">API reference</a>. You can also try them in the <a href="/api/docs">interactive API page</a>.</p>
+</section>
+
+<section class="card doc-sec" id="host">
+<h2>Host it</h2>
+<p>Counterline is one Python process that serves both the API and the web app. There is no database and no build step.</p>
+<ul>
+<li>Run it on a server that stays on, with one worker. Uploads are held in memory, so platforms that start several copies of an app will lose them between requests.</li>
+<li>Put a web server such as Caddy or nginx in front for HTTPS. Results arrive as a stream, so don't buffer responses.</li>
+<li>For a public demo, set <code>REPLAY_ONLY=1</code>. In live mode, anyone who can open the page can spend your Fireworks credit.</li>
+</ul>
+</section>
+
+<section class="card doc-sec" id="privacy">
+<h2>Privacy and limits</h2>
+<ul>
+<li>Contract text is kept in memory for 30 minutes at most, and never written to disk.</li>
+<li>Logs hold timings and token counts. They never hold contract text, file names or your key.</li>
+<li>In live mode the text is sent to Fireworks to be analysed. In replay mode no model is called.</li>
+<li>Money is worked out in US dollars only, from numbers verified in the contract.</li>
+<li>This is not legal advice. Not flagged means below the review threshold, not that the clause isn't there.</li>
+</ul>
+</section>
+
+      </div>
+    </main>
+
+    <footer class="foot">
+      <p>Not legal advice. Counterline flags clauses for you to raise; a lawyer decides.</p>
+      <a href="/#/start">Open the app</a>
+    </footer>
+  </div>
+</div>
+<script type="module" src="/js/docs.js"></script>
+</body>
+</html>

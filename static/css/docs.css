@@ -1,0 +1,62 @@
+/* The /docs page. Tokens only; header, cards and buttons come from components.css. */
+html { scroll-behavior: smooth; scroll-padding-top: var(--s-5); }
+.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s-6); max-width: 1240px; margin: 0 auto; padding: var(--s-5) var(--s-2) var(--s-7); }
+.docs-head { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--s-3); }
+.docs-head h1 { font-size: var(--fs-3xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+.docs-head p { font-size: var(--fs-lg); color: var(--ink-muted); max-width: 64ch; }
+
+.toc { position: sticky; top: var(--s-5); align-self: start; }
+.toc h2 { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-muted); padding: 0 var(--s-3) var(--s-2); }
+.toc a { display: flex; align-items: center; min-height: 40px; padding: var(--s-1) var(--s-3); border-radius: var(--r-inner); font-size: var(--fs-md); text-decoration: none; }
+.toc a:hover { background: var(--card); }
+
+.docs-body { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
+.doc-sec { padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.doc-sec h2 { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -0.01em; }
+.doc-sec h3 { font-size: var(--fs-lg); font-weight: 700; margin-top: var(--s-3); }
+.doc-sec p, .doc-sec li { max-width: 72ch; }
+.doc-sec ul, .doc-sec ol { padding-left: 1.4em; display: flex; flex-direction: column; gap: var(--s-2); }
+.doc-sec ul { list-style: disc; }
+.doc-sec ol { list-style: decimal; }
+.doc-sec ol > li { padding-left: var(--s-1); }
+.doc-sec code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; overflow-wrap: anywhere; }
+.doc-sec :not(pre) > code { background: var(--muted-fill); border-radius: 6px; padding: 1px 6px; }
+
+.code { position: relative; max-width: 100%; }
+.code pre { margin: 0; padding: var(--s-4) 92px var(--s-4) var(--s-4); background: var(--pill-active); color: var(--on-dark); border-radius: var(--r-row); overflow-x: auto; font-size: var(--fs-sm); line-height: 1.65; }
+.code pre code { font-size: inherit; overflow-wrap: normal; }
+.code .copy { position: absolute; top: var(--s-2); right: var(--s-2); min-width: 68px; min-height: 36px; padding: 0 var(--s-3); border: 0; border-radius: var(--r-pill); background: var(--on-dark); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
+.code .copy:hover { background: var(--icon-chip); }
+
+.doc-fig { margin: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.doc-fig a.zoom { display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-row); padding: var(--s-2); }
+.doc-fig img { width: 100%; height: auto; }
+.doc-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+.doc-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.doc-table th, .doc-table td { text-align: left; vertical-align: top; padding: var(--s-3) var(--s-3) var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.doc-table thead th { color: var(--ink-muted); font-size: var(--fs-sm); font-weight: 700; }
+.doc-table tbody th { font-weight: 700; }
+.doc-table tbody tr:last-child > * { border-bottom: 0; }
+
+@media (max-width: 1000px) {
+  .docs { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); padding-top: var(--s-4); }
+  .toc { position: static; }
+  .toc ul { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); }
+  .toc a { min-height: 44px; background: var(--card); border-radius: var(--r-pill); padding: 0 var(--s-4); font-size: var(--fs-sm); }
+}
+@media (max-width: 600px) {
+  .doc-sec { padding: var(--s-5) var(--s-4); }
+  .docs-head h1 { font-size: var(--fs-2xl); }
+  .code pre { padding: 56px var(--s-4) var(--s-4); }
+  /* each table row becomes a small block, so nothing scrolls sideways */
+  .doc-table, .doc-table tbody, .doc-table tr, .doc-table th, .doc-table td { display: block; }
+  .doc-table thead { display: none; }
+  .doc-table tr { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+  .doc-table tbody tr:last-child { border-bottom: 0; }
+  .doc-table th, .doc-table td { border: 0; padding: 2px 0; }
+}
+
+/* model IDs break after a slash, never inside a word */
+.models thead th:first-child { width: 40%; }
+.doc-sec .models .mid { display: inline-block; margin-top: var(--s-1); font-weight: 400; font-size: var(--fs-xs); overflow-wrap: normal; }

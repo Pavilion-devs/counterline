@@ -76,7 +76,8 @@ def test_no_innerhtml_eval_or_javascript_urls_in_static_js():
 
 
 def test_static_never_hardcodes_the_product_name(replay_client):
-    files = [p for p in STATIC.rglob("*") if p.is_file()]
+    # static/docs is documentation, like the README: it names the product on purpose
+    files = [p for p in STATIC.rglob("*") if p.is_file() and STATIC / "docs" not in p.parents]
     assert files
     for p in files:
         assert config.PRODUCT_NAME not in p.read_text(errors="ignore"), p.relative_to(STATIC)

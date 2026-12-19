@@ -38,6 +38,7 @@ The product name comes from one constant (`app/config.py` `PRODUCT_NAME`, served
 | Method + path | What it does | Replay mode |
 |---|---|---|
 | `GET /health` | Server status and product name | same |
+| `GET /api/docs` | Interactive API page (FastAPI's own). `/docs` is the product's setup guide | same |
 | `GET /api/samples` | The sample contracts, and what's recorded for each | same |
 | `POST /api/analyze` | Start an analysis of the user's contract (or a v2 of one) | live-only envelope |
 | `GET /api/stream/{doc_id}` | SSE: the analysis | a sample id streams its recording; anything else gets the `live_only` event |

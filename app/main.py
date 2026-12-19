@@ -44,7 +44,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = ROOT / "samples"
 REPLAYS_DIR = SAMPLES_DIR / "replays"
 
-app = FastAPI(title=f"{config.PRODUCT_NAME}: {config.PRODUCT_DESCRIPTION}")
+app = FastAPI(title=f"{config.PRODUCT_NAME}: {config.PRODUCT_DESCRIPTION}",
+              docs_url="/api/docs", redoc_url=None)  # /docs is the product's own docs page (static/docs)
 
 SSE_HEADERS = {
     "Content-Type": "text/event-stream",
