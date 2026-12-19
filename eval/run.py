@@ -55,7 +55,9 @@ def _require_frozen() -> None:
 async def arm_cascade(fw, d) -> dict:
     doc = {"doc_id": str(uuid.uuid4()), "session_id": str(uuid.uuid4()), "text": d["text"],
            "sections": d["sections"], "warnings": []}
-    r = await analyze(fw, doc, all_checks(), with_numbers=False)  # benchmark scores detection only
+    # no GLM time limit here: the benchmark is unchanged by the product's 45 s limit
+    # (its thinking arm has a p90 of 95 s; the limit is pipeline-only, M8)
+    r = await analyze(fw, doc, all_checks(), with_numbers=False, glm_limit_s=None)  # scores detection only
     keep = ("p", "hint", "bucket", "reason", "escalated", "present", "cited_section",
             "true_section", "quote_status", "quote")
     return {"checks": {cid: {k: row[k] for k in keep} for cid, row in r["checks"].items() if cid.startswith("CUAD_")},

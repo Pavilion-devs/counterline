@@ -1,0 +1,149 @@
+{
+ "date": "2026-12-19",
+ "n": 5,
+ "before": [
+  {
+   "title": "LohaCompanyltd_20191209_F-1_EX-10.16_11917878_EX-10.16_Suppl",
+   "server_s": 0.05,
+   "wall_s": 1.002,
+   "to_board_s": 1.003,
+   "cost_usd": 0.000211,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  },
+  {
+   "title": "CENTRACKINTERNATIONALINC_10_29_1999-EX-10.3-WEB SITE HOSTING",
+   "server_s": 0.058,
+   "wall_s": 0.741,
+   "to_board_s": 0.742,
+   "cost_usd": 0.000244,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  },
+  {
+   "title": "ThriventVariableInsuranceAccountB_20190701_N-6_EX-99.D(IV)_1",
+   "server_s": 0.037,
+   "wall_s": 0.588,
+   "to_board_s": 0.589,
+   "cost_usd": 0.000158,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  },
+  {
+   "title": "HERTZGLOBALHOLDINGS,INC_07_07_2016-EX-10.4-INTELLECTUAL PROP",
+   "server_s": 0.084,
+   "wall_s": 0.791,
+   "to_board_s": 0.792,
+   "cost_usd": 0.000393,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  },
+  {
+   "title": "TUNIUCORP_03_06_2014-EX-10-COOPERATION AGREEMENT",
+   "server_s": 0.187,
+   "wall_s": 1.003,
+   "to_board_s": 1.003,
+   "cost_usd": 0.000297,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  }
+ ],
+ "after": [
+  {
+   "title": "LohaCompanyltd_20191209_F-1_EX-10.16_11917878_EX-10.16_Suppl",
+   "server_s": 0.051,
+   "wall_s": 0.47,
+   "to_board_s": 0.471,
+   "cost_usd": 0.000211,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  },
+  {
+   "title": "CENTRACKINTERNATIONALINC_10_29_1999-EX-10.3-WEB SITE HOSTING",
+   "server_s": 0.057,
+   "wall_s": 0.297,
+   "to_board_s": 0.299,
+   "cost_usd": 0.000244,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  },
+  {
+   "title": "ThriventVariableInsuranceAccountB_20190701_N-6_EX-99.D(IV)_1",
+   "server_s": 0.046,
+   "wall_s": 0.369,
+   "to_board_s": 0.37,
+   "cost_usd": 0.000158,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  },
+  {
+   "title": "HERTZGLOBALHOLDINGS,INC_07_07_2016-EX-10.4-INTELLECTUAL PROP",
+   "server_s": 0.083,
+   "wall_s": 0.328,
+   "to_board_s": 0.329,
+   "cost_usd": 0.000393,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  },
+  {
+   "title": "TUNIUCORP_03_06_2014-EX-10-COOPERATION AGREEMENT",
+   "server_s": 0.063,
+   "wall_s": 0.302,
+   "to_board_s": 0.302,
+   "cost_usd": 0.000297,
+   "checks": 18,
+   "missing": 0,
+   "requests": 1
+  }
+ ],
+ "heads": [
+  {
+   "title": "LohaCompanyltd_20191209_F-1_EX-10.16_11917878_EX-10.16_Suppl",
+   "status": "ok",
+   "elapsed_s": 0.362
+  },
+  {
+   "title": "CENTRACKINTERNATIONALINC_10_29_1999-EX-10.3-WEB SITE HOSTING",
+   "status": "ok",
+   "elapsed_s": 0.212
+  },
+  {
+   "title": "ThriventVariableInsuranceAccountB_20190701_N-6_EX-99.D(IV)_1",
+   "status": "ok",
+   "elapsed_s": 0.117
+  },
+  {
+   "title": "HERTZGLOBALHOLDINGS,INC_07_07_2016-EX-10.4-INTELLECTUAL PROP",
+   "status": "ok",
+   "elapsed_s": 0.128
+  },
+  {
+   "title": "TUNIUCORP_03_06_2014-EX-10-COOPERATION AGREEMENT",
+   "status": "ok",
+   "elapsed_s": 0.126
+  }
+ ],
+ "median": {
+  "before": {
+   "server_s": 0.058,
+   "wall_s": 0.791,
+   "to_board_s": 0.792
+  },
+  "after": {
+   "server_s": 0.057,
+   "wall_s": 0.328,
+   "to_board_s": 0.329
+  }
+ },
+ "spend_usd": 0.002606,
+ "spend_cap_usd": 0.02
+}

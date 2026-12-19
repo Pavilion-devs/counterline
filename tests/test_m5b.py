@@ -492,10 +492,15 @@ def test_flip_outside_the_edited_clause_is_badged_as_model_variation():
     edited_v2 = td["changes"][0]["v2_section"]
     other = next(s[0] for s in v2["sections"] if s[0] != edited_v2)
     cs = [_c("FRN_KILL_FEE"), _c("CUAD_CAP_ON_LIABILITY")]
-    v1r = {"FRN_KILL_FEE": {**_row("x", ASK_A_LAWYER, 0.75, "protective"), "true_section": other},
+    # a row with a true_section has a verified quote backing it (M8: only a verified
+    # quote can make a flip "not from the edit")
+    v1r = {"FRN_KILL_FEE": {**_row("x", ASK_A_LAWYER, 0.75, "protective"), "true_section": other,
+                            "quote_status": "verified"},
            "CUAD_CAP_ON_LIABILITY": {**_row("x", NOT_FLAGGED, 0.02, "protective")}}
-    v2r = {"FRN_KILL_FEE": {**_row("x", CONFIRMED, 0.55, "protective"), "true_section": other},
-           "CUAD_CAP_ON_LIABILITY": {**_row("x", CONFIRMED, 0.99, "protective"), "true_section": edited_v2}}
+    v2r = {"FRN_KILL_FEE": {**_row("x", CONFIRMED, 0.55, "protective"), "true_section": other,
+                            "quote_status": "verified"},
+           "CUAD_CAP_ON_LIABILITY": {**_row("x", CONFIRMED, 0.99, "protective"), "true_section": edited_v2,
+                                     "quote_status": "verified"}}
     rows = {d["id"]: d for d in diff.check_diff(cs, v1r, v2r, 0.162, td)}
     kf = rows["FRN_KILL_FEE"]
     assert kf["bucket_flip"] and not kf["borderline"] and kf["edit_touched_clause"] is False

@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .bucket import ASK_A_LAWYER, CONFIRMED, NOT_FLAGGED
 from .glm import GlmResult
+from .negotiate import VERIFIED_STATUSES
 from .verify import check_quote, normalize
 
 JITTER_PATH = Path(__file__).resolve().parent.parent / "eval" / "results" / "jitter.json"
@@ -191,17 +192,33 @@ def concern(row: dict | None) -> bool:
     return row.get("bucket") in (CONFIRMED, ASK_A_LAWYER)
 
 
-def _clause_sections(row: dict) -> set:
-    """Where this row's evidence is: the verified quote's section, else Rune's top hint."""
-    sid = row.get("true_section") or ((row.get("hint") or [None])[0])
-    return {sid} if sid else set()
+def _evidence_sections(row: dict) -> set:
+    """Where this row's evidence is: the verified quote's section AND Rune's top hint
+    (M8: one section per version wasn't enough — the verified quote can sit in one
+    section while Rune's hint points at the clause the edit actually touched)."""
+    out = set()
+    if row.get("quote_status") in VERIFIED_STATUSES and row.get("true_section"):
+        out.add(row["true_section"])
+    hint = (row.get("hint") or [None])[0]
+    if hint:
+        out.add(hint)
+    return out
+
+
+def _verified_quote_backs(row: dict) -> bool:
+    """A verbatim quote was located for this row (approx matches don't count)."""
+    return bool(row.get("quote_status") in VERIFIED_STATUSES and row.get("true_section"))
 
 
 def check_diff(checks, v1_rows: dict, v2_rows: dict, db: float, td: dict | None = None) -> list[dict]:
-    """`td` (text_diff output), when given, adds `edit_touched_clause` per check: True when
-    the section holding its evidence (in v1 or v2) is one the edit changed, False when the
-    evidence sits only in unchanged text (a flip then comes from model variation), None
-    when there's no located evidence to judge by."""
+    """`td` (text_diff output), when given, adds `edit_touched_clause` per check (M8):
+      True   any of the check's evidence (the verified quote's section or Rune's top
+             hint, in either version) is a section the edit changed;
+      False  a verified quote backs the row and none of its evidence was edited (a
+             flip then comes from model variation), or the two texts are identical;
+      None   unknown: no verified quote, only hints that sit in unchanged text.
+    Unknown never wears the "not from the edit" badge and is never dropped from the
+    fixed count."""
     ch1 = {c["v1_section"] for c in (td or {}).get("changes", []) if c["v1_section"]}
     ch2 = {c["v2_section"] for c in (td or {}).get("changes", []) if c["v2_section"]}
     identical = bool(td and td.get("identical"))
@@ -218,9 +235,11 @@ def check_diff(checks, v1_rows: dict, v2_rows: dict, db: float, td: dict | None 
         if identical:
             touched = False       # zero edits: any flip comes from the models, not the text
         elif td is not None:
-            s1, s2 = _clause_sections(r1), _clause_sections(r2)
-            if s1 or s2:
-                touched = bool(s1 & ch1 or s2 & ch2)
+            ev1, ev2 = _evidence_sections(r1), _evidence_sections(r2)
+            if ev1 & ch1 or ev2 & ch2:
+                touched = True
+            elif _verified_quote_backs(r1) or _verified_quote_backs(r2):
+                touched = False
         out.append({
             "id": c.id, "name": c.name, "polarity": c.polarity, "severity": c.severity,
             "status": status, "bucket_v1": r1.get("bucket"), "bucket_v2": r2.get("bucket"),

@@ -26,7 +26,7 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import date
-from contextlib import aclosing
+from contextlib import aclosing, asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -44,7 +44,73 @@ ROOT = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = ROOT / "samples"
 REPLAYS_DIR = SAMPLES_DIR / "replays"
 
-app = FastAPI(title=f"{config.PRODUCT_NAME}: {config.PRODUCT_DESCRIPTION}",
+# ---- one warm connection to Fireworks (M8, revised in M8.1) ---------------------------
+# Every review, counter-wording and preview used to open a new FwClient and pay a
+# fresh TLS handshake (~0.3 s per cold start, measured from Lagos). One client now
+# lives for the life of the app, and a small keep-warm loop holds the connection
+# open so the first model call doesn't pay the handshake. Replay mode never builds
+# a client at all.
+KEEPALIVE_EXPIRY_S = 180.0       # measured: the connection was still reused after 180 s idle
+KEEP_WARM_EVERY_S = 90.0         # HEAD often enough that it never goes 180 s idle
+KEEP_WARM = True                 # tests set this False (no network)
+
+_fw_client: FwClient | None = None
+_keep_warm_task: asyncio.Task | None = None
+
+
+def _shared_fw() -> FwClient:
+    """The app's one FwClient, created lazily on the first LIVE use (replay mode
+    never calls this). Callers never close it: the keep-warm loop and shutdown own it."""
+    global _fw_client
+    if _fw_client is None:
+        _fw_client = FwClient(keepalive_expiry=KEEPALIVE_EXPIRY_S)
+    return _fw_client
+
+
+async def _warm_fw() -> None:
+    """One free request (HEAD, no model, no tokens) to keep the connection open.
+    Never raises: a lost network must not take anything down with it."""
+    try:
+        await _shared_fw().warm()
+    except Exception:  # noqa: BLE001 - a failed warm-up is harmless by design
+        pass
+
+
+async def _keep_warm_loop() -> None:
+    while True:
+        await _warm_fw()
+        await asyncio.sleep(KEEP_WARM_EVERY_S)
+
+
+async def _close_shared_fw() -> None:
+    global _fw_client
+    fw, _fw_client = _fw_client, None
+    if fw is not None:
+        try:
+            await fw.aclose()
+        except Exception:  # noqa: BLE001 - shutdown never raises
+            pass
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    global _keep_warm_task
+    try:
+        if KEEP_WARM and config.has_live_key():
+            _keep_warm_task = asyncio.create_task(_keep_warm_loop())
+        yield
+    finally:
+        if _keep_warm_task is not None:
+            _keep_warm_task.cancel()
+            try:
+                await _keep_warm_task
+            except asyncio.CancelledError:
+                pass
+            _keep_warm_task = None
+        await _close_shared_fw()        # close the shared Fireworks client on shutdown
+
+
+app = FastAPI(title=f"{config.PRODUCT_NAME}: {config.PRODUCT_DESCRIPTION}", lifespan=_lifespan,
               docs_url="/api/docs", redoc_url=None)  # /docs is the product's own docs page (static/docs)
 
 SSE_HEADERS = {
@@ -174,14 +240,14 @@ async def stream(doc_id: str):
             raise HTTPException(status_code=404, detail="v1 expired: analyze v1 again, then upload v2")
 
     async def gen():
-        async with FwClient() as fw:
-            # aclosing: on client disconnect the pipeline's finally cancels pending calls (review #14)
-            async with aclosing(analyze_stream(fw, doc, prev_doc=prev)) as events:
-                try:
-                    async for ev in events:
-                        yield _sse(ev["event"], ev["data"])
-                except Exception as e:  # noqa: BLE001 - sanitized, no headers/key inside
-                    yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
+        fw = _shared_fw()        # the app's one warm connection (M8); closed on shutdown
+        # aclosing: on client disconnect the pipeline's finally cancels pending calls (review #14)
+        async with aclosing(analyze_stream(fw, doc, prev_doc=prev)) as events:
+            try:
+                async for ev in events:
+                    yield _sse(ev["event"], ev["data"])
+            except Exception as e:  # noqa: BLE001 - sanitized, no headers/key inside
+                yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
 
     return StreamingResponse(gen(), headers=SSE_HEADERS)
 
@@ -279,10 +345,10 @@ async def negotiate_stream(doc_id: str, check_id: str):
         usage, timing, buf = FwUsage(), {}, []
         yield _sse("meta", {"check_id": check_id, "model": config.DEEPSEEK_MODEL, "mode": mode, "section": sid})
         try:
-            async with FwClient() as fw:
-                async for text in negotiate.stream_advice(fw, check, row, doc, usage=usage, timing=timing):
-                    buf.append(text)
-                    yield _sse("delta", {"text": text})
+            fw = _shared_fw()    # the app's one warm connection (M8)
+            async for text in negotiate.stream_advice(fw, check, row, doc, usage=usage, timing=timing):
+                buf.append(text)
+                yield _sse("delta", {"text": text})
         except Exception as e:  # noqa: BLE001 - sanitized
             yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
             return
@@ -334,8 +400,8 @@ async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     try:
-        async with FwClient() as fw:
-            res = await fixloop.preview(fw, doc, check, row, wording)
+        fw = _shared_fw()        # the app's one warm connection (M8)
+        res = await fixloop.preview(fw, doc, check, row, wording)
     except fixloop.PreviewUnavailable as e:
         raise HTTPException(status_code=502, detail=str(e)) from None
     except Exception as e:  # noqa: BLE001 - sanitized; a preview never 500s

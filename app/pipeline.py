@@ -30,6 +30,18 @@ from .fw import FwClient, FwUsage
 from .glm import verify_checks
 from .verify import check_quote
 
+# M8: overall limit on ONE GLM call in the product pipeline (the quote check and the
+# deal-numbers extraction), retries included. The benchmark's thinking arm has a p90
+# of 95 s, so the limit lives here and NOT in FwClient's default; the benchmark passes
+# glm_limit_s=None and is unchanged.
+GLM_LIMIT_S = 45.0
+
+
+def _timeout_msg(limit: float | None) -> str:
+    """Safe with any limit: the seconds when it's known, plain words when it isn't
+    (a limit of None means no limit, so the message never mixes the two up)."""
+    return f"timed out after {limit:g} s (retries included)" if limit is not None else "timed out"
+
 
 def _check_brief(c, p: float | None, verifying: bool) -> dict:
     return {"id": c.id, "name": c.name, "group": c.group, "polarity": c.polarity,
@@ -75,10 +87,15 @@ async def _cancel(*tasks) -> None:
 
 
 async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: bool = True,
-                         prev_doc: dict | None = None):
+                         prev_doc: dict | None = None, glm_limit_s: float | None = GLM_LIMIT_S):
     """Yield {"event": name, "data": {...}} dicts. The board event is yielded as
     soon as Pass 1 returns; nothing about GLM blocks it. If the consumer stops
     early (client disconnect), pending Fireworks calls are cancelled (review #14).
+
+    `glm_limit_s` (M8) is the overall limit on one GLM call (quote check / numbers),
+    retries included: on timeout the pending request is cancelled and the existing
+    failure path runs (system2_error + ASK_A_LAWYER rows, or a numbers error event).
+    None means no limit (the benchmark).
 
     `prev_doc` (M5b): an analysed v1 of the same contract. Pass 1 always re-runs;
     System 2 re-verifies only checks whose v1 verdict can't be shown to still hold
@@ -165,8 +182,15 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
         glm_results: dict = dict(reused)
         if sys2_task:
             try:
-                fresh, _ = await sys2_task
+                async with asyncio.timeout(glm_limit_s):
+                    fresh, _ = await sys2_task
                 glm_results.update(fresh)
+            except TimeoutError:
+                # the limit cancelled the pending request: the GLM checks take the
+                # existing failure path (verification_failed rows, UI shows it)
+                msg = f"system2: {_timeout_msg(glm_limit_s)}"
+                extra_errors.append(msg)
+                yield {"event": "system2_error", "data": {"message": msg}}
             except Exception as e:  # noqa: BLE001 - every GLM check becomes verification_failed
                 msg = f"system2: {type(e).__name__}: {str(e)[:200]}"
                 extra_errors.append(msg)
@@ -218,7 +242,14 @@ async def analyze_stream(fw: FwClient, doc: dict, checks=None, with_numbers: boo
     u4 = FwUsage()
     if with_numbers:
         try:
-            nums = await numbers.extract(fw, doc, session_id, rows=rows, usage=u4)
+            async with asyncio.timeout(glm_limit_s):
+                nums = await numbers.extract(fw, doc, session_id, rows=rows, usage=u4)
+        except TimeoutError:
+            # same event shape as any numbers error: board-derived lines still computed
+            nums = {"status": "error", "message": _timeout_msg(glm_limit_s),
+                    "fields": {}, "scope": numbers.SCOPE,
+                    "computed": money.compute_all(numbers.to_inputs({}, rows), date.today())}
+            extra_errors.append("numbers: timeout")
         except Exception as e:  # noqa: BLE001 - numbers are optional; the board and buckets stand
             # same event shape as success: board-derived lines still computed (review #10)
             nums = {"status": "error", "message": f"{type(e).__name__}: {str(e)[:200]}", "fields": {},
@@ -289,11 +320,12 @@ def numbers_changes(f1: dict, f2: dict, td: dict | None = None) -> dict:
 
 
 async def analyze(fw: FwClient, doc: dict, checks=None, with_numbers: bool = True,
-                  prev_doc: dict | None = None) -> dict:
+                  prev_doc: dict | None = None, glm_limit_s: float | None = GLM_LIMIT_S) -> dict:
     """Non-streaming convenience: consume analyze_stream into one dict.
     Errors are accumulated (+=), never overwritten (review #1)."""
     result: dict = {"doc_id": doc["doc_id"], "session_id": doc["session_id"], "errors": []}
-    async for ev in analyze_stream(fw, doc, checks, with_numbers=with_numbers, prev_doc=prev_doc):
+    async for ev in analyze_stream(fw, doc, checks, with_numbers=with_numbers, prev_doc=prev_doc,
+                                   glm_limit_s=glm_limit_s):
         name, data = ev["event"], ev["data"]
         if name == "board":
             result["pass1"] = data

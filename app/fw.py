@@ -63,7 +63,10 @@ class FwUsage:
 
 
 class FwClient:
-    def __init__(self, api_key: str | None = None, timeout: float = 300.0):
+    def __init__(self, api_key: str | None = None, timeout: float = 300.0, keepalive_expiry: float = 5.0):
+        """`keepalive_expiry` (M8): how long an idle connection is kept open. httpx's
+        default is 5 s; the app's shared client sets it much longer so a connection
+        held by the keep-warm loop is still there when a real call arrives."""
         self._key = api_key or config.fireworks_api_key()
         if not self._key:
             raise FwError(None, "no FIREWORKS_API_KEY configured (replay mode)")
@@ -71,7 +74,16 @@ class FwClient:
             base_url=config.API_BASE,
             headers={"Authorization": f"Bearer {self._key}", "Content-Type": "application/json"},
             timeout=timeout,
+            limits=httpx.Limits(max_connections=100, max_keepalive_connections=20,
+                                keepalive_expiry=keepalive_expiry),
         )
+
+    async def warm(self) -> None:
+        """M8: keep the connection open (TCP + TLS) with a request that can't bill:
+        HEAD to the API root — no model, no tokens. Its own 5 s timeout so a stuck
+        HEAD can't hold a connection for the client's full 300 s. Raises on network
+        failure; callers treat a failed warm-up as harmless."""
+        await self._client.head("/", timeout=5.0)
 
     async def aclose(self) -> None:
         await self._client.aclose()

@@ -82,7 +82,7 @@ Every call for one contract sends the same `x-session-affinity` header, so the c
 - **GLM errors or can't be read:** an unreadable reply is retried once with a larger token limit. If it still fails, the checks that needed it become **Ask a lawyer**, and Rune's board stands.
 - **A quote isn't in the contract:** it's never shown as a quote. The check goes to **Ask a lawyer**.
 - **Fireworks is busy:** rate limits and server errors are retried with a growing delay.
-- **The quote check is slow:** after 20 seconds the app says so and keeps the board on screen.
+- **The quote check is slow:** after 20 seconds the app says so and keeps the board on screen. After 45 seconds it stops waiting, and those checks become **Ask a lawyer**. Reading the deal numbers has the same 45-second limit.
 - **The connection drops:** the board stays, and the app names the steps that didn't finish.
 - **The deal numbers fail:** the risk board and the quotes are unaffected.
 

@@ -163,7 +163,7 @@ nexus claude</code></pre></div>
 <li><strong>A model errors or sends back something unreadable.</strong> An unreadable reply is retried once with a larger limit. If that fails too, those checks become Ask a lawyer, and the risk board stands.</li>
 <li><strong>A quote isn't in the contract.</strong> It's never shown as a quote, and the check goes to Ask a lawyer.</li>
 <li><strong>Fireworks is busy.</strong> Rate limits and server errors are retried, waiting longer each time.</li>
-<li><strong>The quote check is slow.</strong> After 20 seconds the app says so. The board stays on screen.</li>
+<li><strong>The quote check is slow.</strong> After 20 seconds the app says so. After 45 seconds it stops waiting, and those checks become Ask a lawyer. The board stays on screen.</li>
 <li><strong>The connection drops.</strong> Finished steps stay, and the app names the ones that didn't finish.</li>
 </ul>
 </section>
