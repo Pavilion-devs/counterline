@@ -238,6 +238,7 @@
 }
 @media (max-width: 480px) {
   /* too narrow for the label: the active item is the black pill with the lime icon; the label stays for screen readers */
+  .nav { gap: 4px; }  /* six items have to fit a 390 px phone */
   .nav-item[aria-current="page"] { padding-right: 4px; gap: 0; }
   .nav-item[aria-current="page"] .nav-label { max-width: 0; }
   .brand-name { font-size: var(--fs-lg); }
