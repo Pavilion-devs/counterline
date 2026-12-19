@@ -198,3 +198,25 @@ def test_uploads_stay_in_memory(live, monkeypatch):
     r = client.post("/api/analyze", files={"file": ("big.txt", b"a" * (3 * 1024 * 1024))})
     assert r.status_code == 400 and "too long" in r.json()["detail"]
     assert seen == {"on_disk": False}
+
+
+def test_expired_contracts_leave_memory_without_another_request(monkeypatch):
+    from app.store import DocStore
+    store = DocStore(ttl_s=0.01)
+    store.put({"doc_id": "d", "text": "secret"})
+    monkeypatch.setattr(main, "STORE", store)
+    monkeypatch.setattr(main, "KEEP_WARM_EVERY_S", 0.01)
+
+    async def no_network():
+        pass
+    monkeypatch.setattr(main, "_warm_fw", no_network)
+
+    async def go():
+        task = asyncio.create_task(main._keep_warm_loop())
+        for _ in range(200):
+            if not store._docs:
+                break
+            await asyncio.sleep(0.01)
+        task.cancel()
+    asyncio.run(go())
+    assert not store._docs

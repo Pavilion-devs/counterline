@@ -38,6 +38,11 @@ class DocStore:
         self._docs.move_to_end(doc_id)
         return entry["doc"]
 
+    def sweep(self) -> None:
+        """Drop expired docs now. The app calls this on a timer: put() and get() alone
+        would keep an expired contract in memory until the next request."""
+        self._evict()
+
     def _evict(self) -> None:
         now = time.time()
         for k in [k for k, v in self._docs.items() if now - v["ts"] > self._ttl]:

@@ -80,6 +80,7 @@ async def _warm_fw() -> None:
 
 async def _keep_warm_loop() -> None:
     while True:
+        STORE.sweep()       # expired contracts leave memory on time, even when nobody is using the site
         await _warm_fw()
         await asyncio.sleep(KEEP_WARM_EVERY_S)
 
