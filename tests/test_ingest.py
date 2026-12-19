@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -202,3 +203,15 @@ def test_store_ttl_and_cap():
     import time
     time.sleep(0.06)
     assert s.get("d4") is None  # expired
+
+
+def test_a_one_page_pdf_gets_real_sections_but_the_benchmark_split_is_unchanged():
+    # PDF text: one line break between clauses, no blank lines
+    body = "SERVICES AGREEMENT\n" + "\n".join(
+        f"{i}. Clause {i}. " + "The contractor will do the work described here. " * 6 for i in range(1, 9))
+    assert 600 < len(body) < 4000
+    secs = make_doc(body)["sections"]
+    assert len(secs) >= 3
+    assert all(re.match(r"\d\. Clause", s[3]) for s in secs[1:])        # each starts at a clause heading
+    assert "".join(s[3] for s in secs).replace("\n", "").replace(" ", "") == body.replace("\n", "").replace(" ", "")
+    assert len(sectionize(body)) == 1                                   # what eval/ calls

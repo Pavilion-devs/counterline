@@ -96,7 +96,8 @@ def _extract_docx(data: bytes) -> str:
         raise IngestError(f"couldn't parse this DOCX ({type(e).__name__})") from None
 
 
-FALLBACK_MIN_CHARS = 4000
+FALLBACK_MIN_CHARS = 4000        # the benchmark's cutoff: changing it re-splits a benchmark contract
+UPLOAD_FALLBACK_MIN_CHARS = 600  # uploads: a one-page PDF deserves real sections too
 FALLBACK_CHUNK_CHARS = 1500
 HEADING_RE = re.compile(r"\n(?=[ \t]*(?:\d{1,2}(?:\.\d{1,2})*\.?\s+\S|Section\s+\d+|SECTION\s+\d+|ARTICLE\s+[IVXLC\d]+|Article\s+[IVXLC\d]+))")
 
@@ -133,7 +134,8 @@ def _line_chunks(ctx: str, size: int) -> list[tuple[int, int]]:
     return out
 
 
-def sectionize(ctx: str, max_sections: int = MAX_SECTIONS) -> list[tuple[str, int, int, str]]:
+def sectionize(ctx: str, max_sections: int = MAX_SECTIONS,
+               fallback_min_chars: int = FALLBACK_MIN_CHARS) -> list[tuple[str, int, int, str]]:
     """Split text into <= max_sections chunks on paragraph breaks.
 
     Ported from smoke-tests/test1_rune_contracts.py. Returns
@@ -144,7 +146,7 @@ def sectionize(ctx: str, max_sections: int = MAX_SECTIONS) -> list[tuple[str, in
     # Fallback (review #12): many PDFs separate lines with single "\n" only, which
     # would give one giant S001. Split on numbered-heading lines instead, and if
     # that still yields too few pieces, on line-aligned ~1,500-char chunks.
-    if len(paras) <= 2 and len(ctx) > FALLBACK_MIN_CHARS:
+    if len(paras) <= 2 and len(ctx) > fallback_min_chars:
         paras = _split_before(ctx, HEADING_RE)
         if len(paras) <= 2:
             paras = _line_chunks(ctx, FALLBACK_CHUNK_CHARS)
@@ -174,7 +176,7 @@ def sectionize(ctx: str, max_sections: int = MAX_SECTIONS) -> list[tuple[str, in
 def make_doc(text: str, filename: str | None = None) -> dict:
     """Build a doc record. doc_id/session_id are uuid4 — never derived from
     filename or title (which can contain client names)."""
-    secs = sectionize(text)
+    secs = sectionize(text, fallback_min_chars=UPLOAD_FALLBACK_MIN_CHARS)
     return {
         "doc_id": str(uuid.uuid4()),
         "session_id": str(uuid.uuid4()),
