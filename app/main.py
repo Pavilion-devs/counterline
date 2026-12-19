@@ -29,14 +29,16 @@ from datetime import date
 from contextlib import aclosing, asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.formparsers import MultiPartParser
 
 from . import checks as checks_mod, config, fixloop, money, negotiate, numbers, redline, replay
 from .fw import FwClient, FwUsage
 from .ingest import MAX_UPLOAD_BYTES, IngestError, extract_text, make_doc
+from .limits import BUDGET, LimitReached, visitor_of
 from .pipeline import analyze_stream
 from .store import STORE
 
@@ -113,6 +115,36 @@ async def _lifespan(_app: FastAPI):
 app = FastAPI(title=f"{config.PRODUCT_NAME}: {config.PRODUCT_DESCRIPTION}", lifespan=_lifespan,
               docs_url="/api/docs", redoc_url=None)  # /docs is the product's own docs page (static/docs)
 
+# ---- request size ---------------------------------------------------------------------
+# The whole body is refused up front when it's too big, and one that's small enough stays
+# in memory: the form parser's default is to spill files over 1 MB to a temp file on disk.
+MAX_BODY_BYTES = MAX_UPLOAD_BYTES + 1024 * 1024       # the file plus the form around it
+MultiPartParser.spool_max_size = MAX_BODY_BYTES
+_parsing = asyncio.Semaphore(2)                       # PDFs and DOCX files read at once
+
+
+class BodyLimit:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] in ("POST", "PUT", "PATCH"):
+            length = dict(scope["headers"]).get(b"content-length", b"")
+            if not length.isdigit():
+                return await JSONResponse({"detail": "the request must say how long it is"}, 411)(scope, receive, send)
+            if int(length) > MAX_BODY_BYTES:
+                return await JSONResponse({"detail": "upload too large (max 10 MB)"}, 413)(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(BodyLimit)
+
+
+def _visitor(request: Request) -> str:
+    return visitor_of(request.client.host if request.client else None,
+                      request.headers.getlist("x-forwarded-for"))
+
+
 SSE_HEADERS = {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
@@ -132,7 +164,8 @@ async def _ingest_upload(upload: UploadFile) -> dict:
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="upload too large (max 10 MB)")
     try:
-        text, warnings = extract_text(upload.filename or "", data)
+        async with _parsing:        # in a thread: a slow PDF must not stop the site for everyone else
+            text, warnings = await asyncio.to_thread(extract_text, upload.filename or "", data)
     except IngestError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     doc = make_doc(text, upload.filename)
@@ -141,10 +174,14 @@ async def _ingest_upload(upload: UploadFile) -> dict:
 
 
 @app.post("/api/analyze")
-async def analyze(file: UploadFile | None = File(default=None), text: str | None = Form(default=None),
+async def analyze(request: Request, file: UploadFile | None = File(default=None), text: str | None = Form(default=None),
                   prev_doc_id: str | None = Form(default=None)):
     if not config.has_live_key():
         return JSONResponse(_live_only(replay.ANALYZE_LIVE_ONLY, samples=sorted(replay.sample_ids())))
+    try:
+        BUDGET.check(_visitor(request))        # say no here, before the visitor waits for a review
+    except LimitReached as e:
+        raise HTTPException(status_code=429, detail=str(e)) from None
     prev = None
     if prev_doc_id:
         prev = STORE.get(prev_doc_id)
@@ -226,7 +263,7 @@ def _sse_live_only(message: str) -> StreamingResponse:
 
 
 @app.get("/api/stream/{doc_id}")
-async def stream(doc_id: str):
+async def stream(doc_id: str, request: Request):
     if _is_replay_request(doc_id):
         path = _replay_path(doc_id)
         return _replay_stream(path) if path is not None else _sse_live_only(replay.NOT_RECORDED)
@@ -239,15 +276,20 @@ async def stream(doc_id: str):
         if prev is None:
             raise HTTPException(status_code=404, detail="v1 expired: analyze v1 again, then upload v2")
 
+    visitor = _visitor(request)
+
     async def gen():
-        fw = _shared_fw()        # the app's one warm connection (M8); closed on shutdown
-        # aclosing: on client disconnect the pipeline's finally cancels pending calls (review #14)
-        async with aclosing(analyze_stream(fw, doc, prev_doc=prev)) as events:
-            try:
-                async for ev in events:
-                    yield _sse(ev["event"], ev["data"])
-            except Exception as e:  # noqa: BLE001 - sanitized, no headers/key inside
-                yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
+        try:
+            # the app's one warm connection (M8); closed on shutdown
+            with BUDGET.job(visitor, _shared_fw()) as fw:
+                # aclosing: on client disconnect the pipeline's finally cancels pending calls (review #14)
+                async with aclosing(analyze_stream(fw, doc, prev_doc=prev)) as events:
+                    async for ev in events:
+                        yield _sse(ev["event"], ev["data"])
+        except LimitReached as e:
+            yield _sse("error", {"message": str(e)})
+        except Exception as e:  # noqa: BLE001 - sanitized, no headers/key inside
+            yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
 
     return StreamingResponse(gen(), headers=SSE_HEADERS)
 
@@ -317,7 +359,7 @@ async def whatif(req: WhatIfRequest):
 
 
 @app.get("/api/negotiate/{doc_id}/{check_id}")
-async def negotiate_stream(doc_id: str, check_id: str):
+async def negotiate_stream(doc_id: str, check_id: str, request: Request):
     """SSE: meta -> delta* -> done. DeepSeek Ultra-fast, plain text, for one flagged row.
     Replay: the recorded events for "<sample>/<check>", served unmodified."""
     if _is_replay_request(doc_id):
@@ -341,14 +383,19 @@ async def negotiate_stream(doc_id: str, check_id: str):
         raise HTTPException(status_code=400, detail="only flagged risks (or missing protections) get counter-wording")
     mode, sid, original = negotiate.source_text(row, doc)
 
+    visitor = _visitor(request)
+
     async def gen():
         usage, timing, buf = FwUsage(), {}, []
         yield _sse("meta", {"check_id": check_id, "model": config.DEEPSEEK_MODEL, "mode": mode, "section": sid})
         try:
-            fw = _shared_fw()    # the app's one warm connection (M8)
-            async for text in negotiate.stream_advice(fw, check, row, doc, usage=usage, timing=timing):
-                buf.append(text)
-                yield _sse("delta", {"text": text})
+            with BUDGET.job(visitor, _shared_fw()) as fw:    # the app's one warm connection (M8)
+                async for text in negotiate.stream_advice(fw, check, row, doc, usage=usage, timing=timing):
+                    buf.append(text)
+                    yield _sse("delta", {"text": text})
+        except LimitReached as e:
+            yield _sse("error", {"message": str(e)})
+            return
         except Exception as e:  # noqa: BLE001 - sanitized
             yield _sse("error", {"message": f"{type(e).__name__}: {str(e)[:200]}"})
             return
@@ -364,7 +411,7 @@ async def negotiate_stream(doc_id: str, check_id: str):
 
 
 @app.post("/api/preview/{doc_id}/{check_id}")
-async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None):
+async def preview(doc_id: str, check_id: str, request: Request, req: PreviewRequest | None = None):
     """M5c verified fix loop: Rune Pass 1 re-scores the contract with the wording
     (the stored counter-wording, or `{"wording": "..."}`) against a fresh score of
     the original. The result is a PREVIEW: "Rune's preview score with this wording.
@@ -400,8 +447,10 @@ async def preview(doc_id: str, check_id: str, req: PreviewRequest | None = None)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     try:
-        fw = _shared_fw()        # the app's one warm connection (M8)
-        res = await fixloop.preview(fw, doc, check, row, wording)
+        with BUDGET.job(_visitor(request), _shared_fw()) as fw:    # the app's one warm connection (M8)
+            res = await fixloop.preview(fw, doc, check, row, wording)
+    except LimitReached as e:
+        raise HTTPException(status_code=429, detail=str(e)) from None
     except fixloop.PreviewUnavailable as e:
         raise HTTPException(status_code=502, detail=str(e)) from None
     except Exception as e:  # noqa: BLE001 - sanitized; a preview never 500s

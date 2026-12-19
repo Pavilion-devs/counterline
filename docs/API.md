@@ -8,13 +8,15 @@ The product name comes from one constant (`app/config.py` `PRODUCT_NAME`, served
 
 - **Two modes.**
   - **Live:** a `FIREWORKS_API_KEY` is set and `REPLAY_ONLY` isn't. The user's own contract is analysed.
-  - **Replay:** no key, or `REPLAY_ONLY=1` (the hosted demo). Only the recorded samples work.
+  - **Replay:** no key, or `REPLAY_ONLY=1`. Only the recorded samples work.
   - A **sample id** (`tickets`, `operaltd`, `msdirect`, plus the v2 id `tickets_v2`) is never a live `doc_id`. So the follow-up endpoints (`stream`, `negotiate`, `preview`, `redlines`) serve that sample's recordings in either mode.
 - **Replay never answers with a raw 404/409.** Anything that isn't recorded gets the **live-only envelope**:
   ```json
   {"available": false, "live_only": true, "message": "Live mode, local with your key: this isn't in the recorded replay."}
   ```
   JSON endpoints return it with status 200. Streaming endpoints send it as one SSE event, `live_only`, and then close. Always check `available === false` before reading other fields.
+- **Spending limits (public server only).** With `LIVE_DAILY_USD` or `LIVE_VISITOR_USD` set, every model call is metered. Once a limit is reached, or too many jobs are running, `analyze` and `preview` answer `429` with a sentence in `detail`, and the streaming endpoints send one `error` event with the same sentence in `message`. Show it as it is. Work that has started always finishes, and recorded samples are never limited.
+- **Request size.** A body over 11 MB is refused with `413` before it's read, and one without a `Content-Length` with `411`.
 - **Recorded data says so.** Every recorded payload carries `"recorded_replay": true, "badge": "RECORDED REPLAY"`: the stream's `meta.replay`, the negotiate `meta`, each preview, the manifest, and a first-page line in the `.docx`. Show the badge wherever replayed data is on screen.
 - **Units are in the field names.**
   - `*_server_s` is Fireworks server-processing time, summed over that step's calls (compute, not elapsed).
@@ -56,7 +58,7 @@ The product name comes from one constant (`app/config.py` `PRODUCT_NAME`, served
 {"ok": true, "live": false, "replay_only": true, "product": "Counterline", "description": "contract stress-tester"}
 ```
 - `live`: a key is configured and live analysis is possible.
-- `replay_only`: replay is forced (the hosted demo).
+- `replay_only`: replay is forced, even with a key.
 - Use `product` and `description` for the page title and header.
 
 ### `GET /api/samples`

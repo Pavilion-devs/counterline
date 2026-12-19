@@ -32,6 +32,8 @@ The contract length and the 4.3 s are medians over the 92 benchmark contracts; 2
 
 ## Try it
 
+**Try it now: [counterline.xyz](https://counterline.xyz).** Open a recorded sample, or upload your own contract. Live reviews share a small daily budget; the samples always work.
+
 The 2-minute path for judges is in [JUDGE.md](JUDGE.md). It runs in replay mode, with no API key.
 
 Once the app is running, open **/docs** for the full setup guide, the architecture, and how Fireworks and Nexus were used.
@@ -45,7 +47,7 @@ REPLAY_ONLY=1 .venv/bin/uvicorn app.main:app --port 8000 --workers 1
 
 Then open http://localhost:8000. Replay mode serves three real contracts with real recorded runs of this code, each badged **RECORDED REPLAY**.
 
-**Live mode** analyses your own contracts. Copy `.env.example` to `.env`, add your Fireworks API key, and start the server without `REPLAY_ONLY`. Keep one worker: the document store lives in memory.
+**Live mode** analyses your own contracts. Copy `.env.example` to `.env`, add your Fireworks API key, and start the server without `REPLAY_ONLY`. Keep one worker: the document store lives in memory. To put it online, set `LIVE_DAILY_USD` and `LIVE_VISITOR_USD` so visitors can't spend more than you choose (see `.env.example`).
 
 **Tests** run offline with no key: `.venv/bin/python -m pytest -q`.
 

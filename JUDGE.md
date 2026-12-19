@@ -2,7 +2,9 @@
 
 Everything below works in replay mode, with no API key. Replays are real runs of this code, recorded and served unmodified, and every one is badged **RECORDED REPLAY**.
 
-To run it yourself instead of using the hosted demo:
+Open **[counterline.xyz](https://counterline.xyz)** and follow the path below. Nothing to install. You can also upload your own contract there: live reviews share a small daily budget, and the recorded samples keep working if it runs out.
+
+To run it yourself instead:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -26,6 +28,6 @@ Then open http://localhost:8000.
 - **Morgan Stanley Investment Management trademark license agreement:** a wording Rune scores as riskier, shown as such rather than hidden.
 - **Ask a lawyer:** rows the app couldn't prove. It says so instead of guessing.
 
-Analysing your own contract needs live mode: copy `.env.example` to `.env`, add a Fireworks API key, and start without `REPLAY_ONLY`.
+To analyse your own contract on your own machine, use live mode: copy `.env.example` to `.env`, add a Fireworks API key, and start without `REPLAY_ONLY`.
 
 Not legal advice.

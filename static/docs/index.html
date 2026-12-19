@@ -78,7 +78,7 @@ REPLAY_ONLY=1 .venv/bin/uvicorn app.main:app --port 8000 --workers 1</code></pre
 
 <section class="card doc-sec" id="live">
 <h2>Use your own contract</h2>
-<p>Live mode reads your contract with your own Fireworks key.</p>
+<p>The quickest way is to upload it at <a href="https://counterline.xyz">counterline.xyz</a>, where live reviews share a small daily budget. To run live mode yourself, use your own Fireworks key:</p>
 <ol>
 <li>Create an API key at <a href="https://app.fireworks.ai">app.fireworks.ai</a>.</li>
 <li>Copy the example settings file, then paste your key after <code>FIREWORKS_API_KEY=</code> in <code>.env</code>.</li>
@@ -92,7 +92,10 @@ REPLAY_ONLY=1 .venv/bin/uvicorn app.main:app --port 8000 --workers 1</code></pre
 <h3>Settings</h3>
 <table class="doc-table"><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row"><code>FIREWORKS_API_KEY</code></th><td>Turns on live mode. It stays on the server and is never sent to the browser or written to a log.</td></tr>
-<tr><th scope="row"><code>REPLAY_ONLY=1</code></th><td>Forces replay mode even when there is a key. Use it for a public demo, so visitors don't spend your credit.</td></tr>
+<tr><th scope="row"><code>REPLAY_ONLY=1</code></th><td>Forces replay mode even when there is a key. Visitors can open the samples but can't spend your credit.</td></tr>
+<tr><th scope="row"><code>LIVE_DAILY_USD</code></th><td>The most that live reviews can spend in a day, for everyone together. Leave it out when you run Counterline for yourself.</td></tr>
+<tr><th scope="row"><code>LIVE_VISITOR_USD</code></th><td>The same limit for each visitor, told apart by network address. Addresses are kept in memory for the day only.</td></tr>
+<tr><th scope="row"><code>LIVE_STATE_FILE</code></th><td>A file that remembers the day's total across restarts. It holds a date and a number.</td></tr>
 <tr><th scope="row"><code>--workers 1</code></th><td>Keep it at 1. Open contracts live in the memory of one process.</td></tr>
 </tbody></table>
 </section>
@@ -209,7 +212,8 @@ curl -N http://localhost:8000/api/stream/DOC_ID</code></pre></div>
 <ul>
 <li>Run it on a server that stays on, with one worker. Uploads are held in memory, so platforms that start several copies of an app will lose them between requests.</li>
 <li>Put a web server such as Caddy or nginx in front for HTTPS. Results arrive as a stream, so don't buffer responses.</li>
-<li>For a public demo, set <code>REPLAY_ONLY=1</code>. In live mode, anyone who can open the page can spend your Fireworks credit.</li>
+<li>In live mode, anyone who can open the page can spend your Fireworks credit. Set <code>LIVE_DAILY_USD</code> and <code>LIVE_VISITOR_USD</code>, or set <code>REPLAY_ONLY=1</code> to serve the samples only.</li>
+<li>A review that has started always finishes, so a day's total can end slightly over the limit. It resets at midnight UTC.</li>
 </ul>
 </section>
 

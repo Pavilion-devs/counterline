@@ -33,7 +33,7 @@ export function mount(view) {
         h("li", null, "Not legal advice. It helps you prepare questions; a lawyer decides."),
         h("li", null, "Six freelancer checks aren't covered by the benchmark, and are tagged that way."),
         h("li", null, "Money figures use only numbers verified in the contract, in US dollars."),
-        h("li", null, "Recorded samples are replays of real runs. Analyzing your own contract needs live mode with your Fireworks API key."),
+        h("li", null, "Recorded samples are replays of real runs. Your own contract is analyzed live, which needs a Fireworks API key on the server."),
       ),
     ),
   ));

@@ -69,8 +69,9 @@ export function mount(view) {
   const paste = h("div", { class: "paste-field", hidden: true }, h("label", { for: "paste-text" }, "Contract text"), textarea);
   const fileRow = h("div", { class: "file-row", hidden: true });
   const analyze = h("button", { class: "btn btn-primary btn-block", type: "button" }, "Analyze contract");
-  const liveNote = live ? null : h("p", { class: "note" }, icon("info"),
-    "Analyzing your own contract needs live mode: run it locally with your Fireworks API key. The recorded samples above work without one.");
+  const liveNote = h("p", { class: "note" }, icon("info"), live
+    ? "Your contract is sent to Fireworks AI for the review. It's held in memory for up to 30 minutes and never saved to disk."
+    : "Analyzing your own contract needs live mode: run it locally with your Fireworks API key. The recorded samples above work without one.");
 
   // a drop target for the mouse; its two buttons are the keyboard controls
   const dz = h("div", { class: "dropzone" },
