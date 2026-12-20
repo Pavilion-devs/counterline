@@ -1,8 +1,10 @@
 # Counterline
 
-A contract stress-tester for freelancers and small studios. Drop in a client contract and, in about a second, you get a board of 18 checks: what's risky, what protects you, and what's just information. Then each flag has to prove itself: an exact quote that code finds in the contract, the right section, and the money at risk worked out in plain code. When the evidence isn't strong enough, it says **Ask a lawyer** instead of guessing.
+**Know what you're signing before you sign it.**
 
-**Rune finds it fast, GLM quotes it, code checks it, and anything unproven goes to "ask a lawyer".**
+Give Counterline a contract and it shows you the risky clauses in about a second. It then finds the exact words behind each one, works out what they could cost you, and drafts better wording to send back. If it can't back something up, it says **Ask a lawyer** instead of guessing.
+
+It's built for freelancers and small studios, but anyone handed a client or business contract can use it.
 
 - **Live site:** [counterline.xyz](https://counterline.xyz)
 - **Docs:** [counterline.xyz/docs](https://counterline.xyz/docs/)
