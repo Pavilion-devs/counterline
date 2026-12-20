@@ -4,6 +4,12 @@ A contract stress-tester for freelancers and small studios. Drop in a client con
 
 **Rune finds it fast, GLM quotes it, code checks it, and anything unproven goes to "ask a lawyer".**
 
+- **Live site:** [counterline.xyz](https://counterline.xyz)
+- **Docs:** [counterline.xyz/docs](https://counterline.xyz/docs/)
+- **Architecture:** [how the models and the code fit together](https://counterline.xyz/docs/#architecture)
+- **Benchmark:** [results on 92 real contracts](BENCHMARK.md)
+- **For judges:** [the 2-minute path](JUDGE.md)
+
 ![Opening a sample contract: the risk board fills in, then the Exclusivity clause is highlighted with its quote verified in section S002](docs/counterline.gif)
 
 *A recorded replay of a real run, the same one you get in the [2-minute judge path](JUDGE.md).*
