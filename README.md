@@ -11,6 +11,7 @@ It's built for freelancers and small studios, but anyone handed a client or busi
 - **Architecture:** [how the models and the code fit together](https://counterline.xyz/docs/#architecture)
 - **Benchmark:** [results on 92 real contracts](BENCHMARK.md)
 - **For judges:** [the 2-minute path](JUDGE.md)
+- **Demo video:** [watch it on LinkedIn](https://lnkd.in/p/eCSGr6sB)
 
 ![Opening a sample contract: the risk board fills in, then the Exclusivity clause is highlighted with its quote verified in section S002](docs/counterline.gif)
 
